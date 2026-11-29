@@ -550,6 +550,43 @@ h1 em {
   .cartelliera-binario { scroll-behavior: auto; }
 }
 
+/* Con Embla attivo il binario non scorre più da sé: lo trascina la libreria. */
+.cartelliera-binario.con-giostra {
+  overflow: hidden;
+  scroll-snap-type: none;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+.cartelliera-binario.con-giostra:active { cursor: grabbing; }
+/* Embla misura la «vista» sul contenitore: deve essere largo quanto il binario,
+   non quanto tutte le cartelline messe in fila. */
+.con-giostra .cartelliera { width: auto; padding-inline-end: 0; }
+/* Embla conta come spazio finale solo il margine dell'ULTIMA cartellina visibile. */
+.con-giostra .cartellina.ultima { margin-inline-end: max(2.4rem, calc(var(--margine) + 2rem)); }
+.con-giostra .cartellina { scroll-snap-align: none; }
+
+.frecce {
+  display: flex; gap: 0.45rem;
+  margin-left: auto;
+  align-self: center;
+}
+.frecce[hidden] { display: none; }
+.freccia {
+  width: 2.5rem; height: 2.5rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--inchiostro);
+  background: var(--carta-cart);
+  color: var(--inchiostro);
+  font: 700 1.15rem/1 var(--f-display);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, opacity 0.15s;
+}
+.freccia:hover:not(:disabled) { background: var(--inchiostro); color: var(--carta); }
+.freccia:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 3px; }
+.freccia:disabled { opacity: 0.3; cursor: default; }
+/* Sul telefono si scorre col dito: le frecce occuperebbero una riga intera. */
+@media (max-width: 46rem) { .frecce { display: none; } }
+
 /* ---------------- Il banco: ricerca ---------------- */
 
 .banco { margin-bottom: 2.2rem; }
