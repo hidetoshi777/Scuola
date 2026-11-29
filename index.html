@@ -24,7 +24,7 @@
   <!-- Il ?v= va alzato a ogni modifica di CSS o JS: senza, un browser che
        si è tenuto una copia vecchia (o un 404 preso durante il deploy)
        continua a servirla e la pagina esce senza stile. -->
-  <link rel="stylesheet" href="css/styles.css?v=21">
+  <link rel="stylesheet" href="css/styles.css?v=22">
 </head>
 <body>
 
@@ -159,7 +159,11 @@
     <div class="misura">
       <div class="reparto-testa">
         <h2>Le cartelline</h2>
-        <p class="mano">scorri in orizzontale · filtra per materia</p>
+        <p class="mano">scorri o trascina · filtra per materia</p>
+        <div class="frecce" id="frecce-cartelline" hidden>
+          <button type="button" class="freccia" data-verso="prima" aria-label="Cartelline precedenti">←</button>
+          <button type="button" class="freccia" data-verso="dopo" aria-label="Cartelline successive">→</button>
+        </div>
       </div>
       <div class="filtri" id="filtri-cartelline" role="group" aria-label="Filtra le cartelline per materia"></div>
       <p class="esito-cartelline mano" id="esito-cartelline" aria-live="polite"></p>
@@ -232,6 +236,8 @@
 </footer>
 
 <script src="js/data.js?v=49" defer></script>
-<script src="js/desktop.js?v=21" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/embla-carousel@8.6.0/embla-carousel.umd.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/embla-carousel-wheel-gestures@8.1.0/dist/embla-carousel-wheel-gestures.umd.js" defer></script>
+<script src="js/desktop.js?v=22" defer></script>
 </body>
 </html>

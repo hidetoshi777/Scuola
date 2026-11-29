@@ -184,10 +184,83 @@
       }
     }
 
-    if (binario) {
-      const riduci = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const riduci = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (giostra) {
+      giostra.reInit({ slides: cartellineVisibili() });
+      giostra.scrollTo(0, riduci);
+    } else if (binario) {
       binario.scrollTo({ left: 0, behavior: riduci ? "auto" : "smooth" });
     }
+  }
+
+  /* ---------------- La giostra delle cartelline (Embla) ----------------
+     Senza Embla il binario scorre da solo col CSS (scroll-snap): va bene col
+     dito e col trackpad, ma col mouse non si trascina. Se la libreria arriva
+     dal CDN, il binario diventa trascinabile e compaiono le frecce; se non
+     arriva, resta tutto com'era. */
+
+  let giostra = null;
+
+  function cartellineVisibili() {
+    const visibili = Array.from(document.querySelectorAll("#cartelliera .cartellina:not([hidden])"));
+    document.querySelectorAll("#cartelliera .cartellina.ultima").forEach((c) => c.classList.remove("ultima"));
+    if (visibili.length) visibili[visibili.length - 1].classList.add("ultima");
+    return visibili;
+  }
+
+  function collegaGiostra() {
+    const binario = document.querySelector(".cartelliera-binario");
+    const contenitore = document.getElementById("cartelliera");
+    const frecce = document.getElementById("frecce-cartelline");
+    if (!binario || !contenitore || typeof window.EmblaCarousel !== "function") return;
+
+    const plugin = [];
+    if (typeof window.EmblaCarouselWheelGestures === "function") {
+      plugin.push(window.EmblaCarouselWheelGestures({ forceWheelAxis: "x" }));
+    }
+
+    try {
+      giostra = window.EmblaCarousel(
+        binario,
+        {
+          container: contenitore,
+          slides: cartellineVisibili(),
+          align: "start",
+          containScroll: "trimSnaps",
+          dragFree: true,
+          skipSnaps: true,
+        },
+        plugin
+      );
+    } catch (errore) {
+      giostra = null;
+      return;
+    }
+    binario.classList.add("con-giostra");
+
+    if (frecce) {
+      const prima = frecce.querySelector("[data-verso='prima']");
+      const dopo = frecce.querySelector("[data-verso='dopo']");
+      const aggiorna = () => {
+        prima.disabled = !giostra.canScrollPrev();
+        dopo.disabled = !giostra.canScrollNext();
+        frecce.hidden = prima.disabled && dopo.disabled;
+      };
+      prima.addEventListener("click", () => giostra.scrollPrev());
+      dopo.addEventListener("click", () => giostra.scrollNext());
+      giostra.on("select", aggiorna).on("reInit", aggiorna).on("scroll", aggiorna);
+      aggiorna();
+    }
+
+    /* Con la tastiera il browser proverebbe a scorrere il binario da solo per
+       mostrare il link a fuoco: lo rimettiamo a zero e facciamo scorrere Embla. */
+    binario.addEventListener("focusin", (ev) => {
+      const card = ev.target.closest(".cartellina");
+      binario.scrollLeft = 0;
+      if (!card) return;
+      const indice = giostra.slideNodes().indexOf(card);
+      if (indice >= 0 && !giostra.slidesInView().includes(indice)) giostra.scrollTo(indice);
+    });
   }
 
   function costruisciCartelline() {
@@ -425,6 +498,7 @@
     costruisciFascia();
     costruisciFiltriCartelline();
     costruisciCartelline();
+    collegaGiostra();
     costruisciRipiani();
     collegaRicerca();
     collegaScheda();
