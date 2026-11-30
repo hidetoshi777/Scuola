@@ -16,7 +16,21 @@ import {
   DROP_TARGETS,
   ORBIT_SPINNER,
   PATTY_STATUE_SPOT,
+  RAMPS,
+  SCOOP,
+  SHOT_INSERTS,
+  STATUS_LIGHTS,
 } from './table-layout.js';
+
+const MAX_BALLS_3D = 3;
+// luminosità degli inserti per modo (rules.js -> lights): acceso fisso, lento, lampeggio, veloce
+function modeLevel(mode, t) {
+  if (mode === 'on') return 1.9;
+  if (mode === 'slow') return Math.sin(t * 6.3) > 0 ? 2.2 : 0.35;
+  if (mode === 'blink') return Math.sin(t * 20) > 0 ? 2.6 : 0.3;
+  if (mode === 'fast') return Math.sin(t * 46) > 0 ? 3.2 : 0.5;
+  return 0.22;
+}
 
 export class PinballScene3D {
   constructor(canvas) {
@@ -30,6 +44,7 @@ export class PinballScene3D {
     this.pattyJumpStrength = 0;
     this.particles = [];
     this.trailHistory = [];
+    this.show = null; // spettacolo di luci in corso: { name, t, dur }
     this.composer = null;
     this.bloomPass = null;
     this.onReadyChange = null;
@@ -92,6 +107,7 @@ export class PinballScene3D {
 
     const hemi = new THREE.HemisphereLight(0xffe5c4, 0x1c0d06, 0.28);
     this.scene.add(hemi);
+    this.hemi = hemi;
 
     const keyLight = new THREE.DirectionalLight(0xfff0d4, 0.72);
     keyLight.position.set(5.2, 16, 8.2);
@@ -106,6 +122,7 @@ export class PinballScene3D {
     keyLight.shadow.camera.top = 11;
     keyLight.shadow.camera.bottom = -11;
     this.scene.add(keyLight);
+    this.keyLight = keyLight;
 
     const rimLight = new THREE.DirectionalLight(0xff5ec0, 0.85);
     rimLight.position.set(-7, 9, -9);
@@ -176,13 +193,15 @@ export class PinballScene3D {
       roughnessMap: roughTex,
       roughness: 1.0,
       metalness: 0.04,
-      emissive: new THREE.Color(0xffbe5c),
+      // luce neutra: i colori (rosa, turchese, oro) stanno già nella mappa generata da _blender/genera_piano.py
+      emissive: new THREE.Color(0xffffff),
       emissiveMap: emissiveTex,
-      emissiveIntensity: 0.90,
+      emissiveIntensity: 1.0,
       clearcoat: 0.72,
       clearcoatRoughness: 0.14,
       envMapIntensity: 0.24,
     });
+    this.pfMat = pfMat;
     const pfMesh = new THREE.Mesh(new THREE.PlaneGeometry(TABLE.width, TABLE.height), pfMat);
     pfMesh.rotation.x = -Math.PI / 2;
     pfMesh.receiveShadow = true;
@@ -196,9 +215,9 @@ export class PinballScene3D {
       const dz = seg.z2 - seg.z1;
       const len = Math.hypot(dx, dz);
       if (len < 0.01) continue;
-      const h = seg.kind === 'arch' || seg.kind === 'wall' ? 0.44 : 0.28;
+      const h = seg.kind === 'arch' || seg.kind === 'wall' ? 0.44 : seg.kind === 'scoopWall' ? 0.36 : 0.28;
       const thick = seg.kind === 'laneWall' ? 0.075 : 0.105;
-      const mat = seg.kind === 'rail' ? railMat : brassMat;
+      const mat = seg.kind === 'rail' || seg.kind === 'rampWall' ? railMat : brassMat;
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, h, thick), mat);
       mesh.position.set((seg.x1 + seg.x2) / 2, h / 2, (seg.z1 + seg.z2) / 2);
       mesh.rotation.y = -Math.atan2(dz, dx);
@@ -225,6 +244,12 @@ export class PinballScene3D {
     ]);
     const orbitWireMesh = new THREE.Mesh(new THREE.TubeGeometry(orbitWireCurve, 22, 0.048, 10, false), railMat);
     this.scene.add(orbitWireMesh);
+    const mirrorX = x => 2 * TABLE.playCenterX - x;
+    const orbitWireLeft = new THREE.CatmullRomCurve3(orbitWireCurve.points.map(p => new THREE.Vector3(mirrorX(p.x), p.y, p.z)));
+    this.scene.add(new THREE.Mesh(new THREE.TubeGeometry(orbitWireLeft, 22, 0.048, 10, false), railMat));
+
+    this.buildRamps(railMat);
+    this.buildScoop();
 
     // Neon interni arco & fianchi
     this.archNeonMat = new THREE.MeshStandardMaterial({
@@ -255,30 +280,46 @@ export class PinballScene3D {
       this.scene.add(strip);
     }
 
-    // 3 Frecce LED animate
-    const chevronShape = new THREE.Shape();
-    chevronShape.moveTo(0, 0.22);
-    chevronShape.lineTo(0.24, -0.06);
-    chevronShape.lineTo(0.14, -0.12);
-    chevronShape.lineTo(0, 0.05);
-    chevronShape.lineTo(-0.14, -0.12);
-    chevronShape.lineTo(-0.24, -0.06);
-    chevronShape.closePath();
-    const chevronGeo = new THREE.ShapeGeometry(chevronShape);
-    chevronGeo.rotateX(-Math.PI / 2);
-
-    this.chaseChevrons = [-0.2, -0.75, -1.3].map(zPos => {
+    // Inserti luminosi a freccia davanti a ogni tiro: si accendono a giro in attesa e lampeggiano sul tiro fatto
+    const arrowShape = new THREE.Shape();
+    arrowShape.moveTo(0, 0.34);
+    arrowShape.lineTo(0.24, 0.02);
+    arrowShape.lineTo(0.1, 0.02);
+    arrowShape.lineTo(0.1, -0.3);
+    arrowShape.lineTo(-0.1, -0.3);
+    arrowShape.lineTo(-0.1, 0.02);
+    arrowShape.lineTo(-0.24, 0.02);
+    arrowShape.closePath();
+    const arrowGeo = new THREE.ShapeGeometry(arrowShape);
+    arrowGeo.rotateX(-Math.PI / 2);
+    this.shotInserts = SHOT_INSERTS.map(ins => {
       const mat = new THREE.MeshStandardMaterial({
-        color: 0xff5ec4,
-        emissive: 0xff3ea5,
-        emissiveIntensity: 0.4,
-        roughness: 0.25,
+        color: ins.color,
+        emissive: ins.color,
+        emissiveIntensity: 0.3,
+        roughness: 0.18,
+        transparent: true,
+        opacity: 0.92,
       });
-      const m = new THREE.Mesh(chevronGeo, mat);
-      m.position.set(-0.35, 0.015, zPos);
+      const m = new THREE.Mesh(arrowGeo, mat);
+      m.position.set(ins.x, 0.014, ins.z);
+      // la forma punta verso -Z: si gira verso la direzione del tiro
+      m.rotation.y = -ins.ang - Math.PI / 2;
+      this.scene.add(m);
+      return { id: ins.id, mat };
+    });
+
+    // Luci di stato: palline in cuccia (zampe), missioni (dischi colorati), Zampa Salva
+    const disco = (x, z, r, color) => {
+      const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.2, roughness: 0.2, transparent: true, opacity: 0.95 });
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.02, 24), mat);
+      m.position.set(x, 0.012, z);
       this.scene.add(m);
       return mat;
-    });
+    };
+    this.lockLights = STATUS_LIGHTS.locks.map(l => disco(l.x, l.z, 0.13, 0xffe066));
+    this.missionLights = STATUS_LIGHTS.missions.map(l => disco(l.x, l.z, 0.17, l.color));
+    this.shootAgainLight = disco(STATUS_LIGHTS.shootAgain.x, STATUS_LIGHTS.shootAgain.z - 0.04, 0.2, 0xffd27a);
 
     // Gate unidirezionale
     const gdx = ONE_WAY_GATE.x2 - ONE_WAY_GATE.x1;
@@ -314,8 +355,123 @@ export class PinballScene3D {
     });
     const glassMesh = new THREE.Mesh(new THREE.PlaneGeometry(TABLE.width - 0.1, TABLE.height - 0.1), glassMat);
     glassMesh.rotation.x = -Math.PI / 2;
-    glassMesh.position.y = 0.86;
+    glassMesh.position.y = 2.05; // sopra le rampe (fino a 1,42 + pallina)
     this.scene.add(glassMesh);
+  }
+
+  buildRamps(railMat) {
+    // Rampa = nastro di plastica colorata trasparente con due sponde, bordi cromati e pilastrini.
+    // Il binario fisico è RAMPS[i].path (y = piano di rotolamento): la grafica lo segue esattamente.
+    this.rampMats = [];
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const rp of RAMPS) {
+      const pts = rp.path.map(([x, y, z]) => new THREE.Vector3(x, y, z));
+      const curve = new THREE.CatmullRomCurve3(pts); // i punti sono già fitti (smoothPath nel layout)
+      const N = 140, halfW = 0.3, lip = 0.2;
+      const pos = [], idx = [];
+      const edgeL = [], edgeR = [];
+      for (let i = 0; i <= N; i++) {
+        const u = i / N;
+        const p = curve.getPointAt(u);
+        const t = curve.getTangentAt(u);
+        const side = new THREE.Vector3().crossVectors(t, up).normalize();
+        const a = p.clone().addScaledVector(side, -halfW);
+        const b = p.clone().addScaledVector(side, halfW);
+        // 4 vertici per sezione: sponda sinistra alta, fondo sinistro, fondo destro, sponda destra alta
+        pos.push(a.x, a.y + lip, a.z, a.x, a.y, a.z, b.x, b.y, b.z, b.x, b.y + lip, b.z);
+        edgeL.push(new THREE.Vector3(a.x, a.y + lip, a.z));
+        edgeR.push(new THREE.Vector3(b.x, b.y + lip, b.z));
+        if (i < N) {
+          const k = i * 4;
+          for (const [c0, c1] of [[0, 1], [1, 2], [2, 3]]) {
+            idx.push(k + c0, k + c1, k + 4 + c1, k + c0, k + 4 + c1, k + 4 + c0);
+          }
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: rp.color,
+        emissive: rp.color,
+        emissiveIntensity: 0.18,
+        roughness: 0.12,
+        metalness: 0.0,
+        transmission: 0.0,
+        transparent: true,
+        opacity: 0.48,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const ribbon = new THREE.Mesh(geo, mat);
+      ribbon.renderOrder = 2;
+      this.scene.add(ribbon);
+      for (const edge of [edgeL, edgeR]) {
+        const c = new THREE.CatmullRomCurve3(edge);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(c, N, 0.03, 8, false), railMat);
+        tube.castShadow = true;
+        this.scene.add(tube);
+      }
+      // pilastrini dove la rampa è alta sul piano
+      for (let u = 0.12; u < 0.95; u += 0.11) {
+        const p = curve.getPointAt(u);
+        if (p.y < 0.35) continue;
+        const t = curve.getTangentAt(u);
+        const side = new THREE.Vector3().crossVectors(t, up).normalize();
+        for (const s of [-1, 1]) {
+          const q = p.clone().addScaledVector(side, s * (halfW + 0.02));
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, q.y, 8), railMat);
+          post.position.set(q.x, q.y / 2, q.z);
+          post.castShadow = true;
+          this.scene.add(post);
+        }
+      }
+      this.rampMats.push(mat);
+    }
+  }
+
+  buildScoop() {
+    // Casetta della Cuccia sopra le pareti a U, porta verso i flipper (sostituita dal modello Blender se c'è)
+    const g = new THREE.Group();
+    g.position.set(SCOOP.x, 0, (SCOOP.zBack + SCOOP.zFront) / 2 - 0.12);
+    const w = SCOOP.halfW * 2 + 0.16, d = SCOOP.zFront - SCOOP.zBack + 0.2;
+    const wood = new THREE.MeshStandardMaterial({ color: 0xc9874a, roughness: 0.62 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0xb8432d, roughness: 0.45 });
+    const hole = new THREE.MeshStandardMaterial({ color: 0x120804, roughness: 1 });
+    const walls = new THREE.Mesh(new THREE.BoxGeometry(w, 0.55, d), wood);
+    walls.position.y = 0.275;
+    const door = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24, 0, Math.PI), hole);
+    door.position.set(0, 0.0, d / 2 + 0.002);
+    const doorLow = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.26), hole);
+    doorLow.position.set(0, 0.13, d / 2 + 0.002);
+    door.position.y = 0.26;
+    const roof = new THREE.Group();
+    for (const s of [-1, 1]) {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(w / 2 + 0.16, 0.05, d + 0.16), roofMat);
+      r.position.set(s * w / 4, 0.68, 0);
+      r.rotation.z = -s * 0.55;
+      r.castShadow = true;
+      roof.add(r);
+    }
+    g.add(walls, door, doorLow, roof);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    this.scene.add(g);
+    this.scoopGroup = g;
+    // modello Blender (_blender/cuccia.py): se c'è prende il posto della casetta disegnata qui
+    new GLTFLoader().load('./assets/pinball_cuccia.glb', gltf => {
+      const toy = gltf.scene;
+      toy.scale.setScalar(0.8); // largo come le pareti fisiche della buca (1,0 + spessori)
+      toy.position.z = 0.06;
+      toy.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      g.clear();
+      g.add(toy);
+    }, undefined, () => {});
+    this.scoopLight = new THREE.PointLight(0xffd27a, 0.0, 3.2);
+    this.scoopLight.position.set(SCOOP.x, 0.5, SCOOP.zFront + 0.2);
+    this.scene.add(this.scoopLight);
   }
 
   buildDynamicTableParts() {
@@ -342,6 +498,18 @@ export class PinballScene3D {
     this.ballLight = new THREE.PointLight(0x88f7ff, 1.25, 3.8, 1.4);
     this.ballLight.position.set(this.ballMesh.position.x, 0.55, this.ballMesh.position.z);
     this.scene.add(this.ballLight);
+
+    // multiball: altre due palline uguali (ombra e luce comprese)
+    this.extraBalls = [];
+    for (let i = 1; i < MAX_BALLS_3D; i++) {
+      const m = this.ballMesh.clone();
+      const sh = this.ballShadow.clone();
+      const li = new THREE.PointLight(0x88f7ff, 0.9, 3.2, 1.4);
+      m.visible = sh.visible = false;
+      li.intensity = 0;
+      this.scene.add(m, sh, li);
+      this.extraBalls.push({ mesh: m, shadow: sh, light: li });
+    }
 
     this.trailMeshes = [];
     const trailGeo = new THREE.SphereGeometry(TABLE.ballRadius * 0.72, 10, 8);
@@ -623,7 +791,8 @@ export class PinballScene3D {
           if (src) {
             const clone = src.clone();
             clone.position.set(0, 0, 0);
-            clone.scale.setScalar(i === 0 ? 1.08 : 1.02);
+            // giocattoli modellati per r 0,55 / 0,49: scalano col raggio del layout
+            clone.scale.setScalar(i === 0 ? 1.08 * (BUMPERS[0].r / 0.55) : 1.02 * (BUMPERS[i].r / 0.49));
             enableShadows(clone);
             this.bumperGroups[i].toyMount.clear();
             this.bumperGroups[i].toyMount.add(clone);
@@ -672,6 +841,20 @@ export class PinballScene3D {
         this.onReadyChange?.();
       },
     );
+  }
+
+  // Spettacoli di luce: 'jackpot' (onda), 'multiball' (tutto veloce), 'mission' (onda lenta), 'drain' (buio e risalita)
+  lightShow(name) {
+    const dur = { jackpot: 1.6, multiball: 2.6, mission: 1.4, drain: 1.3, wizard: 3.0 }[name] || 1.2;
+    this.show = { name, t: 0, dur };
+  }
+
+  showLevel(sh, i, n, t, base) {
+    if (sh.name === 'drain') return 0.05;
+    if (sh.name === 'multiball' || sh.name === 'wizard') return Math.sin(t * 40 + i) > 0 ? 3.4 : 0.4;
+    const vel = sh.name === 'jackpot' ? 10 : 5;
+    const fase = (sh.t * vel) % (n + 2);
+    return Math.abs(fase - i) < 0.9 ? 3.6 : Math.max(0.2, base * 0.4);
   }
 
   triggerPattyJump(strength = 1) {
@@ -724,12 +907,30 @@ export class PinballScene3D {
   }
 
   render(sim, dt, nowSec) {
-    this.ballMesh.position.set(sim.ball.x, TABLE.ballRadius, sim.ball.z);
-    this.ballShadow.position.set(sim.ball.x, 0.012, sim.ball.z + 0.04);
-    this.ballLight.position.set(sim.ball.x, 0.55, sim.ball.z);
+    const by = sim.ball.y || 0;
+    const inScoop = sim.ball.captured > 0;
+    this.ballMesh.visible = !inScoop;
+    this.ballShadow.visible = !inScoop;
+    this.ballMesh.position.set(sim.ball.x, TABLE.ballRadius + by, sim.ball.z);
+    this.ballShadow.position.set(sim.ball.x, by + 0.012, sim.ball.z + 0.04);
+    this.ballLight.position.set(sim.ball.x, 0.55 + by, sim.ball.z);
+
+    const balls = sim.balls || [sim.ball];
+    for (let i = 0; i < this.extraBalls.length; i++) {
+      const e = this.extraBalls[i];
+      const b = balls[i + 1];
+      const vis = Boolean(b) && !(b.captured > 0);
+      e.mesh.visible = e.shadow.visible = vis;
+      e.light.intensity = vis ? 0.9 : 0;
+      if (!vis) continue;
+      const y = b.y || 0;
+      e.mesh.position.set(b.x, TABLE.ballRadius + y, b.z);
+      e.shadow.position.set(b.x, y + 0.012, b.z + 0.04);
+      e.light.position.set(b.x, 0.55 + y, b.z);
+    }
 
     const speed = Math.hypot(sim.ball.vx, sim.ball.vz);
-    this.trailHistory.unshift({ x: sim.ball.x, z: sim.ball.z });
+    this.trailHistory.unshift({ x: sim.ball.x, y: by, z: sim.ball.z });
     if (this.trailHistory.length > this.trailMeshes.length) this.trailHistory.length = this.trailMeshes.length;
     const trailVis = speed > 6.5 && sim.phase === 'playing' ? Math.min(1, (speed - 6.5) / 10) : 0;
     for (let i = 0; i < this.trailMeshes.length; i++) {
@@ -740,7 +941,7 @@ export class PinballScene3D {
       } else {
         const fade = (1 - i / this.trailMeshes.length) * trailVis;
         tm.visible = true;
-        tm.position.set(pt.x, TABLE.ballRadius * 0.9, pt.z);
+        tm.position.set(pt.x, TABLE.ballRadius * 0.9 + (pt.y || 0), pt.z);
         tm.scale.setScalar(Math.max(0.25, 0.95 - i * 0.09));
         tm.material.opacity = fade * 0.52;
       }
@@ -766,15 +967,53 @@ export class PinballScene3D {
       this.slingMeshes[i].light.intensity = 0.85 + f * 2.4;
     }
 
+    // P-A-T: accese le corsie fatte; la corsia del tiro di precisione lampeggia veloce finché la pallina è sulla molla
+    const skillTarget = sim.rules && sim.rules.status ? sim.rules.status.skillTarget : null;
     for (let i = 0; i < this.rolloverLeds.length; i++) {
-      this.rolloverLeds[i].emissiveIntensity = sim.rolloverLit[i] ? 2.6 : 0.35;
+      this.rolloverLeds[i].emissiveIntensity = skillTarget === i ? modeLevel('fast', nowSec) : sim.rolloverLit[i] ? 2.6 : 0.35;
     }
 
-    const chaseSpeed = sim.feverTime > 0 ? 9.0 : 3.2;
-    const activeArrow = Math.floor(nowSec * chaseSpeed) % 3;
-    for (let i = 0; i < this.chaseChevrons.length; i++) {
-      this.chaseChevrons[i].emissiveIntensity = i === activeArrow ? 2.4 : 0.35;
+    // inserti: comandati dalle regole (rules.js -> lights); giro d'attesa solo fuori partita; lampo sul tiro fatto
+    const rules = sim.rules || { lights: {}, status: {} };
+    const L = rules.lights || {};
+    const st = rules.status || {};
+    const flash = sim.shotFlash || {};
+    const attesa = sim.phase !== 'playing';
+    const chase = Math.floor(nowSec * (sim.feverTime > 0 ? 9.0 : 3.0)) % this.shotInserts.length;
+    const sh = this.show;
+    if (sh) { sh.t += dt; if (sh.t >= sh.dur) this.show = null; }
+    for (let i = 0; i < this.shotInserts.length; i++) {
+      const ins = this.shotInserts[i];
+      let lv = attesa ? (i === chase ? 2.2 : 0.25) : modeLevel(L[ins.id], nowSec);
+      if (flash[ins.id]) lv = Math.max(lv, Math.sin(nowSec * 28) > 0 ? 3.4 : 1.2);
+      if (sh) lv = this.showLevel(sh, i, this.shotInserts.length, nowSec, lv);
+      ins.mat.emissiveIntensity = lv;
     }
+    for (let i = 0; i < this.lockLights.length; i++) {
+      const acceso = (st.locks || 0) > i, prossimo = st.lockLit && (st.locks || 0) === i;
+      this.lockLights[i].emissiveIntensity = acceso ? 2.4 : prossimo ? modeLevel('blink', nowSec) : 0.12;
+    }
+    const fatte = st.missionsDone || [];
+    for (let i = 0; i < this.missionLights.length; i++) {
+      const corrente = st.mission && STATUS_LIGHTS.missions[i].id && i === fatte.findIndex(f => !f);
+      let lv = fatte[i] ? 2.0 : corrente ? modeLevel('blink', nowSec) : st.missionReady && i === fatte.findIndex(f => !f) ? modeLevel('slow', nowSec) : 0.12;
+      if (st.wizard) lv = modeLevel('fast', nowSec + i * 0.07);
+      if (sh) lv = this.showLevel(sh, i, this.missionLights.length, nowSec, lv);
+      this.missionLights[i].emissiveIntensity = lv;
+    }
+    const save = sim.ballSaveTime || 0;
+    this.shootAgainLight.emissiveIntensity = save > 2 ? 2.2 : save > 0 ? modeLevel('fast', nowSec) : 0.12;
+    // luci generali: si abbassano quando si perde la pallina (spettacolo «drain»)
+    const gi = sh && sh.name === 'drain' ? 0.35 + 0.65 * Math.min(1, sh.t / sh.dur) ** 2 : 1;
+    this.hemi.intensity = 0.28 * gi;
+    this.keyLight.intensity = 0.72 * gi;
+    this.pfMat.emissiveIntensity = 1.0 * gi;
+    for (let i = 0; i < this.rampMats.length; i++) {
+      const onThis = sim.ball.onRamp && sim.ball.onRamp.idx === i;
+      const made = flash[i === 0 ? 'rampLeft' : 'rampRight'] || 0;
+      this.rampMats[i].emissiveIntensity = 0.18 + (onThis ? 0.5 : 0) + made * 0.6;
+    }
+    this.scoopLight.intensity = inScoop ? 2.2 + Math.sin(nowSec * 16) * 0.8 : (flash.scoop ? 1.2 : 0);
 
     for (let i = 0; i < this.dropGroups.length; i++) {
       const targetY = sim.dropDown[i] ? -0.34 : 0;

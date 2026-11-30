@@ -6,3 +6,5 @@ assets/patty_bark.mp3,audio,elevenlabs,Abbaio di Patty per eventi speciali
 assets/icon.svg,icon,starter,Icona favicon
 design/target_look.png,reference,image-generator,Target picture 3D di riferimento per LOOK.md
 design/LOOK.md,doc,author,Specifiche numeriche luci, bloom e framing v2
+assets/pinball_cuccia.glb,model-3d,local-blender,Cuccia di Patty (scoop centrale) da _blender/cuccia.py
+_blender/texture/dark_wood_diff_2k.jpg,texture,polyhaven-cc0,Base del piano generato da _blender/genera_piano.py

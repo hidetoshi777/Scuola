@@ -136,6 +136,73 @@ export class PinballAudio {
     this.tone(240, 0.34, 'sawtooth', 0.08, 95);
   }
 
+  rampEnter() {
+    this.tone(220, 0.22, 'triangle', 0.07, 520);
+  }
+
+  rampMade() {
+    [587, 740, 880, 1175].forEach((f, i) => {
+      setTimeout(() => this.tone(f, 0.11, 'triangle', 0.12), i * 60);
+    });
+  }
+
+  rampFail() {
+    this.tone(420, 0.24, 'triangle', 0.08, 160);
+  }
+
+  scoop() {
+    this.tone(150, 0.12, 'sine', 0.16, 70);
+    setTimeout(() => this.playBark(0.92), 120);
+  }
+
+  scoopEject() {
+    this.tone(180, 0.08, 'square', 0.07, 420);
+  }
+
+  orbit() {
+    this.tone(300, 0.26, 'sine', 0.08, 1150);
+  }
+
+  skillShot() {
+    [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => this.tone(f, 0.1, 'square', 0.08), i * 55));
+    this.playBark(1.2);
+  }
+
+  lockLit() {
+    this.tone(660, 0.1, 'triangle', 0.1);
+    setTimeout(() => this.tone(990, 0.14, 'triangle', 0.1), 90);
+  }
+
+  ballLocked() {
+    this.tone(196, 0.18, 'sine', 0.16, 98);
+    setTimeout(() => this.playBark(0.85), 150);
+  }
+
+  multiballStart() {
+    [392, 523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => this.tone(f, 0.16, 'sawtooth', 0.07), i * 85));
+    setTimeout(() => this.playBark(1.15), 200);
+    setTimeout(() => this.playBark(1.3), 520);
+  }
+
+  jackpot() {
+    [523, 784, 1046, 1568, 2093].forEach((f, i) => setTimeout(() => this.tone(f, 0.2, 'triangle', 0.13), i * 70));
+    setTimeout(() => this.playBark(1.25), 120);
+  }
+
+  missionStart() {
+    [440, 554, 659].forEach((f, i) => setTimeout(() => this.tone(f, 0.16, 'square', 0.07), i * 120));
+  }
+
+  missionComplete() {
+    [523, 659, 784, 1046, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.14, 'triangle', 0.12), i * 90));
+    setTimeout(() => this.playBark(1.1), 300);
+  }
+
+  extraBall() {
+    [659, 784, 988, 1318].forEach((f, i) => setTimeout(() => this.tone(f, 0.22, 'sine', 0.13), i * 110));
+    setTimeout(() => this.playBark(1.0), 200);
+  }
+
   tilt() {
     this.tone(110, 0.38, 'sawtooth', 0.1, 60);
   }

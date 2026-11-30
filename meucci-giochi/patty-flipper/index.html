@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#1a110b">
   <title>Flipper di Patty: Casa di Silvia</title>
-  <meta name="description" content="Flipper 3D con il modello di Patty sul tavolo, bumper Elefantino Fucsia, corsie P-A-T fino a 5× ed Elefantino Fever.">
+  <meta name="description" content="Flipper 3D con Patty: due rampe, la Cuccia, orbite, bumper Elefantino Fucsia, corsie P-A-T fino a 5× ed Elefantino Fever.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Flipper di Patty: Casa di Silvia">
-  <meta property="og:description" content="Flipper 3D con il modello di Patty sul tavolo, bumper Elefantino Fucsia, corsie P-A-T fino a 5× ed Elefantino Fever.">
+  <meta property="og:description" content="Flipper 3D con Patty: due rampe, la Cuccia, orbite, bumper Elefantino Fucsia, corsie P-A-T fino a 5× ed Elefantino Fever.">
   <meta property="og:url" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/patty-flipper/">
   <meta property="og:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/patty-flipper/copertina.jpg">
   <meta name="twitter:card" content="summary_large_image">
@@ -66,6 +66,13 @@
           <div class="hud-chip save-chip" id="hud-ballsave" hidden>
             <span>ZAMPA SALVA</span>
           </div>
+          <div class="hud-chip multi-chip" id="hud-multi" hidden>
+            <span id="hud-multi-text">MULTIBALL</span>
+          </div>
+        </div>
+        <div class="mission-chip" id="hud-mission" hidden aria-live="polite">
+          <strong id="hud-mission-name">Missione</strong>
+          <span id="hud-mission-info"></span>
         </div>
       </div>
 
@@ -74,6 +81,10 @@
 
       <div class="plunger-meter" id="plunger-meter" hidden>
         <div class="plunger-fill" id="plunger-fill"></div>
+        <!-- fasce del tiro di precisione: posizione impostata da main.js con PLUNGER_ZONES -->
+        <span class="plunger-zone" data-letter="T"></span>
+        <span class="plunger-zone" data-letter="A"></span>
+        <span class="plunger-zone" data-letter="P"></span>
       </div>
 
       <div class="touch-controls" aria-label="Controlli flipper">
@@ -92,7 +103,8 @@
       <div class="dialog-badge">3D Pinball · Casa di Silvia</div>
       <h1 id="start-title">Flipper di Patty</h1>
       <p class="dialog-lead">
-        Tira la molla e aiuta Patty a conquistare i bumper <strong>Elefantino Fucsia</strong>, accendere le corsie <strong>P-A-T</strong> (fino a 5×) e abbattere i <strong>3 Biscotti</strong> per scatenare <strong>Elefantino Fever</strong>!
+        Tira la molla e aiuta Patty: sali sulle due <strong>Scale</strong>, centra la <strong>Cuccia</strong>, fai il <strong>giro del giardino</strong>, accendi le corsie <strong>P-A-T</strong> (fino a 5×) e abbatti i <strong>3 Biscotti</strong> per scatenare <strong>Elefantino Fever</strong>!
+        Porta due palline nella Cuccia per il <strong>MULTIBALL</strong>, completa le <strong>4 missioni</strong> e segui le frecce che lampeggiano. Dosa la molla: se la pallina cade nella lettera accesa è un <strong>tiro di precisione</strong>.
       </p>
       <div class="high-score-pill">Record locale: <strong id="start-best">0</strong></div>
       <div class="controls-list">
