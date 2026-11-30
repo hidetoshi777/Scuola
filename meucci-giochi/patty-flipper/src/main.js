@@ -1,6 +1,7 @@
 import { PinballPhysics, PLUNGER_ZONES } from './physics.js';
-import { PinballScene3D } from './scene3d.js';
+import { PinballScene3D } from './scene3d.js?v=4';
 import { PinballAudio } from './audio.js';
+import { MISSIONS } from './rules.js';
 import { BUMPERS, DROP_TARGETS, RAMPS, SCOOP } from './table-layout.js';
 
 const STORE_KEY = 'patty-pinball-best:v1';
@@ -48,6 +49,31 @@ const gameoverDialog = document.getElementById('gameover-dialog');
 const btnMute = document.getElementById('btn-mute');
 const btnFs = document.getElementById('btn-fs');
 const btnPause = document.getElementById('btn-pause');
+const deskBtnMute = document.getElementById('desk-btn-mute');
+const deskBtnFs = document.getElementById('desk-btn-fs');
+const deskBtnPause = document.getElementById('desk-btn-pause');
+const deskScore = document.getElementById('desk-score');
+const deskBest = document.getElementById('desk-best');
+const deskMult = document.getElementById('desk-mult');
+const deskBalls = document.getElementById('desk-balls');
+const deskFever = document.getElementById('desk-fever');
+const deskBallSave = document.getElementById('desk-ballsave');
+const deskMulti = document.getElementById('desk-multi');
+const deskMultiText = document.getElementById('desk-multi-text');
+const deskLockStatus = document.getElementById('desk-lock-status');
+const deskMissionsList = document.getElementById('desk-missions-list');
+const deskModeNote = document.getElementById('desk-mode-note');
+const deskShotItems = [...document.querySelectorAll('#desk-shots-list .shot-item')];
+const deskPatLeds = [
+  document.getElementById('desk-led-P'),
+  document.getElementById('desk-led-A'),
+  document.getElementById('desk-led-T'),
+];
+const deskBiscuitLeds = [
+  document.getElementById('desk-led-B0'),
+  document.getElementById('desk-led-B1'),
+  document.getElementById('desk-led-B2'),
+];
 const touchLeft = document.getElementById('touch-left');
 const touchRight = document.getElementById('touch-right');
 const touchLaunch = document.getElementById('touch-launch');
@@ -61,6 +87,7 @@ try {
   sim.highScore = Number(localStorage.getItem(STORE_KEY)) || 0;
 } catch {}
 startBest.textContent = sim.highScore.toLocaleString('it-IT');
+if (deskBest) deskBest.textContent = sim.highScore.toLocaleString('it-IT');
 
 let calloutTimer = null;
 let calloutPrio = 0;
@@ -264,21 +291,28 @@ window.addEventListener('pointerup', () => {
   sim.setFlipper('right', false);
 });
 
-btnMute.addEventListener('click', () => {
+function toggleMute() {
   audio.unlock();
   audio.setMuted(!audio.muted);
-  btnMute.textContent = audio.muted ? '🔇' : '🔊';
-});
+  const icon = audio.muted ? '🔇' : '🔊';
+  btnMute.textContent = icon;
+  if (deskBtnMute) deskBtnMute.textContent = icon;
+}
 
-btnPause.addEventListener('click', pauseMatch);
-
-btnFs.addEventListener('click', () => {
+function toggleFullscreen() {
   if (!document.fullscreenElement) {
     document.documentElement.requestFullscreen?.().catch(() => {});
   } else {
     document.exitFullscreen?.().catch(() => {});
   }
-});
+}
+
+btnMute.addEventListener('click', toggleMute);
+btnPause.addEventListener('click', pauseMatch);
+btnFs.addEventListener('click', toggleFullscreen);
+deskBtnMute?.addEventListener('click', toggleMute);
+deskBtnPause?.addEventListener('click', pauseMatch);
+deskBtnFs?.addEventListener('click', toggleFullscreen);
 
 window.addEventListener('resize', () => scene3d.resize());
 
@@ -292,6 +326,7 @@ function handleEvents(events) {
       audio.bumper(ev.combo);
       const colors = [0xff3ea5, 0xffbe3b, 0x4fd1c5];
       scene3d.spawnSparks(ev.x, ev.z, colors[ev.index] ?? 0xffbe3b, 12);
+      scene3d.triggerRecoil(ev.x < 0 ? 0.22 : -0.22, -0.35, 0.45);
       spawnScorePopup(ev.x, ev.z, `+${ev.points}`, ev.index === 0 ? '#ff9ee0' : '#ffe494');
       if (ev.combo >= 3) {
         scene3d.triggerPattyJump(0.65);
@@ -300,6 +335,7 @@ function handleEvents(events) {
     } else if (ev.type === 'slingshot') {
       audio.slingshot();
       scene3d.spawnSparks(ev.x, ev.z, 0xff9f2e, 8);
+      scene3d.triggerRecoil(ev.x < 0 ? 0.28 : -0.28, -0.3, 0.55);
       spawnScorePopup(ev.x, ev.z, `+${ev.points}`, '#ffb86b');
     } else if (ev.type === 'launch') {
       audio.launch(ev.power);
@@ -322,6 +358,7 @@ function handleEvents(events) {
     } else if (ev.type === 'feverStart') {
       audio.feverStart();
       scene3d.triggerPattyJump(1.25);
+      scene3d.triggerRecoil(0, -0.85, 1.25);
       scene3d.spawnSparks(ev.x, ev.z, 0xff3ea5, 22);
       spawnScorePopup(ev.x, ev.z, 'FEVER 2×!', '#ff70c8');
       showCallout('ELEFANTINO FEVER 2×!');
@@ -334,6 +371,7 @@ function handleEvents(events) {
     } else if (ev.type === 'rampMade') {
       audio.rampMade();
       scene3d.triggerPattyJump(0.8);
+      scene3d.triggerRecoil(0, -0.45, -0.65);
       scene3d.spawnSparks(ev.x, ev.z, ev.index === 0 ? 0xff3ea5 : 0x4fd1c5, 16);
       spawnScorePopup(ev.x, ev.z, `+${ev.points}`, ev.index === 0 ? '#ff9ee0' : '#81f0e6');
       showCallout(`${ev.label}! +${ev.points}`);
@@ -359,6 +397,7 @@ function handleEvents(events) {
       scene3d.triggerPattyJump(0.9);
       showCallout('ZAMPA SALVA! Rilancio!');
     } else if (ev.type === 'nudge') {
+      scene3d.triggerRecoil(0, -0.75, 1.35);
       showCallout(ev.warning >= 2 ? 'ATTENZIONE: ancora una spinta ed è TILT!' : 'Occhio al TILT!', 1250, 1);
     } else if (ev.type === 'skillShot') {
       audio.skillShot();
@@ -377,6 +416,7 @@ function handleEvents(events) {
     } else if (ev.type === 'multiballStart') {
       audio.multiballStart();
       scene3d.triggerPattyJump(1.4);
+      scene3d.triggerRecoil(0, -0.9, 1.35);
       scene3d.lightShow('multiball');
       showCallout('MULTIBALL! Tre palline in giardino!', 2600, 3);
     } else if (ev.type === 'ballReleased') {
@@ -384,6 +424,7 @@ function handleEvents(events) {
     } else if (ev.type === 'jackpot') {
       audio.jackpot();
       scene3d.triggerPattyJump(1.2);
+      scene3d.triggerRecoil(0, -0.85, 1.25);
       scene3d.lightShow('jackpot');
       scene3d.spawnSparks(ev.x, ev.z, 0xffe066, 24);
       spawnScorePopup(ev.x, ev.z, `JACKPOT +${ev.points}`, '#ffe066');
@@ -394,6 +435,7 @@ function handleEvents(events) {
       audio.jackpot();
       audio.multiballStart();
       scene3d.triggerPattyJump(1.6);
+      scene3d.triggerRecoil(0, -1.0, 1.5);
       scene3d.lightShow('multiball');
       spawnScorePopup(ev.x, ev.z, `SUPER +${ev.points}`, '#ff9ee0');
       showCallout(`SUPER JACKPOT! +${ev.points.toLocaleString('it-IT')}`, 2600, 3);
@@ -491,6 +533,69 @@ function updateHud() {
   for (let i = 0; i < 3; i++) {
     patLeds[i].classList.toggle('is-lit', sim.rolloverLit[i]);
     biscuitLeds[i].classList.toggle('is-lit', sim.dropDown[i]);
+    deskPatLeds[i]?.classList.toggle('is-lit', sim.rolloverLit[i]);
+    deskBiscuitLeds[i]?.classList.toggle('is-lit', sim.dropDown[i]);
+  }
+
+  if (deskScore) {
+    deskScore.textContent = sim.score.toLocaleString('it-IT').padStart(6, '0');
+    deskBest.textContent = sim.highScore.toLocaleString('it-IT');
+    deskMult.textContent = `${sim.multiplier}×`;
+    deskBalls.textContent = hudBalls.textContent;
+    deskFever.hidden = hudFever.hidden;
+    deskBallSave.hidden = hudBallSave.hidden;
+    deskMulti.hidden = hudMulti.hidden;
+    deskMulti.className = hudMulti.className;
+    deskMultiText.textContent = hudMultiText.textContent;
+
+    if (deskLockStatus) {
+      deskLockStatus.textContent = st.multiball
+        ? 'MULTIBALL!'
+        : st.lockLit
+          ? `CUCCIA APERTA (${st.locks}/2)`
+          : `Cuccia ${st.locks || 0}/2`;
+    }
+
+    if (deskMissionsList) {
+      const doneArr = st.missionsDone || [];
+      deskMissionsList.replaceChildren();
+      for (let i = 0; i < MISSIONS.length; i++) {
+        const def = MISSIONS[i];
+        const li = document.createElement('li');
+        const active = st.mission && st.mission.name === def.name;
+        const done = Boolean(doneArr[i]);
+        li.className = `mission-item${done ? ' is-done' : ''}${active ? ' is-active' : ''}`;
+        const nameEl = document.createElement('span');
+        nameEl.textContent = def.name;
+        const statusEl = document.createElement('small');
+        statusEl.textContent = done
+          ? '✓'
+          : active
+            ? `${st.mission.progress}/${st.mission.goal} · ${Math.ceil(st.mission.time)}s`
+            : '·';
+        li.append(nameEl, statusEl);
+        deskMissionsList.appendChild(li);
+      }
+      if (st.wizard) {
+        const wiz = document.createElement('li');
+        wiz.className = 'mission-item is-active';
+        const wn = document.createElement('span');
+        wn.textContent = 'Patty regina della casa';
+        const wt = document.createElement('small');
+        wt.textContent = `${Math.ceil(st.wizard.time)}s`;
+        wiz.append(wn, wt);
+        deskMissionsList.appendChild(wiz);
+      }
+    }
+
+    if (deskModeNote) {
+      deskModeNote.textContent = st.wizard ? 'Regina!' : st.multiball ? 'Jackpot!' : st.mission ? 'Missione' : 'Gioca';
+    }
+    const lights = sim.rules.lights || {};
+    for (const el of deskShotItems) {
+      const mode = lights[el.dataset.shot] || 'off';
+      el.className = `shot-item${mode !== 'off' ? ` is-${mode}` : ''}`;
+    }
   }
 }
 
@@ -566,7 +671,9 @@ window.__omGame = {
       pattyLoaded: scene3d.pattyLoaded,
       toysLoaded: scene3d.toysLoaded,
       cabinetLoaded: scene3d.cabinetLoaded,
-      ready: scene3d.pattyLoaded && scene3d.toysLoaded && scene3d.cabinetLoaded,
+      backdropLoaded: scene3d.backdropLoaded,
+      playfieldLoaded: scene3d.playfieldLoaded,
+      ready: scene3d.pattyLoaded && scene3d.toysLoaded && scene3d.cabinetLoaded && scene3d.backdropLoaded && scene3d.playfieldLoaded,
       result: sim.phase === 'gameover' ? 'ended' : null,
     };
   },

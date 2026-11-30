@@ -1,3 +1,10 @@
-# controllo visivo scritto da genera_piano.py, non serve al gioco
-anteprima_piano.png
+# controllo visivo, bake intermedi e file .blend rigenerabili dagli script
+anteprima_*.png
+*.blend
+*.blend1
+*.blend2
+*_ao_bake.png
+*_albedo.png
+marquee_v4.png
+pianta_guida.png
 __pycache__/
