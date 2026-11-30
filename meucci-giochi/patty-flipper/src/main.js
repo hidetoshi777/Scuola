@@ -1,6 +1,7 @@
-import { PinballPhysics } from './physics.js';
+import { PinballPhysics, PLUNGER_ZONES } from './physics.js';
 import { PinballScene3D } from './scene3d.js';
 import { PinballAudio } from './audio.js';
+import { BUMPERS, DROP_TARGETS, RAMPS, SCOOP } from './table-layout.js';
 
 const STORE_KEY = 'patty-pinball-best:v1';
 
@@ -11,6 +12,17 @@ const hudMult = document.getElementById('hud-mult');
 const hudBalls = document.getElementById('hud-balls');
 const hudFever = document.getElementById('hud-fever');
 const hudBallSave = document.getElementById('hud-ballsave');
+const hudMulti = document.getElementById('hud-multi');
+const hudMultiText = document.getElementById('hud-multi-text');
+const hudMission = document.getElementById('hud-mission');
+const hudMissionName = document.getElementById('hud-mission-name');
+const hudMissionInfo = document.getElementById('hud-mission-info');
+const plungerZones = [...document.querySelectorAll('.plunger-zone')];
+for (const el of plungerZones) {
+  const z = PLUNGER_ZONES.find(q => q.letter === el.dataset.letter);
+  el.style.bottom = `${z.from * 100}%`;
+  el.style.height = `${(z.to - z.from) * 100}%`;
+}
 const calloutEl = document.getElementById('callout');
 const floatingPopups = document.getElementById('floating-popups');
 const plungerMeter = document.getElementById('plunger-meter');
@@ -51,11 +63,18 @@ try {
 startBest.textContent = sim.highScore.toLocaleString('it-IT');
 
 let calloutTimer = null;
-function showCallout(text) {
+let calloutPrio = 0;
+let calloutUntil = 0;
+function showCallout(text, ms = 1250, prio = 0) {
+  const now = performance.now();
+  if (prio < calloutPrio && now < calloutUntil) return;
+  calloutPrio = prio;
+  calloutUntil = now + ms;
   calloutEl.textContent = text;
+  calloutEl.classList.toggle('is-big', prio >= 2);
   calloutEl.classList.add('is-visible');
   clearTimeout(calloutTimer);
-  calloutTimer = setTimeout(() => calloutEl.classList.remove('is-visible'), 1250);
+  calloutTimer = setTimeout(() => { calloutEl.classList.remove('is-visible'); calloutPrio = 0; }, ms);
 }
 
 function spawnScorePopup(x, z, text, color = '#fff6c9') {
@@ -170,7 +189,7 @@ window.addEventListener('keydown', e => {
     sim.setFlipper('right', true);
     touchRight.classList.add('is-active');
   }
-  if (LAUNCH_KEYS.has(e.code) && sim.ball.inShooter) {
+  if (LAUNCH_KEYS.has(e.code) && sim.restingBall) {
     sim.setPlungerCharge(true);
     touchLaunch.classList.add('is-active');
   }
@@ -230,7 +249,7 @@ touchNudge.addEventListener('click', () => {
 canvas.addEventListener('pointerdown', e => {
   if (sim.phase !== 'playing') return;
   audio.unlock();
-  if (sim.ball.inShooter) {
+  if (sim.restingBall) {
     sim.setPlungerCharge(true);
     return;
   }
@@ -310,18 +329,119 @@ function handleEvents(events) {
       audio.spinner();
       scene3d.spawnSparks(ev.x, ev.z, 0x4fd1c5, 8);
       spawnScorePopup(ev.x, ev.z, `+${ev.points}`, '#81f0e6');
+    } else if (ev.type === 'rampEnter') {
+      audio.rampEnter();
+    } else if (ev.type === 'rampMade') {
+      audio.rampMade();
+      scene3d.triggerPattyJump(0.8);
+      scene3d.spawnSparks(ev.x, ev.z, ev.index === 0 ? 0xff3ea5 : 0x4fd1c5, 16);
+      spawnScorePopup(ev.x, ev.z, `+${ev.points}`, ev.index === 0 ? '#ff9ee0' : '#81f0e6');
+      showCallout(`${ev.label}! +${ev.points}`);
+    } else if (ev.type === 'rampFail') {
+      audio.rampFail();
+      showCallout('Troppo piano: la rampa ti rimanda giù!');
+    } else if (ev.type === 'scoop') {
+      audio.scoop();
+      scene3d.triggerPattyJump(1.0);
+      scene3d.spawnSparks(ev.x, ev.z, 0xffe066, 14);
+      spawnScorePopup(ev.x, ev.z, `+${ev.points}`, '#ffe066');
+      showCallout(`Nella cuccia di Patty! +${ev.points}`);
+    } else if (ev.type === 'scoopEject') {
+      audio.scoopEject();
+      scene3d.spawnSparks(ev.x, ev.z, 0xfff3c4, 8);
+    } else if (ev.type === 'orbit') {
+      audio.orbit();
+      scene3d.spawnSparks(ev.x, ev.z, 0xffbe3b, 10);
+      spawnScorePopup(ev.x, ev.z, `+${ev.points}`, '#ffe494');
+      showCallout(`Giro del giardino! +${ev.points}`);
     } else if (ev.type === 'ballSave') {
       audio.ballSave();
       scene3d.triggerPattyJump(0.9);
       showCallout('ZAMPA SALVA! Rilancio!');
     } else if (ev.type === 'nudge') {
-      showCallout('Occhio al TILT!');
+      showCallout(ev.warning >= 2 ? 'ATTENZIONE: ancora una spinta ed è TILT!' : 'Occhio al TILT!', 1250, 1);
+    } else if (ev.type === 'skillShot') {
+      audio.skillShot();
+      scene3d.lightShow('jackpot');
+      scene3d.spawnSparks(ev.x, ev.z, 0xff3ea5, 18);
+      spawnScorePopup(ev.x, ev.z, `+${ev.points}`, '#ff9ee0');
+      showCallout(`TIRO DI PRECISIONE «${ev.letter}»! +${ev.points}`, 2000, 2);
+    } else if (ev.type === 'lockLit') {
+      audio.lockLit();
+      showCallout('Cuccia aperta: porta una pallina a Patty!', 1800, 1);
+    } else if (ev.type === 'ballLocked') {
+      audio.ballLocked();
+      scene3d.triggerPattyJump(1.0);
+      scene3d.lightShow('mission');
+      showCallout(`Pallina ${ev.locks} in cuccia!`, 1800, 2);
+    } else if (ev.type === 'multiballStart') {
+      audio.multiballStart();
+      scene3d.triggerPattyJump(1.4);
+      scene3d.lightShow('multiball');
+      showCallout('MULTIBALL! Tre palline in giardino!', 2600, 3);
+    } else if (ev.type === 'ballReleased') {
+      audio.scoopEject();
+    } else if (ev.type === 'jackpot') {
+      audio.jackpot();
+      scene3d.triggerPattyJump(1.2);
+      scene3d.lightShow('jackpot');
+      scene3d.spawnSparks(ev.x, ev.z, 0xffe066, 24);
+      spawnScorePopup(ev.x, ev.z, `JACKPOT +${ev.points}`, '#ffe066');
+      showCallout(`JACKPOT! +${ev.points.toLocaleString('it-IT')}`, 2200, 3);
+    } else if (ev.type === 'superJackpotLit') {
+      showCallout('SUPER JACKPOT acceso nella Cuccia!', 1800, 2);
+    } else if (ev.type === 'superJackpot') {
+      audio.jackpot();
+      audio.multiballStart();
+      scene3d.triggerPattyJump(1.6);
+      scene3d.lightShow('multiball');
+      spawnScorePopup(ev.x, ev.z, `SUPER +${ev.points}`, '#ff9ee0');
+      showCallout(`SUPER JACKPOT! +${ev.points.toLocaleString('it-IT')}`, 2600, 3);
+    } else if (ev.type === 'ballLost') {
+      audio.drain();
+    } else if (ev.type === 'multiballEnd') {
+      showCallout('Fine del multiball', 1400, 1);
+    } else if (ev.type === 'missionReady') {
+      audio.lockLit();
+      showCallout(`Missione pronta nella Cuccia: ${ev.name}`, 1800, 1);
+    } else if (ev.type === 'missionStart') {
+      audio.missionStart();
+      scene3d.lightShow('mission');
+      showCallout(`${ev.name}! ${ev.help}`, 2600, 2);
+    } else if (ev.type === 'missionProgress') {
+      audio.rollover(ev.progress);
+      spawnScorePopup(ev.x, ev.z, `${ev.progress}/${ev.goal}`, '#ffe066');
+    } else if (ev.type === 'missionComplete') {
+      audio.missionComplete();
+      scene3d.triggerPattyJump(1.3);
+      scene3d.lightShow('jackpot');
+      showCallout(`${ev.name}: FATTO! +${ev.points.toLocaleString('it-IT')}`, 2400, 3);
+    } else if (ev.type === 'missionFail') {
+      audio.rampFail();
+      showCallout(`${ev.name}: ${ev.reason}`, 1600, 1);
+    } else if (ev.type === 'extraBall') {
+      audio.extraBall();
+      scene3d.triggerPattyJump(1.2);
+      showCallout('PALLA EXTRA!', 2400, 3);
+    } else if (ev.type === 'wizardStart') {
+      audio.multiballStart();
+      scene3d.lightShow('wizard');
+      showCallout('PATTY REGINA DELLA CASA! Tutti i tiri valgono!', 3000, 3);
+    } else if (ev.type === 'wizardShot') {
+      audio.jackpot();
+      spawnScorePopup(ev.x, ev.z, `+${ev.points}`, '#ff9ee0');
+    } else if (ev.type === 'wizardEnd') {
+      showCallout('Fine del regno di Patty: si ricomincia!', 2000, 2);
+    } else if (ev.type === 'bonus') {
+      if (ev.tilted) showCallout('TILT: bonus perso', 2200, 3);
+      else if (ev.points > 0) showCallout(`Bonus ${ev.base.toLocaleString('it-IT')} × ${ev.multiplier} = ${ev.points.toLocaleString('it-IT')}`, 2400, 3);
     } else if (ev.type === 'tilt') {
       audio.tilt();
       showCallout('TILT! Flipper bloccati!');
     } else if (ev.type === 'drain') {
       audio.drain();
-      showCallout(`Palline rimaste: ${ev.ballsLeft}`);
+      scene3d.lightShow('drain');
+      setTimeout(() => showCallout(`Palline rimaste: ${ev.ballsLeft}`, 1400, 1), 2400);
     } else if (ev.type === 'gameover') {
       audio.drain();
       openGameOver();
@@ -334,10 +454,39 @@ function updateHud() {
   hudMult.textContent = `${sim.multiplier}×`;
   hudBalls.textContent = '●'.repeat(Math.max(0, sim.ballsLeft)) + '○'.repeat(Math.max(0, 3 - sim.ballsLeft));
   hudFever.hidden = sim.feverTime <= 0;
-  hudBallSave.hidden = !(sim.ballSaveTime > 0 && !sim.ball.inShooter);
+  hudBallSave.hidden = !(sim.ballSaveTime > 0 && !sim.shooterBall);
 
-  plungerMeter.hidden = !(sim.phase === 'playing' && sim.ball.inShooter);
+  const st = sim.rules.status || {};
+  if (st.multiball) {
+    hudMulti.hidden = false;
+    hudMulti.classList.add('is-active');
+    hudMulti.classList.remove('is-locks');
+    hudMultiText.textContent = `MULTIBALL ${st.ballsInPlay}`;
+  } else if (st.locks > 0 || st.lockLit) {
+    hudMulti.hidden = false;
+    hudMulti.classList.remove('is-active');
+    hudMulti.classList.add('is-locks');
+    hudMultiText.textContent = `🐾 ${st.locks}/2${st.lockLit ? ' · CUCCIA APERTA' : ''}`;
+  } else {
+    hudMulti.hidden = true;
+  }
+  if (st.wizard) {
+    hudMission.hidden = false;
+    hudMission.classList.add('is-wizard');
+    hudMissionName.textContent = 'Patty regina della casa';
+    hudMissionInfo.textContent = `${Math.ceil(st.wizard.time)}s`;
+  } else if (st.mission) {
+    hudMission.hidden = false;
+    hudMission.classList.remove('is-wizard');
+    hudMissionName.textContent = st.mission.name;
+    hudMissionInfo.textContent = `${st.mission.progress}/${st.mission.goal} · ${Math.ceil(st.mission.time)}s`;
+  } else {
+    hudMission.hidden = true;
+  }
+
+  plungerMeter.hidden = !(sim.phase === 'playing' && sim.restingBall);
   plungerFill.style.height = `${Math.round(sim.plungerPower * 100)}%`;
+  for (const el of plungerZones) el.classList.toggle('is-target', 'PAT'[st.skillTarget] === el.dataset.letter);
 
   for (let i = 0; i < 3; i++) {
     patLeds[i].classList.toggle('is-lit', sim.rolloverLit[i]);
@@ -395,7 +544,22 @@ window.__omGame = {
         z: Number(sim.ball.z.toFixed(3)),
         vx: Number(sim.ball.vx.toFixed(3)),
         vz: Number(sim.ball.vz.toFixed(3)),
+        y: Number((sim.ball.y || 0).toFixed(3)),
         inShooter: sim.ball.inShooter,
+        onRamp: sim.ball.onRamp ? sim.ball.onRamp.idx : null,
+        inScoop: sim.ball.captured > 0,
+      },
+      rampsMade: sim.rampsMade,
+      scoopsMade: sim.scoopsMade,
+      orbitsMade: sim.orbitsMade,
+      ballsInPlay: sim.balls.length,
+      rules: {
+        locks: sim.rules.status.locks,
+        lockLit: sim.rules.status.lockLit,
+        multiball: sim.rules.status.multiball,
+        mission: sim.rules.status.mission ? sim.rules.status.mission.name : null,
+        missionsDone: sim.rules.status.missionsDone,
+        lights: { ...sim.rules.lights },
       },
       rollovers: [...sim.rolloverLit],
       dropDown: [...sim.dropDown],
@@ -415,6 +579,9 @@ window.__omGame = {
       comboMax: sim.comboMax,
       feverCount: sim.feverCount,
       ballsPlayed: sim.ballsPlayed,
+      rampsMade: sim.rampsMade,
+      scoopsMade: sim.scoopsMade,
+      orbitsMade: sim.orbitsMade,
       pattyLoaded: scene3d.pattyLoaded,
     };
   },
@@ -434,6 +601,17 @@ window.__omGame = {
     if (action.type === 'launch') {
       if (sim.phase !== 'playing') this.sendAction({ type: 'start' });
       return sim.launchBall(action.power ?? 0.9);
+    }
+    if (action.type === 'place') {
+      // collaudo: pallina in un punto preciso con una velocità (fuori dal canale di lancio)
+      if (sim.phase !== 'playing') this.sendAction({ type: 'start' });
+      Object.assign(sim.ball, { x: action.x, z: action.z, vx: action.vx ?? 0, vz: action.vz ?? 0, y: 0, inShooter: false, onRamp: null, captured: 0 });
+      return true;
+    }
+    if (action.type === 'qaRules') {
+      // collaudo: imposta lo stato delle regole (es. { lockLit: true, locks: 1 } per provare il multiball)
+      Object.assign(sim.rules, action.set || {});
+      return true;
     }
     if (action.type === 'flipLeft') {
       sim.setFlipper('left', action.down ?? true);
@@ -464,8 +642,8 @@ window.__omGame = {
     const pBumper = new PinballPhysics();
     pBumper.startMatch();
     pBumper.ball.inShooter = false;
-    pBumper.ball.x = -0.35;
-    pBumper.ball.z = -3.15;
+    pBumper.ball.x = BUMPERS[0].x;
+    pBumper.ball.z = BUMPERS[0].z + 1.0;
     pBumper.ball.vx = 0;
     pBumper.ball.vz = -6.0;
     for (let i = 0; i < 20; i++) pBumper.step(1 / 60);
@@ -502,10 +680,12 @@ window.__omGame = {
     pDrop.startMatch();
     pDrop.ball.inShooter = false;
     pDrop.dropDown = [true, true, false];
-    pDrop.ball.x = -3.8;
-    pDrop.ball.z = -1.3;
-    pDrop.ball.vx = -6.0;
-    pDrop.ball.vz = 0;
+    // il terzo biscotto, colpito dal davanti (da destra)
+    const t2 = DROP_TARGETS[2];
+    pDrop.ball.x = (t2.x1 + t2.x2) / 2 + t2.nx * 0.6;
+    pDrop.ball.z = (t2.z1 + t2.z2) / 2 + t2.nz * 0.6;
+    pDrop.ball.vx = -t2.nx * 6.0;
+    pDrop.ball.vz = -t2.nz * 6.0;
     for (let i = 0; i < 25; i++) pDrop.step(1 / 60);
     tests.push({
       name: 'dropTargetsTriggerFever',
@@ -514,7 +694,91 @@ window.__omGame = {
       actual: { feverTime: pDrop.feverTime, feverCount: pDrop.feverCount },
     });
 
-    // 5. Drain senza ball-save decrementa ballsLeft
+    // 5. Rampa: un tiro veloce nell'imbocco la percorre tutta, uno lento torna indietro
+    const rampaProva = power => {
+      const pr = new PinballPhysics();
+      pr.startMatch();
+      pr.ball.inShooter = false;
+      const m = RAMPS[0].mouth;
+      pr.ball.x = (m.xa + m.xb) / 2;
+      pr.ball.z = m.zLine + 0.3;
+      pr.ball.vx = 0;
+      pr.ball.vz = -power;
+      let made = false, failed = false;
+      for (let i = 0; i < 240 && !made && !failed; i++) {
+        for (const e of pr.step(1 / 60)) {
+          if (e.type === 'rampMade') made = true;
+          if (e.type === 'rampFail') failed = true;
+        }
+      }
+      return { made, failed };
+    };
+    const forte = rampaProva(20), debole = rampaProva(7);
+    tests.push({
+      name: 'rampFastMadeSlowFails',
+      passed: forte.made && debole.failed,
+      expected: 'v=20 -> rampMade, v=7 -> rampFail',
+      actual: { forte, debole },
+    });
+
+    // 6. Cuccia: prende la pallina dal davanti e la risputa verso un flipper
+    const pScoop = new PinballPhysics();
+    pScoop.startMatch();
+    pScoop.ball.inShooter = false;
+    pScoop.ball.x = SCOOP.x;
+    pScoop.ball.z = SCOOP.zFront + 0.4;
+    pScoop.ball.vx = 0;
+    pScoop.ball.vz = -6;
+    let preso = false, sputato = false;
+    for (let i = 0; i < 180; i++) {
+      for (const e of pScoop.step(1 / 60)) {
+        if (e.type === 'scoop') preso = true;
+        if (e.type === 'scoopEject') sputato = true;
+      }
+    }
+    tests.push({
+      name: 'scoopCapturesAndEjects',
+      passed: preso && sputato && pScoop.ball.z > SCOOP.zFront,
+      expected: 'scoop + scoopEject, pallina di nuovo davanti alla cuccia',
+      actual: { preso, sputato, z: Number(pScoop.ball.z.toFixed(2)) },
+    });
+
+    // 7. Tiro di precisione: corsia T accesa, molla nella fascia T
+    const pSk = new PinballPhysics();
+    pSk.startMatch();
+    pSk.step(1 / 60);
+    pSk.rules.skill.target = 2;
+    pSk.launchBall(0.32);
+    let skill = false;
+    for (let i = 0; i < 300 && !skill; i++) for (const e of pSk.step(1 / 60)) if (e.type === 'skillShot') skill = true;
+    tests.push({ name: 'skillShotOnLitLane', passed: skill, expected: 'skillShot con T accesa e carica 0,32', actual: { skill } });
+
+    // 8. Blocco: con la Cuccia aperta e una pallina già dentro, la seconda avvia il multiball a 3 palline
+    const pMb = new PinballPhysics();
+    pMb.startMatch();
+    pMb.rules.lockLit = true;
+    pMb.rules.locks = 1;
+    Object.assign(pMb.ball, { inShooter: false, x: SCOOP.x, z: SCOOP.zFront + 0.4, vx: 0, vz: -6 });
+    let mbStart = false, maxBalls = 1;
+    for (let i = 0; i < 480; i++) {
+      for (const e of pMb.step(1 / 60)) if (e.type === 'multiballStart') mbStart = true;
+      maxBalls = Math.max(maxBalls, pMb.balls.length);
+    }
+    tests.push({ name: 'lockStartsMultiball', passed: mbStart && maxBalls === 3, expected: 'multiballStart e 3 palline in gioco', actual: { mbStart, maxBalls } });
+
+    // 9. Missione: la Cuccia la avvia, tre biscotti la completano
+    const pMi = new PinballPhysics();
+    pMi.startMatch();
+    Object.assign(pMi.ball, { inShooter: false, x: SCOOP.x, z: SCOOP.zFront + 0.4, vx: 0, vz: -6 });
+    let avviata = false;
+    for (let i = 0; i < 60 && !avviata; i++) for (const e of pMi.step(1 / 60)) if (e.type === 'missionStart') avviata = true;
+    const fuori = [];
+    pMi.rules.out = fuori;
+    for (let k = 0; k < 3; k++) pMi.rules.handle({ type: 'dropTarget', index: k, x: -3, z: 0.5 });
+    const completata = fuori.some(e => e.type === 'missionComplete');
+    tests.push({ name: 'missionStartsAndCompletes', passed: avviata && completata, expected: 'missionStart dalla Cuccia, missionComplete con 3 biscotti', actual: { avviata, completata } });
+
+    // 10. Drain senza ball-save decrementa ballsLeft
     const pDrain = new PinballPhysics();
     pDrain.startMatch();
     pDrain.ball.inShooter = false;
