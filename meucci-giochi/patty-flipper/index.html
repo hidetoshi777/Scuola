@@ -17,7 +17,7 @@
   <meta name="twitter:description" content="Flipper 3D con Patty a Casa di Silvia.">
   <meta name="twitter:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/patty-flipper/copertina.jpg">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=4">
 </head>
 <body>
   <main class="cabinet-shell">
@@ -78,6 +78,95 @@
 
       <div class="callout" id="callout" aria-live="polite"></div>
       <div class="floating-popups" id="floating-popups" aria-hidden="true"></div>
+
+      <aside class="side-panel side-left" id="side-panel-left" aria-label="Punteggio, obiettivi e missioni">
+        <div class="panel-brand">
+          <span class="panel-eyebrow">Casa di Silvia</span>
+          <h2 class="panel-title">Flipper di Patty</h2>
+        </div>
+
+        <div class="panel-score-block">
+          <div class="panel-score-row">
+            <div>
+              <span class="hud-label">Punteggio</span>
+              <strong class="panel-score" id="desk-score">000,000</strong>
+            </div>
+            <div class="panel-best-box">
+              <span class="hud-label">Record</span>
+              <strong id="desk-best">0</strong>
+            </div>
+          </div>
+          <div class="panel-meta-row">
+            <div class="hud-chip">
+              <span class="hud-label">Molt.</span>
+              <strong id="desk-mult">1×</strong>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-label">Palline</span>
+              <strong id="desk-balls">●●●</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-leds-row">
+          <div class="pat-strip" aria-label="Corsie P A T">
+            <span class="pat-led" id="desk-led-P">P</span>
+            <span class="pat-led" id="desk-led-A">A</span>
+            <span class="pat-led" id="desk-led-T">T</span>
+            <span class="pat-divider" aria-hidden="true">·</span>
+            <span class="biscuit-led" id="desk-led-B0" title="Biscotto 1">🦴</span>
+            <span class="biscuit-led" id="desk-led-B1" title="Biscotto 2">🦴</span>
+            <span class="biscuit-led" id="desk-led-B2" title="Biscotto 3">🦴</span>
+          </div>
+          <div class="panel-pills">
+            <div class="hud-chip fever-chip" id="desk-fever" hidden><span>FEVER 2×</span></div>
+            <div class="hud-chip save-chip" id="desk-ballsave" hidden><span>ZAMPA SALVA</span></div>
+            <div class="hud-chip multi-chip" id="desk-multi" hidden><span id="desk-multi-text">MULTIBALL</span></div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="panel-section-head">
+            <span>Obiettivi &amp; Missioni</span>
+            <span class="panel-subnote" id="desk-lock-status">Cuccia 0/2</span>
+          </div>
+          <ul class="missions-list" id="desk-missions-list"></ul>
+        </div>
+      </aside>
+
+      <aside class="side-panel side-right" id="side-panel-right" aria-label="Tiri illuminati e comandi">
+        <div class="panel-actions">
+          <a class="icon-btn back-link" href="../" aria-label="Torna ai Giochi del Meucci" title="Torna ai Giochi">←</a>
+          <button type="button" class="icon-btn" id="desk-btn-mute" aria-label="Attiva o disattiva audio" title="Audio">🔊</button>
+          <button type="button" class="icon-btn" id="desk-btn-fs" aria-label="Schermo intero" title="Schermo intero">⛶</button>
+          <button type="button" class="icon-btn" id="desk-btn-pause" aria-label="Metti in pausa" title="Pausa">⏸</button>
+        </div>
+
+        <div class="panel-section">
+          <div class="panel-section-head">
+            <span>Tiri Illuminati</span>
+            <span class="panel-subnote" id="desk-mode-note">Gioca</span>
+          </div>
+          <ul class="shots-list" id="desk-shots-list">
+            <li class="shot-item" data-shot="rampLeft"><span class="shot-dot"></span><span>Scala di casa</span></li>
+            <li class="shot-item" data-shot="rampRight"><span class="shot-dot"></span><span>Scala del giardino</span></li>
+            <li class="shot-item" data-shot="scoop"><span class="shot-dot"></span><span>Cuccia di Patty</span></li>
+            <li class="shot-item" data-shot="orbitLeft"><span class="shot-dot"></span><span>Giro sinistro</span></li>
+            <li class="shot-item" data-shot="orbitRight"><span class="shot-dot"></span><span>Giro destro</span></li>
+            <li class="shot-item" data-shot="drops"><span class="shot-dot"></span><span>Biscotti cucina</span></li>
+          </ul>
+        </div>
+
+        <div class="panel-section">
+          <div class="panel-section-head"><span>Comandi</span></div>
+          <div class="panel-keys">
+            <div><span>Flipper SX</span><span><kbd>A</kbd> <kbd>←</kbd> <kbd>Z</kbd></span></div>
+            <div><span>Flipper DX</span><span><kbd>D</kbd> <kbd>→</kbd> <kbd>/</kbd></span></div>
+            <div><span>Molla</span><span><kbd>Spazio</kbd> <kbd>↓</kbd></span></div>
+            <div><span>Spinta / Pausa</span><span><kbd>T</kbd> · <kbd>P</kbd></span></div>
+          </div>
+        </div>
+      </aside>
 
       <div class="plunger-meter" id="plunger-meter" hidden>
         <div class="plunger-fill" id="plunger-fill"></div>
@@ -142,6 +231,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./src/main.js?v=4"></script>
 </body>
 </html>

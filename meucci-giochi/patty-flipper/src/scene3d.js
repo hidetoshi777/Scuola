@@ -25,11 +25,11 @@ import {
 const MAX_BALLS_3D = 3;
 // luminosità degli inserti per modo (rules.js -> lights): acceso fisso, lento, lampeggio, veloce
 function modeLevel(mode, t) {
-  if (mode === 'on') return 1.9;
-  if (mode === 'slow') return Math.sin(t * 6.3) > 0 ? 2.2 : 0.35;
-  if (mode === 'blink') return Math.sin(t * 20) > 0 ? 2.6 : 0.3;
-  if (mode === 'fast') return Math.sin(t * 46) > 0 ? 3.2 : 0.5;
-  return 0.22;
+  if (mode === 'on') return 1.35;
+  if (mode === 'slow') return Math.sin(t * 6.3) > 0 ? 1.55 : 0.28;
+  if (mode === 'blink') return Math.sin(t * 20) > 0 ? 1.85 : 0.24;
+  if (mode === 'fast') return Math.sin(t * 46) > 0 ? 2.25 : 0.36;
+  return 0.20;
 }
 
 export class PinballScene3D {
@@ -38,6 +38,7 @@ export class PinballScene3D {
     this.pattyLoaded = false;
     this.toysLoaded = false;
     this.cabinetLoaded = false;
+    this.playfieldLoaded = false;
     this.pattyAnchor = null;
     this.pattyBaseY = PATTY_STATUE_SPOT.y;
     this.pattyJumpTimer = 0;
@@ -48,6 +49,13 @@ export class PinballScene3D {
     this.composer = null;
     this.bloomPass = null;
     this.onReadyChange = null;
+    this.backdropLoaded = false;
+
+    this.camBasePos = new THREE.Vector3(0.0, 21.8, 17.8);
+    this.camBaseTarget = new THREE.Vector3(0.0, 0.25, -0.35);
+    this.camParallax = { x: 0, z: 0 };
+    this.recoil = { x: 0, y: 0, z: 0 };
+    this.recoilVel = { x: 0, y: 0, z: 0 };
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -63,12 +71,13 @@ export class PinballScene3D {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0d0705);
-    this.scene.fog = new THREE.FogExp2(0x0d0705, 0.010);
+    this.scene.background = new THREE.Color(0x110906);
+    this.scene.fog = new THREE.FogExp2(0x110906, 0.0025);
 
-    this.camera = new THREE.PerspectiveCamera(44, 9 / 16, 0.5, 90);
+    this.camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.5, 140);
 
     this.setupEnvironmentAndLights();
+    this.buildBackdropAndFloor();
     this.buildPlayfieldAndRails();
     this.buildDynamicTableParts();
     this.setupPostProcessing();
@@ -85,13 +94,13 @@ export class PinballScene3D {
     // Carica il panorama equirettangolare Cycles interno di Casa di Silvia per riflessi reali
     const texLoader = new THREE.TextureLoader();
     texLoader.load(
-      './assets/casa_silvia_env.webp',
+      './assets/casa_silvia_env.webp?v=4',
       envTex => {
         envTex.mapping = THREE.EquirectangularReflectionMapping;
         envTex.colorSpace = THREE.SRGBColorSpace;
         const rt = pmrem.fromEquirectangular(envTex);
         this.scene.environment = rt.texture;
-        this.scene.environmentIntensity = 0.44;
+        this.scene.environmentIntensity = 0.68;
         envTex.dispose();
         pmrem.dispose();
       },
@@ -105,11 +114,11 @@ export class PinballScene3D {
       },
     );
 
-    const hemi = new THREE.HemisphereLight(0xffe5c4, 0x1c0d06, 0.28);
+    const hemi = new THREE.HemisphereLight(0xffe5c4, 0x26130a, 0.44);
     this.scene.add(hemi);
     this.hemi = hemi;
 
-    const keyLight = new THREE.DirectionalLight(0xfff0d4, 0.72);
+    const keyLight = new THREE.DirectionalLight(0xfff0d4, 0.94);
     keyLight.position.set(5.2, 16, 8.2);
     keyLight.castShadow = true;
     keyLight.shadow.bias = -0.002;
@@ -124,20 +133,30 @@ export class PinballScene3D {
     this.scene.add(keyLight);
     this.keyLight = keyLight;
 
-    const rimLight = new THREE.DirectionalLight(0xff5ec0, 0.85);
-    rimLight.position.set(-7, 9, -9);
+    const rimLight = new THREE.DirectionalLight(0xff7ac4, 0.34);
+    rimLight.position.set(-12, 13, 2);
     this.scene.add(rimLight);
 
+    // Luce frontale calda per far leggere la venatura del noce su fronte cassone, doghe della testata e gambe in ottone
+    const frontFill = new THREE.DirectionalLight(0xffdfb8, 0.78);
+    frontFill.position.set(2.0, 9.0, 18.0);
+    this.scene.add(frontFill);
+
     // Luce dedicata morbida e frontale mirata a testa/petto di Patty (senza hotspot sul piedistallo)
-    this.pattySpot = new THREE.SpotLight(0xfff4df, 1.05, 14, 0.44, 0.72, 0);
-    this.pattySpot.position.set(-1.3, 4.9, -4.0);
+    this.pattySpot = new THREE.SpotLight(0xfff4df, 2.6, 16, 0.50, 0.72, 0);
+    this.pattySpot.position.set(-2.4, 5.8, -3.4);
     this.pattySpot.target.position.set(PATTY_STATUE_SPOT.x, PATTY_STATUE_SPOT.y + 1.45, PATTY_STATUE_SPOT.z);
     this.scene.add(this.pattySpot);
     this.scene.add(this.pattySpot.target);
 
-    this.pattyFill = new THREE.PointLight(0xffebd4, 1.15, 7.0, 0);
-    this.pattyFill.position.set(PATTY_STATUE_SPOT.x + 1.25, PATTY_STATUE_SPOT.y + 1.75, PATTY_STATUE_SPOT.z + 2.25);
+    this.pattyFill = new THREE.PointLight(0xffebd4, 2.8, 6.5, 0);
+    this.pattyFill.position.set(PATTY_STATUE_SPOT.x + 1.15, PATTY_STATUE_SPOT.y + 2.05, PATTY_STATUE_SPOT.z + 2.4);
     this.scene.add(this.pattyFill);
+
+    // Leggero bagliore ambrato sullo speaker destro della testata
+    const speakerLight = new THREE.PointLight(0xffa838, 1.15, 3.6, 1.4);
+    speakerLight.position.set(3.55, 1.34, -8.85);
+    this.scene.add(speakerLight);
 
     this.feverLight = new THREE.PointLight(0xff3ea5, 0, 18);
     this.feverLight.position.set(-0.35, 3.8, -1.5);
@@ -150,7 +169,7 @@ export class PinballScene3D {
       const h = this.canvas.clientHeight || window.innerHeight || 1280;
       this.composer = new EffectComposer(this.renderer);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.44, 0.38, 1.08);
+      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.32, 0.35, 1.26);
       this.composer.addPass(this.bloomPass);
       this.composer.addPass(new OutputPass());
     } catch {
@@ -173,33 +192,129 @@ export class PinballScene3D {
     return new THREE.CanvasTexture(c);
   }
 
+  makeGlassSheenTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#080605';
+    ctx.fillRect(0, 0, 256, 256);
+    // Riflesso diagonale morbido sul vetro (evita l'angolo alto sinistro dov'è seduta Patty)
+    const g = ctx.createLinearGradient(60, 10, 230, 240);
+    g.addColorStop(0, 'rgba(255, 232, 196, 0.0)');
+    g.addColorStop(0.42, 'rgba(255, 232, 196, 0.0)');
+    g.addColorStop(0.54, 'rgba(255, 224, 180, 0.14)');
+    g.addColorStop(0.64, 'rgba(255, 236, 210, 0.04)');
+    g.addColorStop(1, 'rgba(255, 232, 196, 0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  buildBackdropAndFloor() {
+    const texLoader = new THREE.TextureLoader();
+    const backdropTex = texLoader.load(
+      './assets/casa_silvia_backdrop.webp?v=4',
+      () => {
+        this.backdropLoaded = true;
+        this.onReadyChange?.();
+      },
+      undefined,
+      () => {
+        this.backdropLoaded = true;
+        this.onReadyChange?.();
+      },
+    );
+    backdropTex.colorSpace = THREE.SRGBColorSpace;
+    this.backdropAspect = 16 / 9;
+
+    const backdropMat = new THREE.MeshBasicMaterial({
+      map: backdropTex,
+      color: 0xffffff,
+      fog: false,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    this.backdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), backdropMat);
+    this.backdropMesh.renderOrder = -10;
+    this.scene.add(this.backdropMesh);
+
+    // Ombra morbida di contatto sotto le gambe del mobile sul parquet di Casa Silvia
+    const radTex = this.makeRadialShadowTexture();
+    const floorShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(16, 25),
+      new THREE.MeshBasicMaterial({
+        map: radTex,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+      }),
+    );
+    floorShadow.rotation.x = -Math.PI / 2;
+    floorShadow.position.set(0, -6.86, 0.0);
+    this.scene.add(floorShadow);
+
+    for (const lx of [-5.22, 5.22]) {
+      const footShadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.4, 2.4),
+        new THREE.MeshBasicMaterial({
+          map: radTex,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+        }),
+      );
+      footShadow.rotation.x = -Math.PI / 2;
+      footShadow.position.set(lx, -6.85, 9.32);
+      this.scene.add(footShadow);
+    }
+  }
+
   buildPlayfieldAndRails() {
+    let pendingPf = 2;
+    const onPfPart = () => {
+      pendingPf -= 1;
+      if (pendingPf <= 0) {
+        this.playfieldLoaded = true;
+        this.onReadyChange?.();
+      }
+    };
     const texLoader = new THREE.TextureLoader();
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
-    const albedoTex = texLoader.load('./assets/playfield_dark_albedo.webp');
+    const albedoTex = texLoader.load('./assets/playfield_dark_albedo.webp?v=4', onPfPart, undefined, onPfPart);
     albedoTex.colorSpace = THREE.SRGBColorSpace;
     albedoTex.anisotropy = maxAniso;
 
-    const roughTex = texLoader.load('./assets/playfield_roughness.webp');
+    // Normal map e roughness map vanno lasciate in spazio lineare (niente SRGBColorSpace)
+    const normalTex = texLoader.load('./assets/playfield_normal.webp?v=4', onPfPart, undefined, onPfPart);
+    normalTex.anisotropy = maxAniso;
+
+    const roughTex = texLoader.load('./assets/playfield_roughness.webp?v=4');
     roughTex.anisotropy = maxAniso;
 
-    const emissiveTex = texLoader.load('./assets/playfield_emissive.webp');
+    const emissiveTex = texLoader.load('./assets/playfield_emissive.webp?v=4');
     emissiveTex.colorSpace = THREE.SRGBColorSpace;
     emissiveTex.anisotropy = maxAniso;
 
     const pfMat = new THREE.MeshPhysicalMaterial({
       map: albedoTex,
+      normalMap: normalTex,
+      normalScale: new THREE.Vector2(0.50, 0.50),
       roughnessMap: roughTex,
       roughness: 1.0,
       metalness: 0.04,
       // luce neutra: i colori (rosa, turchese, oro) stanno già nella mappa generata da _blender/genera_piano.py
       emissive: new THREE.Color(0xffffff),
       emissiveMap: emissiveTex,
-      emissiveIntensity: 1.0,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.14,
-      envMapIntensity: 0.24,
+      emissiveIntensity: 0.90,
+      clearcoat: 0.94,
+      clearcoatRoughness: 0.07,
+      clearcoatNormalMap: normalTex,
+      clearcoatNormalScale: new THREE.Vector2(0.18, 0.18),
+      envMapIntensity: 0.56,
     });
     this.pfMat = pfMat;
     const pfMesh = new THREE.Mesh(new THREE.PlaneGeometry(TABLE.width, TABLE.height), pfMat);
@@ -271,7 +386,7 @@ export class PinballScene3D {
     this.sideNeonMat = new THREE.MeshStandardMaterial({
       color: 0xff3ea5,
       emissive: 0xff3ea5,
-      emissiveIntensity: 1.85,
+      emissiveIntensity: 0.95,
       roughness: 0.2,
     });
     for (const sx of [-4.72, 4.02]) {
@@ -341,21 +456,24 @@ export class PinballScene3D {
     this.pattyRingLed.position.set(PATTY_STATUE_SPOT.x, 0.35, PATTY_STATUE_SPOT.z);
     this.scene.add(this.pattyRingLed);
 
-    // Lastra di vetro protettivo obliquo con riflesso leggero dell'ambiente di Casa di Silvia
+    // Lastra di vetro protettivo inclinato con leggero riflesso obliquo del salotto
+    const glassSheen = this.makeGlassSheenTexture();
     const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff,
+      color: 0xfff8ef,
+      map: glassSheen,
       transparent: true,
-      opacity: 0.045,
+      opacity: 0.065,
       roughness: 0.04,
       metalness: 0.0,
       clearcoat: 1.0,
       clearcoatRoughness: 0.04,
-      envMapIntensity: 0.75,
+      envMapIntensity: 0.85,
       depthWrite: false,
     });
-    const glassMesh = new THREE.Mesh(new THREE.PlaneGeometry(TABLE.width - 0.1, TABLE.height - 0.1), glassMat);
-    glassMesh.rotation.x = -Math.PI / 2;
-    glassMesh.position.y = 2.05; // sopra le rampe (fino a 1,42 + pallina)
+    const glassMesh = new THREE.Mesh(new THREE.PlaneGeometry(TABLE.width - 0.14, TABLE.height - 0.18), glassMat);
+    glassMesh.rotation.x = -Math.PI / 2 + 0.022;
+    glassMesh.position.set(0, 1.92, 0.05); // sopra le rampe (fino a 1,42 + pallina)
+    glassMesh.renderOrder = 3;
     this.scene.add(glassMesh);
   }
 
@@ -393,16 +511,17 @@ export class PinballScene3D {
       geo.setIndex(idx);
       geo.computeVertexNormals();
       const mat = new THREE.MeshPhysicalMaterial({
-        color: rp.color,
+        color: 0xffffff,
         emissive: rp.color,
-        emissiveIntensity: 0.18,
+        emissiveIntensity: 0.04,
         roughness: 0.12,
         metalness: 0.0,
         transmission: 0.0,
         transparent: true,
-        opacity: 0.48,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
+        opacity: 0.13,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.18,
+        envMapIntensity: 0.45,
         side: THREE.DoubleSide,
         depthWrite: false,
       });
@@ -415,16 +534,17 @@ export class PinballScene3D {
         tube.castShadow = true;
         this.scene.add(tube);
       }
-      // pilastrini dove la rampa è alta sul piano
+      // pilastrini collegati dal piano fino al bordo superiore cromato (q.y + lip)
       for (let u = 0.12; u < 0.95; u += 0.11) {
         const p = curve.getPointAt(u);
         if (p.y < 0.35) continue;
         const t = curve.getTangentAt(u);
         const side = new THREE.Vector3().crossVectors(t, up).normalize();
+        const postH = p.y + lip;
         for (const s of [-1, 1]) {
           const q = p.clone().addScaledVector(side, s * (halfW + 0.02));
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, q.y, 8), railMat);
-          post.position.set(q.x, q.y / 2, q.z);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, postH, 8), railMat);
+          post.position.set(q.x, postH / 2, q.z);
           post.castShadow = true;
           this.scene.add(post);
         }
@@ -555,29 +675,29 @@ export class PinballScene3D {
       return group;
     });
 
-    // 3 Pop Bumper
+    // 3 Pop Bumper (anello neon sottile raso-piano e luce calibrata per far risaltare i modelli 3D HD)
     this.bumperGroups = BUMPERS.map(b => {
       const g = new THREE.Group();
       g.position.set(b.x, 0, b.z);
 
       const base = new THREE.Mesh(
-        new THREE.CylinderGeometry(b.r * 0.72, b.r * 0.86, 0.14, 24),
-        new THREE.MeshStandardMaterial({ color: 0x261710, roughness: 0.4 }),
+        new THREE.CylinderGeometry(b.r * 0.78, b.r * 0.88, 0.04, 32),
+        new THREE.MeshStandardMaterial({ color: 0x1c100a, roughness: 0.45 }),
       );
-      base.position.y = 0.07;
+      base.position.y = 0.02;
 
       const ringMat = new THREE.MeshStandardMaterial({
         color: b.color,
         emissive: b.color,
-        emissiveIntensity: 2.2,
+        emissiveIntensity: 1.35,
         roughness: 0.2,
       });
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(b.r * 0.94, 0.068, 12, 30), ringMat);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(b.r * 1.03, 0.036, 12, 42), ringMat);
       ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.08;
+      ring.position.y = 0.038;
 
       const toyMount = new THREE.Group();
-      toyMount.position.y = 0.10;
+      toyMount.position.y = 0.04;
       const fallbackCap = new THREE.Mesh(
         new THREE.CylinderGeometry(b.r * 0.85, b.r * 0.72, 0.24, 22),
         new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.25 }),
@@ -585,8 +705,8 @@ export class PinballScene3D {
       fallbackCap.position.y = 0.14;
       toyMount.add(fallbackCap);
 
-      const light = new THREE.PointLight(b.color, 1.55, 4.6);
-      light.position.y = 0.65;
+      const light = new THREE.PointLight(b.color, 0.55, 3.0);
+      light.position.y = 0.28;
       g.add(base, ring, toyMount, light);
 
       this.scene.add(g);
@@ -607,19 +727,19 @@ export class PinballScene3D {
       const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.20, bevelEnabled: false });
       geo.rotateX(-Math.PI / 2);
       const mat = new THREE.MeshStandardMaterial({
-        color: 0xff8c2b,
-        emissive: 0xff3ea5,
-        emissiveIntensity: 1.5,
-        roughness: 0.3,
+        color: 0xff7b3a,
+        emissive: 0xff3b94,
+        emissiveIntensity: 0.42,
+        roughness: 0.30,
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.84,
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.y = 0.02;
       this.scene.add(mesh);
 
-      const light = new THREE.PointLight(0xff5ea8, 0.95, 3.4);
-      light.position.set(cx, 0.45, cz);
+      const light = new THREE.PointLight(0xff5ea8, 0.45, 2.8);
+      light.position.set(cx, 0.14, cz);
       this.scene.add(light);
 
       return { mesh, mat, light };
@@ -657,12 +777,12 @@ export class PinballScene3D {
       return g;
     });
 
-    // Spinner
+    // Spinner meccanico in ottone/cromo nell'orbita destra
     this.spinnerPivot = new THREE.Group();
     this.spinnerPivot.position.set(ORBIT_SPINNER.x, 0.42, ORBIT_SPINNER.z);
     const blade = new THREE.Mesh(
-      new THREE.BoxGeometry(0.55, 0.34, 0.04),
-      new THREE.MeshStandardMaterial({ color: 0x4fd1c5, emissive: 0x4fd1c5, emissiveIntensity: 1.5, metalness: 0.65, roughness: 0.25 }),
+      new THREE.BoxGeometry(0.52, 0.30, 0.03),
+      new THREE.MeshStandardMaterial({ color: 0xffe0a6, emissive: 0xffb84d, emissiveIntensity: 0.18, metalness: 0.85, roughness: 0.20 }),
     );
     this.spinnerPivot.add(blade);
     this.scene.add(this.spinnerPivot);
@@ -680,7 +800,7 @@ export class PinballScene3D {
   loadCabinet() {
     const loader = new GLTFLoader();
     loader.load(
-      './assets/pinball_cabinet.glb',
+      './assets/pinball_cabinet.glb?v=4',
       gltf => {
         gltf.scene.traverse(obj => {
           if (obj.isMesh) {
@@ -726,13 +846,16 @@ export class PinballScene3D {
           obj.castShadow = true;
           obj.receiveShadow = false;
           if (obj.material) {
-            const toLambert = m => new THREE.MeshLambertMaterial({
-              map: m.map || null,
-              color: new THREE.Color(0xf2dec8),
-              emissive: new THREE.Color(0xffe8d0),
-              emissiveMap: m.map || null,
-              emissiveIntensity: 0.38,
-            });
+            const toLambert = m => {
+              const lift = new THREE.Color().setRGB(1.9, 1.52, 1.22);
+              return new THREE.MeshLambertMaterial({
+                map: m.map || null,
+                color: lift,
+                emissive: new THREE.Color(0xffd6ad),
+                emissiveMap: m.map || null,
+                emissiveIntensity: 0.72,
+              });
+            };
             obj.material = Array.isArray(obj.material)
               ? obj.material.map(toLambert)
               : toLambert(obj.material);
@@ -769,7 +892,7 @@ export class PinballScene3D {
   loadPinballToys() {
     const loader = new GLTFLoader();
     loader.load(
-      './assets/pinball_toys.glb',
+      './assets/pinball_toys.glb?v=4',
       gltf => {
         const byName = new Map();
         gltf.scene.traverse(obj => {
@@ -822,13 +945,19 @@ export class PinballScene3D {
           }
         }
 
-        for (const name of ['Toy_SlingshotCap_L', 'Toy_SlingshotCap_R']) {
-          const src = byName.get(name);
+        const slingNames = ['Toy_SlingshotCap_L', 'Toy_SlingshotCap_R'];
+        for (let i = 0; i < slingNames.length; i++) {
+          const src = byName.get(slingNames[i]);
           if (src) {
             const clone = src.clone();
             clone.position.set(0, 0, 0);
             enableShadows(clone);
             this.scene.add(clone);
+            if (this.slingMeshes[i]) {
+              // Riduce il triangolo emissivo a un cuscinetto raso-piano sotto le colonnine e la calotta acrilica
+              this.slingMeshes[i].mesh.scale.y = 0.22;
+              this.slingMeshes[i].mat.opacity = 0.60;
+            }
           }
         }
 
@@ -860,6 +989,12 @@ export class PinballScene3D {
   triggerPattyJump(strength = 1) {
     this.pattyJumpTimer = 0.55;
     this.pattyJumpStrength = Math.max(this.pattyJumpStrength, strength);
+  }
+
+  triggerRecoil(ix = 0, iy = 0, iz = 0) {
+    this.recoilVel.x = Math.max(-6, Math.min(6, this.recoilVel.x + ix));
+    this.recoilVel.y = Math.max(-6, Math.min(6, this.recoilVel.y + iy));
+    this.recoilVel.z = Math.max(-6, Math.min(6, this.recoilVel.z + iz));
   }
 
   spawnSparks(x, z, colorHex = 0xffbe3b, count = 10) {
@@ -901,9 +1036,44 @@ export class PinballScene3D {
     }
     const aspect = w / Math.max(1, h);
     this.camera.aspect = aspect;
-    const zoomFactor = aspect < 0.62 ? 0.62 / Math.max(0.42, aspect) : 1.0;
-    this.camera.fov = Math.min(58, 45 * zoomFactor);
+
+    if (aspect >= 1.05) {
+      // Desktop widescreen: inquadra tutto il mobile (dalla testata ai piedini delle gambe) col salotto ai lati
+      this.camBasePos.set(0.0, 21.6, 20.8);
+      this.camBaseTarget.set(0.0, -0.75, 0.25);
+      this.camera.fov = aspect < 1.35 ? 50 : 46;
+    } else {
+      // Portrait / smartphone: abbassa leggermente la testata sotto HUD/callout e lascia margine ai lati
+      this.camBasePos.set(-0.06, 22.4, 17.6);
+      this.camBaseTarget.set(-0.05, -0.45, -0.65);
+      const zoomFactor = aspect < 0.64 ? 0.64 / Math.max(0.42, aspect) : 1.0;
+      this.camera.fov = Math.min(62, 46 * zoomFactor);
+    }
     this.camera.updateProjectionMatrix();
+
+    if (this.backdropMesh) {
+      const forward = new THREE.Vector3().subVectors(this.camBaseTarget, this.camBasePos).normalize();
+      const dist = 46;
+      const vH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
+      const vW = vH * aspect;
+      const imgAspect = this.backdropAspect || 16 / 9;
+      let planeW;
+      let planeH;
+      if (aspect >= imgAspect) {
+        planeW = vW * 1.28;
+        planeH = planeW / imgAspect;
+      } else {
+        planeH = vH * 1.28;
+        planeW = planeH * imgAspect;
+      }
+      this.backdropMesh.scale.set(planeW, planeH, 1);
+      this.backdropMesh.position.copy(this.camBasePos).addScaledVector(forward, dist);
+      // Object3D.lookAt orienta +Z verso il bersaglio: puntiamo verso la camera così la faccia anteriore è visibile
+      const dummy = new THREE.Object3D();
+      dummy.position.copy(this.backdropMesh.position);
+      dummy.lookAt(this.camBasePos);
+      this.backdropMesh.quaternion.copy(dummy.quaternion);
+    }
   }
 
   render(sim, dt, nowSec) {
@@ -956,15 +1126,15 @@ export class PinballScene3D {
     for (let i = 0; i < this.bumperGroups.length; i++) {
       const f = sim.bumperFlash[i];
       const bg = this.bumperGroups[i];
-      bg.group.scale.setScalar(1 + f * 0.16);
-      bg.ringMat.emissiveIntensity = 2.0 + f * 2.8 + (sim.feverTime > 0 ? 0.8 : 0);
-      bg.light.intensity = 1.35 + f * 3.2;
+      bg.group.scale.setScalar(1 + f * 0.14);
+      bg.ringMat.emissiveIntensity = 1.35 + f * 1.45 + (sim.feverTime > 0 ? 0.45 : 0);
+      bg.light.intensity = 0.55 + f * 1.75;
     }
 
     for (let i = 0; i < this.slingMeshes.length; i++) {
       const f = sim.slingFlash[i];
-      this.slingMeshes[i].mat.emissiveIntensity = 1.3 + f * 2.4;
-      this.slingMeshes[i].light.intensity = 0.85 + f * 2.4;
+      this.slingMeshes[i].mat.emissiveIntensity = 0.35 + f * 1.10;
+      this.slingMeshes[i].light.intensity = 0.45 + f * 1.40;
     }
 
     // P-A-T: accese le corsie fatte; la corsia del tiro di precisione lampeggia veloce finché la pallina è sulla molla
@@ -1002,16 +1172,16 @@ export class PinballScene3D {
       this.missionLights[i].emissiveIntensity = lv;
     }
     const save = sim.ballSaveTime || 0;
-    this.shootAgainLight.emissiveIntensity = save > 2 ? 2.2 : save > 0 ? modeLevel('fast', nowSec) : 0.12;
+    this.shootAgainLight.emissiveIntensity = save > 2 ? 1.2 : save > 0 ? modeLevel('fast', nowSec) : 0.12;
     // luci generali: si abbassano quando si perde la pallina (spettacolo «drain»)
     const gi = sh && sh.name === 'drain' ? 0.35 + 0.65 * Math.min(1, sh.t / sh.dur) ** 2 : 1;
-    this.hemi.intensity = 0.28 * gi;
-    this.keyLight.intensity = 0.72 * gi;
-    this.pfMat.emissiveIntensity = 1.0 * gi;
+    this.hemi.intensity = 0.44 * gi;
+    this.keyLight.intensity = 0.94 * gi;
+    this.pfMat.emissiveIntensity = 0.85 * gi;
     for (let i = 0; i < this.rampMats.length; i++) {
       const onThis = sim.ball.onRamp && sim.ball.onRamp.idx === i;
       const made = flash[i === 0 ? 'rampLeft' : 'rampRight'] || 0;
-      this.rampMats[i].emissiveIntensity = 0.18 + (onThis ? 0.5 : 0) + made * 0.6;
+      this.rampMats[i].emissiveIntensity = 0.04 + (onThis ? 0.32 : 0) + made * 0.40;
     }
     this.scoopLight.intensity = inScoop ? 2.2 + Math.sin(nowSec * 16) * 0.8 : (flash.scoop ? 1.2 : 0);
 
@@ -1031,10 +1201,10 @@ export class PinballScene3D {
       this.sideNeonMat.emissiveIntensity = 2.2 + pulse * 0.9;
     } else {
       this.feverLight.intensity = 0;
-      this.pattyRingLed.material.emissiveIntensity = 1.9;
+      this.pattyRingLed.material.emissiveIntensity = 1.25;
       this.archNeonMat.emissive.setHex(0xff9b1a);
-      this.archNeonMat.emissiveIntensity = 1.9;
-      this.sideNeonMat.emissiveIntensity = 1.7;
+      this.archNeonMat.emissiveIntensity = 1.35;
+      this.sideNeonMat.emissiveIntensity = 0.95;
     }
 
     if (this.pattyAnchor) {
@@ -1066,12 +1236,34 @@ export class PinballScene3D {
       p.mesh.scale.setScalar(Math.max(0.1, p.life * 1.6));
     }
 
-    // Inquadra sia la backbox "FLIPPER DI PATTY" che i flipper in basso
-    const ballFocusZ = Math.max(-0.8, Math.min(1.8, 0.1 + sim.ball.z * 0.12));
+    // Telecamera con parallasse morbida verso la pallina + rinculo elastico sui colpi + shake
+    const cDt = Math.min(0.033, Math.max(0.001, dt));
+    const targetPx = Math.max(-0.42, Math.min(0.42, sim.ball.x * 0.075));
+    const targetPz = Math.max(-0.65, Math.min(0.65, sim.ball.z * 0.065));
+    const pLerp = 1 - Math.exp(-5.5 * cDt);
+    this.camParallax.x += (targetPx - this.camParallax.x) * pLerp;
+    this.camParallax.z += (targetPz - this.camParallax.z) * pLerp;
+
+    const springK = 190;
+    const springDamp = 18;
+    for (const axis of ['x', 'y', 'z']) {
+      const acc = -springK * this.recoil[axis] - springDamp * this.recoilVel[axis];
+      this.recoilVel[axis] += acc * cDt;
+      this.recoil[axis] += this.recoilVel[axis] * cDt;
+    }
+
     const shakeX = (Math.random() - 0.5) * sim.shake * 0.18;
     const shakeY = (Math.random() - 0.5) * sim.shake * 0.14;
-    this.camera.position.set(-0.06 + shakeX, 20.6 + shakeY, 15.2);
-    this.camera.lookAt(-0.05, 0.35, ballFocusZ);
+    this.camera.position.set(
+      this.camBasePos.x + this.camParallax.x + this.recoil.x + shakeX,
+      this.camBasePos.y + this.recoil.y + shakeY,
+      this.camBasePos.z + this.camParallax.z + this.recoil.z,
+    );
+    this.camera.lookAt(
+      this.camBaseTarget.x + this.camParallax.x * 0.35 + this.recoil.x * 0.25,
+      this.camBaseTarget.y,
+      this.camBaseTarget.z + this.camParallax.z * 0.45,
+    );
 
     if (this.composer) {
       this.composer.render();
