@@ -1,0 +1,9 @@
+# file di controllo, bake intermedi e .blend rigenerabili dagli script
+anteprima_*.png
+*.blend
+*.blend1
+*.blend2
+*_ao_bake.png
+*_albedo.png
+pianta_2049.png
+__pycache__/

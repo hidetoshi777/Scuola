@@ -1,0 +1,222 @@
+{
+  "table": {
+    "width": 0.56,
+    "length": 1.12,
+    "pitchDeg": 6.2,
+    "ballRadius": 0.0145,
+    "playCenterX": -0.021
+  },
+  "walls": [
+    { "id": "outer_left", "kind": "rail", "x1": -0.268, "z1": 0.440, "x2": -0.268, "z2": -0.260, "h": 0.044, "w": 0.010 },
+    { "id": "outer_right", "kind": "rail", "x1": 0.268, "z1": 0.525, "x2": 0.268, "z2": -0.260, "h": 0.044, "w": 0.010 },
+    { "id": "shooter_bottom", "kind": "apron", "x1": 0.226, "z1": 0.525, "x2": 0.268, "z2": 0.525, "h": 0.040, "w": 0.010 },
+    { "id": "shooter_divider", "kind": "brass", "x1": 0.226, "z1": 0.525, "x2": 0.226, "z2": -0.240, "h": 0.040, "w": 0.009 },
+    { "id": "shooter_top_guide", "kind": "brass", "x1": 0.226, "z1": -0.240, "x2": 0.208, "z2": -0.310, "h": 0.038, "w": 0.008 },
+
+    { "id": "arch_01", "kind": "arch", "x1": 0.268, "z1": -0.260, "x2": 0.260, "z2": -0.327, "h": 0.044, "w": 0.010 },
+    { "id": "arch_02", "kind": "arch", "x1": 0.260, "z1": -0.327, "x2": 0.236, "z2": -0.390, "h": 0.044, "w": 0.010 },
+    { "id": "arch_03", "kind": "arch", "x1": 0.236, "z1": -0.390, "x2": 0.198, "z2": -0.445, "h": 0.044, "w": 0.010 },
+    { "id": "arch_04", "kind": "arch", "x1": 0.198, "z1": -0.445, "x2": 0.146, "z2": -0.489, "h": 0.044, "w": 0.010 },
+    { "id": "arch_05", "kind": "arch", "x1": 0.146, "z1": -0.489, "x2": 0.085, "z2": -0.520, "h": 0.044, "w": 0.010 },
+    { "id": "arch_06", "kind": "arch", "x1": 0.085, "z1": -0.520, "x2": 0.018, "z2": -0.534, "h": 0.044, "w": 0.010 },
+    { "id": "arch_07", "kind": "arch", "x1": 0.018, "z1": -0.534, "x2": -0.050, "z2": -0.530, "h": 0.044, "w": 0.010 },
+    { "id": "arch_08", "kind": "arch", "x1": -0.050, "z1": -0.530, "x2": -0.115, "z2": -0.508, "h": 0.044, "w": 0.010 },
+    { "id": "arch_09", "kind": "arch", "x1": -0.115, "z1": -0.508, "x2": -0.173, "z2": -0.470, "h": 0.044, "w": 0.010 },
+    { "id": "arch_10", "kind": "arch", "x1": -0.173, "z1": -0.470, "x2": -0.220, "z2": -0.418, "h": 0.044, "w": 0.010 },
+    { "id": "arch_11", "kind": "arch", "x1": -0.220, "z1": -0.418, "x2": -0.252, "z2": -0.356, "h": 0.044, "w": 0.010 },
+    { "id": "arch_12", "kind": "arch", "x1": -0.252, "z1": -0.356, "x2": -0.268, "z2": -0.260, "h": 0.044, "w": 0.010 },
+
+    { "id": "lane_div_1", "kind": "lane", "x1": -0.046, "z1": -0.466, "x2": -0.046, "z2": -0.410, "h": 0.032, "w": 0.007 },
+    { "id": "lane_div_2", "kind": "lane", "x1": 0.004, "z1": -0.466, "x2": 0.004, "z2": -0.410, "h": 0.032, "w": 0.007 },
+    { "id": "lane_flank_l", "kind": "lane", "x1": -0.096, "z1": -0.456, "x2": -0.096, "z2": -0.408, "h": 0.032, "w": 0.007 },
+    { "id": "lane_flank_r", "kind": "lane", "x1": 0.054, "z1": -0.456, "x2": 0.054, "z2": -0.408, "h": 0.032, "w": 0.007 },
+
+    { "id": "orbit_l_inner", "kind": "brass", "x1": -0.205, "z1": -0.350, "x2": -0.205, "z2": -0.170, "h": 0.034, "w": 0.008 },
+
+    { "id": "inlane_div_l", "kind": "brass", "x1": -0.214, "z1": 0.225, "x2": -0.214, "z2": 0.358, "h": 0.034, "w": 0.008 },
+    { "id": "inlane_guide_l", "kind": "brass", "x1": -0.214, "z1": 0.358, "x2": -0.112, "z2": 0.435, "h": 0.034, "w": 0.008 },
+    { "id": "inlane_div_r", "kind": "brass", "x1": 0.172, "z1": 0.225, "x2": 0.172, "z2": 0.358, "h": 0.034, "w": 0.008 },
+    { "id": "inlane_guide_r", "kind": "brass", "x1": 0.172, "z1": 0.358, "x2": 0.070, "z2": 0.435, "h": 0.034, "w": 0.008 },
+
+    { "id": "apron_l", "kind": "apron", "x1": -0.268, "z1": 0.440, "x2": -0.084, "z2": 0.540, "h": 0.042, "w": 0.012 },
+    { "id": "apron_r", "kind": "apron", "x1": 0.226, "z1": 0.440, "x2": 0.042, "z2": 0.540, "h": 0.042, "w": 0.012 }
+  ],
+  "oneWayGate": {
+    "id": "shooter_gate",
+    "x1": 0.208,
+    "z1": -0.310,
+    "x2": 0.258,
+    "z2": -0.348,
+    "allowNx": -0.61,
+    "allowNz": -0.79
+  },
+  "posts": [
+    { "id": "post_arch_sw", "x": -0.205, "z": -0.350, "r": 0.009, "style": "amber" },
+    { "id": "post_arch_nw", "x": -0.205, "z": -0.170, "r": 0.009, "style": "brass" },
+    { "id": "post_lane_1t", "x": -0.046, "z": -0.466, "r": 0.008, "style": "amber" },
+    { "id": "post_lane_2t", "x": 0.004, "z": -0.466, "r": 0.008, "style": "cyan" },
+    { "id": "post_lane_fl", "x": -0.096, "z": -0.456, "r": 0.008, "style": "brass" },
+    { "id": "post_lane_fr", "x": 0.054, "z": -0.456, "r": 0.008, "style": "brass" },
+    { "id": "post_ramp_ll", "x": -0.194, "z": -0.095, "r": 0.009, "style": "amber" },
+    { "id": "post_ramp_lr", "x": -0.118, "z": -0.095, "r": 0.009, "style": "amber" },
+    { "id": "post_ramp_rl", "x": 0.096, "z": -0.105, "r": 0.009, "style": "cyan" },
+    { "id": "post_ramp_rr", "x": 0.172, "z": -0.105, "r": 0.009, "style": "cyan" },
+    { "id": "post_inlane_l", "x": -0.214, "z": 0.225, "r": 0.009, "style": "brass" },
+    { "id": "post_inlane_r", "x": 0.172, "z": 0.225, "r": 0.009, "style": "brass" },
+    { "id": "post_sling_lt", "x": -0.162, "z": 0.230, "r": 0.009, "style": "amber" },
+    { "id": "post_sling_lb", "x": -0.162, "z": 0.335, "r": 0.009, "style": "brass" },
+    { "id": "post_sling_lc", "x": -0.118, "z": 0.362, "r": 0.009, "style": "amber" },
+    { "id": "post_sling_rt", "x": 0.120, "z": 0.230, "r": 0.009, "style": "cyan" },
+    { "id": "post_sling_rb", "x": 0.120, "z": 0.335, "r": 0.009, "style": "brass" },
+    { "id": "post_sling_rc", "x": 0.076, "z": 0.362, "r": 0.009, "style": "cyan" },
+    { "id": "post_mono_l", "x": -0.020, "z": -0.185, "r": 0.007, "style": "amber" },
+    { "id": "post_mono_r", "x": 0.044, "z": -0.185, "r": 0.007, "style": "amber" }
+  ],
+  "flippers": [
+    {
+      "id": "left",
+      "pivotX": -0.112,
+      "pivotZ": 0.435,
+      "length": 0.070,
+      "baseRadius": 0.0115,
+      "tipRadius": 0.0068,
+      "restAngleDeg": 28,
+      "activeAngleDeg": -26,
+      "riseSpeed": 29.0,
+      "fallSpeed": 16.0
+    },
+    {
+      "id": "right",
+      "pivotX": 0.070,
+      "pivotZ": 0.435,
+      "length": 0.070,
+      "baseRadius": 0.0115,
+      "tipRadius": 0.0068,
+      "restAngleDeg": 152,
+      "activeAngleDeg": 206,
+      "riseSpeed": 29.0,
+      "fallSpeed": 16.0
+    }
+  ],
+  "slingshots": [
+    {
+      "id": "sling_left",
+      "pts": [[-0.162, 0.230], [-0.162, 0.335], [-0.118, 0.362]],
+      "activeEdge": 2,
+      "kickSpeed": 1.85,
+      "color": "#ff8f32"
+    },
+    {
+      "id": "sling_right",
+      "pts": [[0.120, 0.230], [0.120, 0.335], [0.076, 0.362]],
+      "activeEdge": 2,
+      "kickSpeed": 1.85,
+      "color": "#28d8ff"
+    }
+  ],
+  "bumpers": [
+    { "id": "vk_amber", "label": "VOIGHT", "x": -0.085, "z": -0.340, "r": 0.028, "kickSpeed": 2.30, "color": "#ff8f32" },
+    { "id": "vk_cyan", "label": "KAMPFF", "x": 0.048, "z": -0.336, "r": 0.028, "kickSpeed": 2.30, "color": "#28d8ff" },
+    { "id": "vk_magenta", "label": "JOI", "x": -0.020, "z": -0.260, "r": 0.028, "kickSpeed": 2.35, "color": "#ff3fa4" }
+  ],
+  "rollovers": [
+    { "id": "roll_K", "label": "K", "x": -0.071, "z": -0.436, "r": 0.015 },
+    { "id": "roll_D", "label": "D", "x": -0.021, "z": -0.436, "r": 0.015 },
+    { "id": "roll_6", "label": "6", "x": 0.029, "z": -0.436, "r": 0.015 }
+  ],
+  "dropTargets": [
+    { "id": "base_C", "label": "C", "x": -0.238, "z": 0.010, "nx": 0.96, "nz": 0.28, "width": 0.026, "thickness": 0.008, "color": "#ff9338" },
+    { "id": "base_E", "label": "E", "x": -0.230, "z": 0.045, "nx": 0.96, "nz": 0.28, "width": 0.026, "thickness": 0.008, "color": "#ff9338" },
+    { "id": "base_L", "label": "L", "x": -0.222, "z": 0.080, "nx": 0.96, "nz": 0.28, "width": 0.026, "thickness": 0.008, "color": "#ff9338" },
+    { "id": "base_S", "label": "S", "x": -0.214, "z": 0.115, "nx": 0.96, "nz": 0.28, "width": 0.026, "thickness": 0.008, "color": "#ff9338" }
+  ],
+  "scoop": {
+    "id": "wallace_monolith",
+    "label": "WALLACE ARCHIVE",
+    "x": 0.012,
+    "z": -0.145,
+    "r": 0.022,
+    "ejectVx": -0.28,
+    "ejectVz": 1.38,
+    "holdSec": 0.65
+  },
+  "spinner": {
+    "id": "orbit_spinner",
+    "x": -0.236,
+    "z": -0.220,
+    "width": 0.042,
+    "nx": 0.0,
+    "nz": 1.0
+  },
+  "ramps": [
+    {
+      "id": "las_vegas",
+      "label": "LAS VEGAS",
+      "color": "#ff9338",
+      "entryX": -0.156,
+      "entryZ": -0.105,
+      "entryRadius": 0.030,
+      "minEntryVz": -0.82,
+      "duration": 1.35,
+      "exitVx": 0.0,
+      "exitVz": 0.42,
+      "pts": [
+        [-0.156, 0.011, -0.095],
+        [-0.170, 0.056, -0.240],
+        [-0.225, 0.068, -0.370],
+        [-0.242, 0.058, -0.110],
+        [-0.200, 0.036, 0.145],
+        [-0.188, 0.011, 0.285]
+      ]
+    },
+    {
+      "id": "rain_district",
+      "label": "RAIN DISTRICT",
+      "color": "#28d8ff",
+      "entryX": 0.134,
+      "entryZ": -0.115,
+      "entryRadius": 0.030,
+      "minEntryVz": -0.82,
+      "duration": 1.35,
+      "exitVx": 0.0,
+      "exitVz": 0.42,
+      "pts": [
+        [0.134, 0.011, -0.105],
+        [0.148, 0.056, -0.245],
+        [0.186, 0.068, -0.370],
+        [0.194, 0.058, -0.110],
+        [0.160, 0.036, 0.145],
+        [0.146, 0.011, 0.285]
+      ]
+    }
+  ],
+  "plunger": {
+    "x": 0.247,
+    "restZ": 0.495,
+    "maxPull": 0.055,
+    "minSpeed": 2.9,
+    "maxSpeed": 5.4
+  },
+  "inserts": [
+    { "id": "ins_vegas_arrow", "kind": "chevron", "x": -0.148, "z": 0.000, "angle": -0.18, "color": "#ff9338", "label": "VEGAS" },
+    { "id": "ins_rain_arrow", "kind": "chevron", "x": 0.122, "z": -0.005, "angle": 0.16, "color": "#28d8ff", "label": "RAIN" },
+    { "id": "ins_orbit_arrow", "kind": "chevron", "x": -0.236, "z": -0.095, "angle": -0.05, "color": "#ffb347", "label": "ORBIT" },
+    { "id": "ins_scoop", "kind": "diamond", "x": 0.012, "z": -0.060, "angle": 0.0, "color": "#f4c063", "label": "ARCHIVE" },
+    { "id": "ins_lock", "kind": "ring", "x": 0.012, "z": 0.018, "angle": 0.0, "color": "#ff3fa4", "label": "LOCK" },
+    { "id": "ins_baseline", "kind": "circle", "x": -0.146, "z": 0.088, "angle": 0.0, "color": "#ff9338", "label": "BASELINE" },
+    { "id": "ins_k", "kind": "circle", "x": -0.071, "z": -0.436, "angle": 0.0, "color": "#ff9338", "label": "K" },
+    { "id": "ins_d", "kind": "circle", "x": -0.021, "z": -0.436, "angle": 0.0, "color": "#28d8ff", "label": "D" },
+    { "id": "ins_6", "kind": "circle", "x": 0.029, "z": -0.436, "angle": 0.0, "color": "#ff3fa4", "label": "6" },
+    { "id": "ins_m2", "kind": "hex", "x": -0.060, "z": 0.145, "angle": 0.0, "color": "#ff9338", "label": "2X" },
+    { "id": "ins_m4", "kind": "hex", "x": -0.021, "z": 0.145, "angle": 0.0, "color": "#f4c063", "label": "4X" },
+    { "id": "ins_m6", "kind": "hex", "x": 0.018, "z": 0.145, "angle": 0.0, "color": "#28d8ff", "label": "6X" },
+    { "id": "ins_blackout", "kind": "emblem", "x": -0.021, "z": 0.240, "angle": 0.0, "color": "#28d8ff", "label": "BLACKOUT" },
+    { "id": "ins_save", "kind": "circle", "x": -0.021, "z": 0.438, "angle": 0.0, "color": "#ff9338", "label": "SAVE" }
+  ],
+  "setpieces": {
+    "spinnerCar": { "x": -0.185, "y": 0.082, "z": -0.370, "yaw": 0.48 },
+    "wallaceMonolith": { "x": 0.012, "y": 0.0, "z": -0.185 },
+    "neonLeft": { "x": -0.258, "y": 0.050, "z1": -0.24, "z2": 0.40, "color": "#ff8c32" },
+    "neonRight": { "x": 0.214, "y": 0.050, "z1": -0.24, "z2": 0.40, "color": "#28d8ff" }
+  }
+}
