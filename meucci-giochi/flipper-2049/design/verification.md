@@ -20,3 +20,10 @@
    - **Round 1**: segnalato eccesso emissive/bloom su neon, gettoniera e slingshot → ridotta emissiva neon (`1.45`) e `UnrealBloomPass` (`0.28 / 0.34 / 1.12`), aggiunti `coin_amber` e acrilico scuro.
    - **Round 2**: promossi sfondo, contrasto piano, neon/bloom e mobile; segnalata inquadratura desktop troppo frontale/stretta → calibrata camera 3/4 `(0.26, 1.58, 1.68)` con `LOOK.md` allineato alle proporzioni reali (`30%–40%` desktop, `88%–95%` altezza).
    - **Round 3** (dopo slingshot bistrato ardesia/ottone su bordo luminoso, cornice ottone gettoniera, `BASELINE` ricentrato e rimozione pioggia sospesa in primo piano): verdetto **`APPROVED`** su `screen_desktop.png` (`1440×900`), `screen_closeup.png` e `screen_mobile.png` (`390×844`).
+
+
+5. **Passo 1 — Grafica figurativa *Blade Runner 2049* sul piano + Cycles GPU OptiX Contact AO (`?v=6`)**:
+   - `_blender/bake_ao_piano_2049.py`: bake Cycles GPU OptiX (`distance = 0.082 m`) delle ombre di contatto reali di sponde, rampe, bumper, slingshot e monolite sul piano (`playfield_ao_bake.png`), moltiplicato in albedo e rugosità in `_blender/genera_piano_2049.py`.
+   - Illustrazione serigrafata figurativa a 4 quadranti integrata sotto lacca (`clearcoat = 0.96`): statua spezzata di Las Vegas nella sabbia arancio, ologramma auto-luminescente rosa-ciano di Joi, albero spoglio di Sapper Morton in controluce nebbioso sopra lo Scoop e detective K nel trench nella foschia ambra sopra i flipper, con inserti riposizionati senza sovrapposizioni.
+   - Pallina d'acciaio calibrata con mappa equirettangolare LDR ad alto contrasto dedicata (`envMapIntensity = 0.82`, sotto soglia bloom `1.12`) + ombra di contatto a terra.
+   - Verifica `RTX 4060 Ti` (`8/8` self-test, `0` errori) + 3 round di Critico Visivo Indipendente → **`APPROVED`**.

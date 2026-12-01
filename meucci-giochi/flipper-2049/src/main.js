@@ -1,12 +1,12 @@
-import { PinballPhysics } from './physics.js?v=3';
-import { Rules2049, MODES } from './rules.js?v=3';
-import { Scene2049 } from './scene3d.js?v=3';
-import { Audio2049 } from './audio.js?v=3';
+import { PinballPhysics } from './physics.js?v=4';
+import { Rules2049, MODES } from './rules.js?v=4';
+import { Scene2049 } from './scene3d.js?v=6';
+import { Audio2049 } from './audio.js?v=4';
 
 const BEST_KEY = 'neon-2049-best:v1';
 
 async function boot() {
-  const layout = await fetch('./src/layout.json?v=1').then(r => {
+  const layout = await fetch('./src/layout.json?v=4').then(r => {
     if (!r.ok) throw new Error(`HTTP ${r.status} su layout.json`);
     return r.json();
   });

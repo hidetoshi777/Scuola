@@ -243,17 +243,17 @@ export class Scene2049 {
     const loader = new THREE.TextureLoader();
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
-    const albedo = loader.load('./assets/playfield_2049_albedo.webp?v=1', onPart, undefined, onPart);
+    const albedo = loader.load('./assets/playfield_2049_albedo.webp?v=5', onPart, undefined, onPart);
     albedo.colorSpace = THREE.SRGBColorSpace;
     albedo.anisotropy = maxAniso;
 
-    const normal = loader.load('./assets/playfield_2049_normal.webp?v=1', onPart, undefined, onPart);
+    const normal = loader.load('./assets/playfield_2049_normal.webp?v=5', onPart, undefined, onPart);
     normal.anisotropy = maxAniso;
 
-    const rough = loader.load('./assets/playfield_2049_roughness.webp?v=1');
+    const rough = loader.load('./assets/playfield_2049_roughness.webp?v=5');
     rough.anisotropy = maxAniso;
 
-    const emissive = loader.load('./assets/playfield_2049_emissive.webp?v=1', onPart, undefined, onPart);
+    const emissive = loader.load('./assets/playfield_2049_emissive.webp?v=5', onPart, undefined, onPart);
     emissive.colorSpace = THREE.SRGBColorSpace;
     emissive.anisotropy = maxAniso;
 
@@ -317,15 +317,63 @@ export class Scene2049 {
 
   _buildBallsAndTrails() {
     const r = this.layout.table.ballRadius;
-    const ballGeo = new THREE.SphereGeometry(r, 28, 22);
+    const ballGeo = new THREE.SphereGeometry(r, 32, 24);
+
+    // Mappa equirettangolare LDR ad alto contrasto dedicata all'acciaio della pallina:
+    // nucleo antracite + strisce speculari argento/ambra/ciano tutte sotto la soglia bloom (zero effetto "lampadina bianca")
+    const ec = document.createElement('canvas');
+    ec.width = 256;
+    ec.height = 128;
+    const ectx = ec.getContext('2d');
+    const bg = ectx.createLinearGradient(0, 0, 0, 128);
+    bg.addColorStop(0.00, '#cfdcf0');
+    bg.addColorStop(0.18, '#6f829c');
+    bg.addColorStop(0.44, '#1b2230');
+    bg.addColorStop(0.58, '#0f131b');
+    bg.addColorStop(1.00, '#1c222d');
+    ectx.fillStyle = bg;
+    ectx.fillRect(0, 0, 256, 128);
+
+    // Riflessi lineari dei due tubi neon laterali (ambra a sinistra, ciano a destra) + barra argento frontale
+    ectx.fillStyle = 'rgba(255, 156, 64, 0.85)';
+    ectx.fillRect(28, 18, 26, 56);
+    ectx.fillStyle = 'rgba(56, 222, 255, 0.85)';
+    ectx.fillRect(202, 18, 26, 56);
+    ectx.fillStyle = 'rgba(245, 250, 255, 0.96)';
+    ectx.fillRect(92, 8, 72, 22);
+    ectx.fillStyle = 'rgba(218, 232, 248, 0.72)';
+    ectx.fillRect(68, 34, 120, 9);
+
+    this.ballEnvTex = new THREE.CanvasTexture(ec);
+    this.ballEnvTex.mapping = THREE.EquirectangularReflectionMapping;
+    this.ballEnvTex.colorSpace = THREE.SRGBColorSpace;
+
     const ballMat = new THREE.MeshPhysicalMaterial({
-      color: 0xf4f8ff,
-      metalness: 0.98,
-      roughness: 0.05,
+      color: 0xdce6f4,
+      metalness: 0.90,
+      roughness: 0.075,
+      envMap: this.ballEnvTex,
+      envMapIntensity: 0.82,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.03,
-      envMapIntensity: 1.35,
+      clearcoatRoughness: 0.04,
     });
+
+    // Ombra di contatto scura con sottilissimo bordino argento sotto ciascuna pallina: stacca sia sul nero sia sui neon chiari
+    const gc = document.createElement('canvas');
+    gc.width = 64;
+    gc.height = 64;
+    const gctx = gc.getContext('2d');
+    const gg = gctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+    gg.addColorStop(0.0, 'rgba(0, 0, 0, 0.78)');
+    gg.addColorStop(0.52, 'rgba(4, 8, 14, 0.48)');
+    gg.addColorStop(0.76, 'rgba(175, 215, 245, 0.22)');
+    gg.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+    gctx.fillStyle = gg;
+    gctx.fillRect(0, 0, 64, 64);
+    const glintTex = new THREE.CanvasTexture(gc);
+    glintTex.colorSpace = THREE.SRGBColorSpace;
+    const glintGeo = new THREE.PlaneGeometry(r * 2.9, r * 2.9);
+    this.ballGlints = [];
 
     const trailGeo = new THREE.SphereGeometry(r * 0.65, 12, 10);
     for (let i = 0; i < MAX_BALLS; i++) {
@@ -334,6 +382,21 @@ export class Scene2049 {
       m.visible = false;
       this.scene.add(m);
       this.ballMeshes.push(m);
+
+      const glint = new THREE.Mesh(
+        glintGeo,
+        new THREE.MeshBasicMaterial({
+          map: glintTex,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+        }),
+      );
+      glint.rotation.x = -Math.PI / 2;
+      glint.visible = false;
+      glint.renderOrder = 4;
+      this.scene.add(glint);
+      this.ballGlints.push(glint);
 
       const segs = [];
       for (let s = 0; s < 7; s++) {
@@ -547,34 +610,35 @@ export class Scene2049 {
   _buildHologramFX() {
     const wm = this.layout.setpieces.wallaceMonolith;
     this.holoGroup = new THREE.Group();
-    this.holoGroup.position.set(wm.x, 0.142, wm.z + 0.018);
+    // Quota compatta appena sopra il Monolite Wallace così non impalla le corsie K-D-6 dalla camera di gioco
+    this.holoGroup.position.set(wm.x, 0.086, wm.z + 0.034);
     this.scene.add(this.holoGroup);
 
     // Cono di proiezione leggero dal Monolite Wallace
     const cone = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.062, 0.014, 0.056, 24, 1, true),
+      new THREE.CylinderGeometry(0.048, 0.012, 0.038, 24, 1, true),
       new THREE.MeshBasicMaterial({
         color: 0x3ae2ff,
         transparent: true,
-        opacity: 0.10,
+        opacity: 0.08,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
       }),
     );
-    cone.position.y = -0.008;
+    cone.position.y = -0.006;
     this.holoGroup.add(cone);
 
     this.holoRingA = new THREE.Mesh(
-      new THREE.TorusGeometry(0.054, 0.0012, 6, 36),
-      new THREE.MeshBasicMaterial({ color: 0xff9f44, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }),
+      new THREE.TorusGeometry(0.044, 0.0011, 6, 36),
+      new THREE.MeshBasicMaterial({ color: 0xff9f44, transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending }),
     );
     this.holoRingA.rotation.x = Math.PI / 2 - 0.25;
     this.holoGroup.add(this.holoRingA);
 
     this.holoRingB = new THREE.Mesh(
-      new THREE.TorusGeometry(0.044, 0.0010, 6, 36),
-      new THREE.MeshBasicMaterial({ color: 0x28d8ff, transparent: true, opacity: 0.46, depthWrite: false, blending: THREE.AdditiveBlending }),
+      new THREE.TorusGeometry(0.036, 0.0009, 6, 36),
+      new THREE.MeshBasicMaterial({ color: 0x28d8ff, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }),
     );
     this.holoRingB.rotation.x = Math.PI / 2 + 0.22;
     this.holoGroup.add(this.holoRingB);
@@ -586,18 +650,18 @@ export class Scene2049 {
     this.holoTex = new THREE.CanvasTexture(hc);
     this.holoTex.colorSpace = THREE.SRGBColorSpace;
     const panel = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.145, 0.064),
+      new THREE.PlaneGeometry(0.118, 0.050),
       new THREE.MeshBasicMaterial({
         map: this.holoTex,
         transparent: true,
-        opacity: 0.78,
+        opacity: 0.62,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
       }),
     );
-    panel.position.y = 0.024;
-    panel.rotation.x = -0.32;
+    panel.position.y = 0.015;
+    panel.rotation.x = -0.34;
     this.holoGroup.add(panel);
     this.setHologramText('6 · 10 · 21', 'CELLS · INTERLINKED');
   }
@@ -988,12 +1052,12 @@ export class Scene2049 {
 
   setQaCamera(mode) {
     if (mode === 'closeup') {
-      this.camBasePos.set(0.0, 0.88, 0.94);
-      this.camBaseTarget.set(-0.01, 0.02, -0.08);
-      this.camTargetFov = 40;
+      this.camBasePos.set(0.0, 0.62, 0.58);
+      this.camBaseTarget.set(-0.01, 0.01, -0.06);
+      this.camTargetFov = 36;
       this.camCurPos.copy(this.camBasePos);
       this.camCurTarget.copy(this.camBaseTarget);
-      this.camera.fov = 40;
+      this.camera.fov = 36;
       this.camera.updateProjectionMatrix();
     } else {
       if (mode === 'play' || mode === 'cabinet' || mode === 'show') {
@@ -1004,12 +1068,14 @@ export class Scene2049 {
   }
 
   update(dt, tSec, phys, lightsMap) {
-    // Aggiorna palle + rotazione quaternion + scia
+    // Aggiorna palle + rotazione quaternion + glint a terra + scia
     for (let i = 0; i < MAX_BALLS; i++) {
       const m = this.ballMeshes[i];
+      const glint = this.ballGlints?.[i];
       const b = phys.balls[i];
       if (!b) {
         m.visible = false;
+        if (glint) glint.visible = false;
         this.trailHistory[i].length = 0;
         for (const tm of this.trailMeshes[i]) tm.visible = false;
         continue;
@@ -1017,6 +1083,10 @@ export class Scene2049 {
       m.visible = true;
       m.position.set(b.x, b.y, b.z);
       m.quaternion.set(b.quat[0], b.quat[1], b.quat[2], b.quat[3]);
+      if (glint) {
+        glint.visible = !b.onRamp;
+        glint.position.set(b.x, 0.0022, b.z + 0.004);
+      }
 
       const spd = Math.hypot(b.vx, b.vz);
       const hist = this.trailHistory[i];
@@ -1169,15 +1239,15 @@ export class Scene2049 {
       this.causticsMat.uniforms.uBoost.value = (0.20 + this.causticsBoost * 0.42) * Math.max(0.25, neonScale);
     }
 
-    // Ologramma 6.10.21 / INTERLINKED fluttuante sopra il Monolite
+    // Ologramma 6.10.21 / INTERLINKED fluttuante sopra il Monolite (sotto le corsie K-D-6)
     if (this.holoGroup) {
-      this.holoGroup.position.y = 0.142 + Math.sin(tSec * 2.1) * 0.005;
+      this.holoGroup.position.y = 0.086 + Math.sin(tSec * 2.1) * 0.004;
       this.holoRingA.rotation.z = tSec * 0.75;
       this.holoRingB.rotation.z = -tSec * 1.05;
       const flicker = Math.sin(tSec * 37) > 0.94 ? 0.45 : 1.0;
       this.holoGroup.visible = neonScale > 0.22;
       if (this.holoGroup.children[3]) {
-        this.holoGroup.children[3].material.opacity = 0.72 * flicker;
+        this.holoGroup.children[3].material.opacity = 0.60 * flicker;
       }
     }
 

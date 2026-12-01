@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 LAYOUT = json.loads((ROOT / "src" / "layout.json").read_text(encoding="utf-8"))
 ART_PATH = Path(__file__).resolve().parent / "arte_piano_2049.png"
+AO_PATH = Path(__file__).resolve().parent / "playfield_ao_bake.png"
 ASSETS = ROOT / "assets"
 
 W, H = 1600, 3200
@@ -60,15 +61,78 @@ def build_height_to_normal(height: np.ndarray, strength: float = 2.6) -> Image.I
 def main() -> None:
     if ART_PATH.exists():
         art = Image.open(ART_PATH).convert("RGB").resize((W, H), Image.Resampling.LANCZOS)
-        # Mantiene il piano scuro e ricco così i neon e gli inserti emergono con contrasto netto
-        art = ImageEnhance.Brightness(art).enhance(0.76)
-        art = ImageEnhance.Contrast(art).enhance(1.14)
+        # Contrasto ricco: neri ossidiana profondi, figure 2049 (K, Joi, Las Vegas, albero) ben leggibili
+        art = ImageEnhance.Brightness(art).enhance(0.90)
+        art = ImageEnhance.Contrast(art).enhance(1.12)
     else:
         art = Image.new("RGB", (W, H), (14, 17, 22))
 
-    albedo = art.convert("RGBA")
-    emissive = Image.new("RGBA", (W, H), (0, 0, 0, 255))
-    rough = Image.new("L", (W, H), 26)  # 0.10 lacca lucida di base
+    art_np = np.asarray(art, dtype=np.float32)
+
+    # Estrae auto-luminescenza selettiva sotto lacca (ologramma Joi rosa/ciano + foschia ambra dietro K)
+    em_art = np.zeros((H, W, 3), dtype=np.float32)
+    yy, xx = np.mgrid[0:H, 0:W]
+    xn = xx.astype(np.float32) / W
+    yn = yy.astype(np.float32) / H
+
+    # Controluce nebbioso grigio-ghiaccio (fattoria di Sapper Morton) dietro l'albero spoglio in alto al centro
+    tree_gauss = np.exp(-(((xn - 0.50) / 0.165) ** 2 + ((yn - 0.355) / 0.105) ** 2))
+    # Rispetta i margini diagonali della V superiore così la nebbia resta dentro la cornice geometrica
+    in_upper_v = np.clip((0.485 - yn) * 18.0, 0.0, 1.0) * np.clip(
+        (0.03 + (0.49 - yn) * 1.08 - np.abs(xn - 0.50)) * 22.0, 0.0, 1.0
+    )
+    sapper_env = tree_gauss * in_upper_v
+    lum_base = 0.299 * art_np[..., 0] + 0.587 * art_np[..., 1] + 0.114 * art_np[..., 2]
+    # I rami/tronco scuri hanno lum_base < 23; il cielo/terreno dietro ha lum_base >= 24
+    sky_t = np.clip((lum_base - 21.5) / 16.0, 0.0, 1.0) * sapper_env
+    branch_t = np.clip((22.0 - lum_base) / 10.0, 0.0, 1.0) * sapper_env
+    ice_fog = np.array([128.0, 168.0, 190.0], dtype=np.float32)
+    dark_bark = np.array([6.0, 8.0, 12.0], dtype=np.float32)
+    art_np = art_np * (1.0 - sky_t[..., None] * 0.78) + ice_fog * (sky_t[..., None] * 0.78)
+    art_np = art_np * (1.0 - branch_t[..., None] * 0.70) + dark_bark * (branch_t[..., None] * 0.70)
+    em_art += np.array([46.0, 68.0, 82.0], dtype=np.float32) * (sky_t[..., None] * 0.85)
+
+    # Maschera gaussiana morbida sull'ologramma di Joi (fianco destro)
+    joi_gauss = np.exp(-(((xn - 0.76) / 0.11) ** 2 + ((yn - 0.56) / 0.16) ** 2))
+    joi_lum = np.max(art_np, axis=-1)
+    joi_w = np.clip((joi_lum - 68.0) / 155.0, 0.0, 1.0) * joi_gauss
+    em_art += art_np * (joi_w[..., None] * 0.54)
+
+    # Maschera gaussiana morbida sulla foschia ambra dietro K e sulle sabbie di Las Vegas
+    k_gauss = np.exp(-(((xn - 0.49) / 0.22) ** 2 + ((yn - 0.74) / 0.14) ** 2))
+    vegas_gauss = np.exp(-(((xn - 0.22) / 0.18) ** 2 + ((yn - 0.53) / 0.14) ** 2))
+    warm_env = np.clip(k_gauss + vegas_gauss * 0.65, 0.0, 1.0)
+    amber_w = np.clip((art_np[..., 0] - 98.0) / 145.0, 0.0, 1.0) * warm_env
+    em_art += art_np * (amber_w[..., None] * 0.26)
+
+    # Corsia lancio destra e zoccolo apron prima della moltiplicazione AO così ereditano le ombre di contatto Cycles
+    sx0 = int(p2px(0.228, 0.0)[0])
+    sy0 = int(p2px(0.0, -0.32)[1])
+    art_np[sy0:H, sx0:W] = (24.0, 27.0, 34.0)
+    ay0 = int(p2px(0.0, 0.485)[1])
+    art_np[ay0:H, 0:sx0] = (12.0, 13.0, 17.0)
+
+    # Applica Contact Ambient Occlusion calcolata in Blender 5.2 Cycles GPU OptiX
+    if AO_PATH.exists():
+        ao_img = Image.open(AO_PATH).convert("L").resize((W, H), Image.Resampling.LANCZOS)
+        ao_img = ao_img.filter(ImageFilter.GaussianBlur(2.2))
+        ao_norm = np.asarray(ao_img, dtype=np.float32) / 255.0
+        ao_mult = 0.24 + 0.76 * ao_norm
+        art_np = np.clip(art_np * ao_mult[..., None], 0.0, 255.0)
+        rough_arr = np.clip(24.0 + (1.0 - ao_norm) * 28.0, 0.0, 255.0).astype(np.uint8)
+        rough_arr[sy0:H, sx0:W] = 72
+        rough_arr[ay0:H, 0:sx0] = 54
+        rough = Image.fromarray(rough_arr, mode="L")
+        print(f"Integrata mappa Cycles AO: {AO_PATH.name}")
+    else:
+        rough = Image.new("L", (W, H), 26)
+
+    albedo = Image.fromarray(art_np.astype(np.uint8), mode="RGB").convert("RGBA")
+    em_rgba = np.concatenate(
+        [np.clip(em_art, 0.0, 255.0).astype(np.uint8), np.full((H, W, 1), 255, dtype=np.uint8)],
+        axis=-1,
+    )
+    emissive = Image.fromarray(em_rgba, mode="RGBA")
     mask = Image.new("L", (W, H), 0)
     height = np.zeros((H, W), dtype=np.float32)
 
@@ -84,23 +148,7 @@ def main() -> None:
     h_layer = Image.new("L", (W, H), 128)
     hd = ImageDraw.Draw(h_layer)
 
-    # Corsia lancio destra in acciaio scuro spazzolato
-    sx0 = int(p2px(0.228, 0.0)[0])
-    ad.rectangle([sx0, int(p2px(0, -0.32)[1]), W, H], fill=(20, 22, 27, 255))
-    rd.rectangle([sx0, int(p2px(0, -0.32)[1]), W, H], fill=72)
     ad.line([(sx0, int(p2px(0, -0.26)[1])), (sx0, H)], fill=(120, 96, 54, 255), width=3)
-
-    # Zoccolo inferiore scuro nella zona apron/scolo
-    ay0 = int(p2px(0.0, 0.455)[1])
-    ad.rectangle([0, ay0, sx0, H], fill=(10, 11, 14, 255))
-    rd.rectangle([0, ay0, sx0, H], fill=54)
-
-    # Sottili linee guida geometriche sul piano (architettoniche, color ottone ossidato / ciano tenue)
-    cx_p = p2px(LAYOUT["table"]["playCenterX"], 0.0)[0]
-    ad.line([(cx_p, int(p2px(0, -0.10)[1])), (cx_p, int(p2px(0, 0.39)[1]))], fill=(78, 62, 34, 150), width=2)
-    for ox in (-0.092, 0.050):
-        px_l = p2px(ox, 0.0)[0]
-        ad.line([(px_l, int(p2px(0, 0.05)[1])), (px_l, int(p2px(0, 0.36)[1]))], fill=(38, 68, 82, 110), width=1)
 
     # Anelli di sede sotto i 3 bumper Voight-Kampff
     for b in LAYOUT["bumpers"]:
