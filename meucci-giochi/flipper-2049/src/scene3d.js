@@ -65,6 +65,22 @@ export class Scene2049 {
     this.lightShow = null;
     this.flashers = [];
     this.rainDrops = [];
+    this.hazePlanes = [];
+    this.hazePulse = { amber: 0, cyan: 0 };
+    this.steamPool = [];
+    this.sparkPool = [];
+    this.causticsMat = null;
+    this.causticsBoost = 0;
+    this.holoGroup = null;
+    this.holoRingA = null;
+    this.holoRingB = null;
+    this.holoCtx = null;
+    this.holoTex = null;
+    this.holoLabel = '6 · 10 · 21';
+    this.holoSub = 'BASELINE // SECTOR 7';
+    this.holoSig = '';
+    this.spinnerBeacons = null;
+    this.neonTubeMats = [];
     this.trailHistory = [[], [], []];
 
     this.ballMeshes = [];
@@ -87,7 +103,10 @@ export class Scene2049 {
     this._buildBallsAndTrails();
     this._buildInsertHalos();
     this._buildFlasherPool();
-    this._buildRainParticles();
+    this._buildAtmosphereFX();
+    this._buildWallaceCaustics();
+    this._buildHologramFX();
+    this._buildSpinnerBeacons();
     this._buildDMD();
     this._setupPostProcessing();
     this._loadModels();
@@ -378,8 +397,316 @@ export class Scene2049 {
     }
   }
 
-  _buildRainParticles() {
-    // Pioggia mantenuta sulle vetrate di backdrop_2049.webp per evitare barrette sospese davanti al mobile
+  _makeSmokeTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 256, 256);
+    const blobs = [
+      [128, 128, 120, 0.55],
+      [96, 112, 78, 0.35],
+      [158, 136, 82, 0.32],
+      [122, 158, 70, 0.25],
+    ];
+    for (const [bx, by, br, alpha] of blobs) {
+      const g = ctx.createRadialGradient(bx, by, 4, bx, by, br);
+      g.addColorStop(0.0, `rgba(255,255,255,${alpha})`);
+      g.addColorStop(0.45, `rgba(255,255,255,${alpha * 0.42})`);
+      g.addColorStop(1.0, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  _buildAtmosphereFX() {
+    const smokeTex = this._makeSmokeTexture();
+    // Veli di fumo / foschia atmosferica ai lati e dietro il tavolo (ambra Las Vegas SX, ciano Rain DX)
+    const hazeSpecs = [
+      [-0.44, 0.14, -0.32, 0.95, 0xff8630, 0.085, 'amber', 0.18],
+      [-0.38, 0.08, 0.18, 0.85, 0xff9438, 0.075, 'amber', -0.14],
+      [-0.28, 0.22, -0.62, 1.15, 0xff7b28, 0.070, 'amber', 0.10],
+      [0.44, 0.14, -0.28, 0.95, 0x24c8ff, 0.085, 'cyan', -0.16],
+      [0.38, 0.08, 0.22, 0.85, 0x28d8ff, 0.075, 'cyan', 0.15],
+      [0.28, 0.22, -0.62, 1.15, 0x28c4ff, 0.070, 'cyan', -0.11],
+      [-0.14, 0.04, 0.34, 0.56, 0xff3fa4, 0.055, 'amber', 0.22],
+      [0.12, 0.04, 0.34, 0.56, 0x28d8ff, 0.055, 'cyan', -0.20],
+    ];
+    for (const [x, y, z, sz, col, baseOp, side, speed] of hazeSpecs) {
+      const mat = new THREE.MeshBasicMaterial({
+        map: smokeTex,
+        color: col,
+        transparent: true,
+        opacity: baseOp,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz * 0.72), mat);
+      m.position.set(x, y, z);
+      m.rotation.x = -0.35;
+      m.renderOrder = 6;
+      this.scene.add(m);
+      this.hazePlanes.push({
+        mesh: m,
+        baseX: x,
+        baseY: y,
+        baseZ: z,
+        baseOp,
+        side,
+        speed,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    // Pool sbuffi di vapore sugli impatti
+    const steamGeo = new THREE.PlaneGeometry(0.065, 0.065);
+    for (let i = 0; i < 14; i++) {
+      const m = new THREE.Mesh(
+        steamGeo,
+        new THREE.MeshBasicMaterial({
+          map: smokeTex,
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+        }),
+      );
+      m.visible = false;
+      m.renderOrder = 7;
+      this.scene.add(m);
+      this.steamPool.push({ mesh: m, life: 0, maxLife: 0.55, vx: 0, vy: 0, vz: 0 });
+    }
+
+    // Pool scintille neon sugli impatti
+    const sparkGeo = new THREE.SphereGeometry(0.0024, 6, 4);
+    for (let i = 0; i < 36; i++) {
+      const m = new THREE.Mesh(
+        sparkGeo,
+        new THREE.MeshBasicMaterial({
+          color: 0xffaa44,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      m.visible = false;
+      m.renderOrder = 9;
+      this.scene.add(m);
+      this.sparkPool.push({ mesh: m, life: 0, maxLife: 0.34, vx: 0, vy: 0, vz: 0 });
+    }
+  }
+
+  _buildWallaceCaustics() {
+    const sc = this.layout.scoop;
+    this.causticsMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uBoost: { value: 0.22 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uBoost;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = (vUv - 0.5) * 6.5;
+          float t = uTime * 0.9;
+          float c1 = sin(p.x * 2.3 + sin(p.y * 1.9 + t) + t * 0.7);
+          float c2 = cos(p.y * 2.6 + cos(p.x * 2.1 - t * 0.8) - t * 0.5);
+          float w = pow(clamp(0.5 + 0.5 * (c1 * c2), 0.0, 1.0), 3.6);
+          float d = length(vUv - 0.5);
+          float mask = smoothstep(0.50, 0.10, d);
+          vec3 col = mix(vec3(0.95, 0.58, 0.14), vec3(1.0, 0.86, 0.45), w);
+          gl_FragColor = vec4(col * w * mask * uBoost, w * mask * uBoost);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.34), this.causticsMat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(sc.x, 0.0020, sc.z - 0.01);
+    m.renderOrder = 2;
+    this.scene.add(m);
+  }
+
+  _buildHologramFX() {
+    const wm = this.layout.setpieces.wallaceMonolith;
+    this.holoGroup = new THREE.Group();
+    this.holoGroup.position.set(wm.x, 0.142, wm.z + 0.018);
+    this.scene.add(this.holoGroup);
+
+    // Cono di proiezione leggero dal Monolite Wallace
+    const cone = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.062, 0.014, 0.056, 24, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0x3ae2ff,
+        transparent: true,
+        opacity: 0.10,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      }),
+    );
+    cone.position.y = -0.008;
+    this.holoGroup.add(cone);
+
+    this.holoRingA = new THREE.Mesh(
+      new THREE.TorusGeometry(0.054, 0.0012, 6, 36),
+      new THREE.MeshBasicMaterial({ color: 0xff9f44, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }),
+    );
+    this.holoRingA.rotation.x = Math.PI / 2 - 0.25;
+    this.holoGroup.add(this.holoRingA);
+
+    this.holoRingB = new THREE.Mesh(
+      new THREE.TorusGeometry(0.044, 0.0010, 6, 36),
+      new THREE.MeshBasicMaterial({ color: 0x28d8ff, transparent: true, opacity: 0.46, depthWrite: false, blending: THREE.AdditiveBlending }),
+    );
+    this.holoRingB.rotation.x = Math.PI / 2 + 0.22;
+    this.holoGroup.add(this.holoRingB);
+
+    const hc = document.createElement('canvas');
+    hc.width = 256;
+    hc.height = 112;
+    this.holoCtx = hc.getContext('2d');
+    this.holoTex = new THREE.CanvasTexture(hc);
+    this.holoTex.colorSpace = THREE.SRGBColorSpace;
+    const panel = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.145, 0.064),
+      new THREE.MeshBasicMaterial({
+        map: this.holoTex,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      }),
+    );
+    panel.position.y = 0.024;
+    panel.rotation.x = -0.32;
+    this.holoGroup.add(panel);
+    this.setHologramText('6 · 10 · 21', 'CELLS · INTERLINKED');
+  }
+
+  setHologramText(title, sub = 'BASELINE // SECTOR 7') {
+    this.holoLabel = title;
+    this.holoSub = sub;
+    const sig = `${title}|${sub}`;
+    if (!this.holoCtx || !this.holoTex || sig === this.holoSig) return;
+    this.holoSig = sig;
+    const ctx = this.holoCtx;
+    ctx.clearRect(0, 0, 256, 112);
+
+    ctx.strokeStyle = 'rgba(40, 216, 255, 0.48)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(8, 10, 240, 92);
+    for (let y = 14; y < 100; y += 6) {
+      ctx.fillStyle = 'rgba(40, 216, 255, 0.08)';
+      ctx.fillRect(10, y, 236, 2);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffbe66';
+    ctx.font = '700 22px "Orbitron", "Segoe UI", sans-serif';
+    ctx.fillText(String(title).slice(0, 18), 128, 50);
+
+    ctx.fillStyle = '#62ecff';
+    ctx.font = '600 13px "JetBrains Mono", Consolas, monospace';
+    ctx.fillText(String(sub).slice(0, 24), 128, 80);
+
+    this.holoTex.needsUpdate = true;
+  }
+
+  _buildSpinnerBeacons() {
+    const sp = this.layout.setpieces.spinnerCar;
+    const grp = new THREE.Group();
+    grp.position.set(sp.x, sp.y + 0.044, sp.z);
+    grp.rotation.y = sp.yaw || 0.48;
+    const geo = new THREE.SphereGeometry(0.0046, 10, 8);
+    const matA = new THREE.MeshBasicMaterial({ color: 0xff4632, transparent: true, opacity: 0.9 });
+    const matB = new THREE.MeshBasicMaterial({ color: 0x28d8ff, transparent: true, opacity: 0.9 });
+    const bA = new THREE.Mesh(geo, matA);
+    bA.position.set(0.0, 0.0, -0.011);
+    const bB = new THREE.Mesh(geo, matB);
+    bB.position.set(0.0, 0.0, 0.011);
+    grp.add(bA, bB);
+
+    const under = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.11, 0.07),
+      new THREE.MeshBasicMaterial({
+        map: this._makeSmokeTexture(),
+        color: 0x28d8ff,
+        transparent: true,
+        opacity: 0.25,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    under.rotation.x = -Math.PI / 2;
+    under.position.y = -0.042;
+    grp.add(under);
+    this.scene.add(grp);
+    this.spinnerBeacons = { matA, matB, underMat: under.material, grp };
+  }
+
+  triggerHazePulse(kind) {
+    if (kind === 'vegas') this.hazePulse.amber = Math.min(1.0, this.hazePulse.amber + 0.85);
+    else if (kind === 'rain') this.hazePulse.cyan = Math.min(1.0, this.hazePulse.cyan + 0.85);
+    else if (kind === 'blackout') {
+      this.hazePulse.amber = 1.0;
+      this.hazePulse.cyan = 1.0;
+      this.causticsBoost = 1.0;
+    } else if (kind === 'caustics') {
+      this.causticsBoost = Math.min(1.0, this.causticsBoost + 0.9);
+    }
+  }
+
+  spawnImpactFX(x, z, colorHex = '#ff9338', sparkCount = 10, withSteam = false) {
+    let spawned = 0;
+    for (const sp of this.sparkPool) {
+      if (sp.life > 0) continue;
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 0.22 + Math.random() * 0.55;
+      sp.mesh.material.color.set(colorHex);
+      sp.mesh.position.set(x, 0.022, z);
+      sp.vx = Math.cos(ang) * spd;
+      sp.vy = 0.28 + Math.random() * 0.35;
+      sp.vz = Math.sin(ang) * spd;
+      sp.life = sp.maxLife * (0.7 + Math.random() * 0.45);
+      sp.mesh.visible = true;
+      spawned++;
+      if (spawned >= sparkCount) break;
+    }
+    if (withSteam) {
+      let puffs = 0;
+      for (const st of this.steamPool) {
+        if (st.life > 0) continue;
+        st.mesh.material.color.set(colorHex);
+        st.mesh.position.set(x + (Math.random() - 0.5) * 0.02, 0.018, z + (Math.random() - 0.5) * 0.02);
+        st.vx = (Math.random() - 0.5) * 0.09;
+        st.vy = 0.14 + Math.random() * 0.10;
+        st.vz = (Math.random() - 0.5) * 0.09;
+        st.life = st.maxLife;
+        st.mesh.scale.setScalar(0.55);
+        st.mesh.visible = true;
+        puffs++;
+        if (puffs >= 2) break;
+      }
+    }
   }
 
   _buildDMD() {
@@ -482,6 +809,9 @@ export class Scene2049 {
           if (o.isMesh) {
             o.castShadow = true;
             o.receiveShadow = true;
+            if ((o.name.includes('neonLeft') || o.name.includes('neonRight')) && o.material && o.material.emissiveIntensity > 0.5) {
+              this.neonTubeMats.push({ mat: o.material, base: o.material.emissiveIntensity });
+            }
           }
         });
         this.scene.add(gltf.scene);
@@ -758,15 +1088,29 @@ export class Scene2049 {
       halo.scale.setScalar(sc);
     }
 
-    // Flasher decay & Voltage Sag (calo di tensione GI sui colpi)
+    // Flasher decay, Voltage Sag & vero Blackout EMP
     if (this.voltageSag > 0) {
       this.voltageSag = Math.max(0, this.voltageSag - dt * 2.6);
     }
-    const giScale = 1 - this.voltageSag;
+    let giScale = 1 - this.voltageSag;
+    let neonScale = 0.78 + 0.22 * giScale;
+    if (this.lightShow?.name === 'blackout') {
+      if (this.lightShow.t < 0.34) {
+        giScale *= 0.12;
+        neonScale *= 0.10;
+      } else {
+        const pulse = 0.65 + 0.55 * Math.sin(this.lightShow.t * 32);
+        neonScale *= pulse;
+      }
+    }
     this.hemi.intensity = 0.18 * giScale;
     this.keyLight.intensity = 0.46 * giScale;
-    this.neonAmber.intensity = 4.4 * (0.78 + 0.22 * giScale);
-    this.neonCyan.intensity = 4.4 * (0.78 + 0.22 * giScale);
+    this.neonAmber.intensity = 4.4 * neonScale;
+    this.neonCyan.intensity = 4.4 * neonScale;
+    this.neonTop.intensity = 2.8 * (0.55 + 0.45 * neonScale);
+    for (const nt of this.neonTubeMats) {
+      nt.mat.emissiveIntensity = nt.base * Math.max(0.10, neonScale);
+    }
 
     for (const f of this.flashers) {
       if (f.life > 0) {
@@ -778,10 +1122,72 @@ export class Scene2049 {
       }
     }
 
-    // Pioggia neon esterna ai lati del mobile
-    for (const rd of this.rainDrops) {
-      rd.mesh.position.y -= rd.speed * dt;
-      if (rd.mesh.position.y < -0.75) rd.mesh.position.y = 1.15;
+    // Foschia volumetrica animata ai fianchi + sbuffi vapore + scintille
+    if (this.hazePulse.amber > 0) this.hazePulse.amber = Math.max(0, this.hazePulse.amber - dt * 0.7);
+    if (this.hazePulse.cyan > 0) this.hazePulse.cyan = Math.max(0, this.hazePulse.cyan - dt * 0.7);
+    for (const hp of this.hazePlanes) {
+      const boost = hp.side === 'amber' ? this.hazePulse.amber : this.hazePulse.cyan;
+      hp.mesh.position.x = hp.baseX + Math.sin(tSec * 0.32 + hp.phase) * 0.035;
+      hp.mesh.position.y = hp.baseY + Math.cos(tSec * 0.24 + hp.phase) * 0.018;
+      hp.mesh.rotation.z = tSec * hp.speed * 0.18;
+      hp.mesh.material.opacity = Math.min(0.24, (hp.baseOp + boost * 0.09) * (0.45 + 0.55 * neonScale));
+    }
+
+    for (const st of this.steamPool) {
+      if (st.life <= 0) continue;
+      st.life -= dt;
+      if (st.life <= 0) {
+        st.mesh.visible = false;
+      } else {
+        const p = 1 - st.life / st.maxLife;
+        st.mesh.position.x += st.vx * dt;
+        st.mesh.position.y += st.vy * dt;
+        st.mesh.position.z += st.vz * dt;
+        st.mesh.scale.setScalar(0.55 + p * 1.45);
+        st.mesh.material.opacity = (1 - p) * 0.28;
+      }
+    }
+
+    for (const sp of this.sparkPool) {
+      if (sp.life <= 0) continue;
+      sp.life -= dt;
+      if (sp.life <= 0) {
+        sp.mesh.visible = false;
+      } else {
+        sp.vy -= 1.8 * dt;
+        sp.mesh.position.x += sp.vx * dt;
+        sp.mesh.position.y = Math.max(0.004, sp.mesh.position.y + sp.vy * dt);
+        sp.mesh.position.z += sp.vz * dt;
+        sp.mesh.material.opacity = Math.min(1, (sp.life / sp.maxLife) * 1.15);
+      }
+    }
+
+    // Caustiche d'acqua dorate Wallace
+    if (this.causticsBoost > 0) this.causticsBoost = Math.max(0, this.causticsBoost - dt * 0.45);
+    if (this.causticsMat) {
+      this.causticsMat.uniforms.uTime.value = tSec;
+      this.causticsMat.uniforms.uBoost.value = (0.20 + this.causticsBoost * 0.42) * Math.max(0.25, neonScale);
+    }
+
+    // Ologramma 6.10.21 / INTERLINKED fluttuante sopra il Monolite
+    if (this.holoGroup) {
+      this.holoGroup.position.y = 0.142 + Math.sin(tSec * 2.1) * 0.005;
+      this.holoRingA.rotation.z = tSec * 0.75;
+      this.holoRingB.rotation.z = -tSec * 1.05;
+      const flicker = Math.sin(tSec * 37) > 0.94 ? 0.45 : 1.0;
+      this.holoGroup.visible = neonScale > 0.22;
+      if (this.holoGroup.children[3]) {
+        this.holoGroup.children[3].material.opacity = 0.72 * flicker;
+      }
+    }
+
+    // Lampeggianti Spinner Car
+    if (this.spinnerBeacons) {
+      const rate = 4.2 + Math.min(20, Math.abs(phys.spinnerOmega) * 0.35);
+      const wave = Math.sin(tSec * rate);
+      this.spinnerBeacons.matA.opacity = wave > 0 ? 0.95 : 0.18;
+      this.spinnerBeacons.matB.opacity = wave <= 0 ? 0.95 : 0.18;
+      this.spinnerBeacons.underMat.opacity = 0.18 + 0.10 * Math.abs(wave);
     }
 
     // Parallasse morbido sulla palla + rinculo elastico camera

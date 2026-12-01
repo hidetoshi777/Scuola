@@ -1,7 +1,7 @@
-import { PinballPhysics } from './physics.js?v=1';
-import { Rules2049, MODES } from './rules.js?v=1';
-import { Scene2049 } from './scene3d.js?v=2';
-import { Audio2049 } from './audio.js?v=1';
+import { PinballPhysics } from './physics.js?v=3';
+import { Rules2049, MODES } from './rules.js?v=3';
+import { Scene2049 } from './scene3d.js?v=3';
+import { Audio2049 } from './audio.js?v=3';
 
 const BEST_KEY = 'neon-2049-best:v1';
 
@@ -122,21 +122,37 @@ async function boot() {
 
       if (ev.type === 'bumper') {
         scene.triggerBumperPulse(ev.id);
+        scene.spawnImpactFX(ev.x, ev.z, ev.color, 10, true);
         scene.triggerRecoil(0, -0.005, 0.006);
         audio.playBumper();
       } else if (ev.type === 'slingshot') {
+        scene.spawnImpactFX(ev.x, ev.z, ev.color, 7, false);
         scene.triggerRecoil((ev.x < 0 ? 1 : -1) * 0.004, 0, 0.005);
         audio.playFlipper(true);
       } else if (ev.type === 'dropTarget') {
+        scene.spawnImpactFX(ev.x, ev.z, '#ff9338', 11, true);
         scene.triggerRecoil(0, -0.003, 0.004);
         audio.playDropTarget();
+        if (rules.baselineRemaining.size === 4) {
+          scene.setHologramText('CONSTANT K', 'BASELINE OK · LOCK');
+          audio.playHornSwell();
+        } else {
+          scene.setHologramText('INTERLINKED', `CELLS · ${ev.label}`);
+        }
       } else if (ev.type === 'rampMade') {
+        scene.spawnImpactFX(ev.x, ev.z, ev.color, 14, true);
+        scene.triggerHazePulse(ev.id === 'las_vegas' ? 'vegas' : 'rain');
+        scene.setHologramText(ev.id === 'las_vegas' ? 'LAS VEGAS 2049' : 'SEA WALL', `COMBO ${rules.comboCount}×`);
         scene.triggerRecoil(0, -0.008, 0.010);
         audio.playRamp();
       } else if (ev.type === 'scoopCapture') {
+        scene.spawnImpactFX(ev.x, ev.z, '#f4c063', 16, true);
+        scene.triggerHazePulse('caustics');
+        scene.setHologramText('6 · 10 · 21', rules.multiballActive ? 'BLACKOUT 2049' : `WALLACE LOCK ${rules.locks}/2`);
         scene.triggerRecoil(0, -0.010, 0.012);
-        audio.playRamp();
+        audio.playHornSwell();
       } else if (ev.type === 'spinner') {
+        scene.spawnImpactFX(ev.x, ev.z, '#ffaa44', 3, false);
         audio.playSpinner();
       }
 
@@ -145,9 +161,13 @@ async function boot() {
       }
       if (cues.lightShow) {
         scene.triggerLightShow(cues.lightShow.name, cues.lightShow.dur);
+        if (cues.lightShow.name === 'blackout') scene.triggerHazePulse('blackout');
       }
       if (cues.spawnMultiball > 0) {
         audio.playMultiball();
+        audio.playHornSwell();
+        scene.triggerHazePulse('blackout');
+        scene.setHologramText('BLACKOUT 2049', 'EMP // 3-BALL MULTIBALL');
         for (let i = 0; i < cues.spawnMultiball; i++) {
           phys.spawnExtraBall(0.012 + (i === 0 ? -0.04 : 0.04), -0.145, i === 0 ? -0.35 : 0.35, 1.35 + i * 0.25);
         }
@@ -370,6 +390,9 @@ async function boot() {
         phys.spawnExtraBall(-0.04, -0.08, -0.35, 1.35);
         phys.spawnExtraBall(0.03, -0.05, 0.35, 1.25);
         scene.triggerFlasher(-0.02, -0.15, '#28d8ff', 1.4);
+        scene.triggerHazePulse('blackout');
+        scene.spawnImpactFX(0.012, -0.145, '#f4c063', 18, true);
+        scene.setHologramText('BLACKOUT 2049', 'EMP // 3-BALL MULTIBALL');
         scene.triggerLightShow('blackout', 2.0);
         syncUI();
         return true;
