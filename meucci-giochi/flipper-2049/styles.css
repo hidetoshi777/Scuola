@@ -448,3 +448,13 @@ dialog::backdrop {
   .touch-btn.amber { border-color: var(--amber); color: var(--gold); }
   .touch-btn:active { background: rgba(40, 216, 255, 0.25); }
 }
+
+.mode-item.done {
+  border-color: rgba(61, 245, 184, 0.55);
+  background: rgba(20, 48, 42, 0.36);
+}
+.mode-item.done strong::after {
+  content: ' · ✓ ATTIVO';
+  color: #3df5b8;
+  font-size: 0.72rem;
+}

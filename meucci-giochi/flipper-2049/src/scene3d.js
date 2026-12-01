@@ -89,6 +89,10 @@ export class Scene2049 {
     this.bumperMeshes = new Map();
     this.bumperPulses = new Map();
     this.bumperStates = new Map();
+    this.slingshotStates = new Map();
+    this.protocolInserts = new Map();
+    this.ventTimer = 0;
+    this.ventIdx = 0;
     this.flipperMeshes = new Map();
     this.dropMeshes = new Map();
     this.insertHalos = new Map();
@@ -104,6 +108,7 @@ export class Scene2049 {
     this._buildPlayfieldAndGlass();
     this._buildBallsAndTrails();
     this._buildInsertHalos();
+    this._buildProtocolRelicInserts();
     this._buildFlasherPool();
     this._buildAtmosphereFX();
     this._buildWallaceCaustics();
@@ -173,7 +178,7 @@ export class Scene2049 {
     this.scene.add(this.neonAmber);
 
     this.neonCyan = new THREE.RectAreaLight(0x28d8ff, 4.4, 0.72, 0.025);
-    this.neonCyan.position.set(0.210, 0.068, 0.06);
+    this.neonCyan.position.set(0.254, 0.068, 0.06);
     this.neonCyan.lookAt(0.0, 0.0, 0.06);
     this.scene.add(this.neonCyan);
 
@@ -191,8 +196,13 @@ export class Scene2049 {
     this.frontFill = new THREE.SpotLight(0xffd7a8, 1.65, 3.4, 0.65, 0.72, 1.0);
     this.frontFill.position.set(-0.22, 0.25, 1.48);
     this.frontFill.target.position.set(0.0, -0.22, 0.56);
-    this.scene.add(this.frontFill);
-    this.scene.add(this.frontFill.target);
+    // Luci puntuali soffuse a raggio corto dedicate alle due miniature 3D (senza riflesso hotspot sul piano lucido)
+    const horseSpot = new THREE.PointLight(0xffb454, 0.22, 0.14, 1.8);
+    horseSpot.position.set(-0.156, 0.125, -0.092);
+    this.scene.add(horseSpot);
+    const uniSpot = new THREE.PointLight(0x38e0ff, 0.24, 0.14, 1.8);
+    uniSpot.position.set(0.134, 0.125, -0.102);
+    this.scene.add(uniSpot);
   }
 
   _buildBackdropAndFloor() {
@@ -245,17 +255,17 @@ export class Scene2049 {
     const loader = new THREE.TextureLoader();
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
-    const albedo = loader.load('./assets/playfield_2049_albedo.webp?v=5', onPart, undefined, onPart);
+    const albedo = loader.load('./assets/playfield_2049_albedo.webp?v=9', onPart, undefined, onPart);
     albedo.colorSpace = THREE.SRGBColorSpace;
     albedo.anisotropy = maxAniso;
 
-    const normal = loader.load('./assets/playfield_2049_normal.webp?v=5', onPart, undefined, onPart);
+    const normal = loader.load('./assets/playfield_2049_normal.webp?v=9', onPart, undefined, onPart);
     normal.anisotropy = maxAniso;
 
-    const rough = loader.load('./assets/playfield_2049_roughness.webp?v=5');
+    const rough = loader.load('./assets/playfield_2049_roughness.webp?v=9');
     rough.anisotropy = maxAniso;
 
-    const emissive = loader.load('./assets/playfield_2049_emissive.webp?v=5', onPart, undefined, onPart);
+    const emissive = loader.load('./assets/playfield_2049_emissive.webp?v=9', onPart, undefined, onPart);
     emissive.colorSpace = THREE.SRGBColorSpace;
     emissive.anisotropy = maxAniso;
 
@@ -360,21 +370,20 @@ export class Scene2049 {
       clearcoatRoughness: 0.04,
     });
 
-    // Ombra di contatto scura con sottilissimo bordino argento sotto ciascuna pallina: stacca sia sul nero sia sui neon chiari
+    // Ombra di contatto compatta sotto ciascuna pallina (senza anello chiaro esterno che ne gonfiava la taglia percepita)
     const gc = document.createElement('canvas');
     gc.width = 64;
     gc.height = 64;
     const gctx = gc.getContext('2d');
-    const gg = gctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+    const gg = gctx.createRadialGradient(32, 32, 3, 32, 32, 29);
     gg.addColorStop(0.0, 'rgba(0, 0, 0, 0.78)');
-    gg.addColorStop(0.52, 'rgba(4, 8, 14, 0.48)');
-    gg.addColorStop(0.76, 'rgba(175, 215, 245, 0.22)');
+    gg.addColorStop(0.55, 'rgba(4, 8, 14, 0.44)');
     gg.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
     gctx.fillStyle = gg;
     gctx.fillRect(0, 0, 64, 64);
     const glintTex = new THREE.CanvasTexture(gc);
     glintTex.colorSpace = THREE.SRGBColorSpace;
-    const glintGeo = new THREE.PlaneGeometry(r * 2.9, r * 2.9);
+    const glintGeo = new THREE.PlaneGeometry(r * 2.15, r * 2.15);
     this.ballGlints = [];
 
     const trailGeo = new THREE.SphereGeometry(r * 0.65, 12, 10);
@@ -453,6 +462,200 @@ export class Scene2049 {
     }
   }
 
+  _makeRelicEmblemTexture(kind, mainHex, subHex, label) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 256, 256);
+
+    // Alone morbido esterno
+    const g = ctx.createRadialGradient(128, 128, 14, 128, 128, 120);
+    g.addColorStop(0.0, mainHex + 'aa');
+    g.addColorStop(0.55, subHex + '44');
+    g.addColorStop(1.0, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Ghiera ottone + anello neon inciso
+    ctx.strokeStyle = '#e8ba68';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(128, 128, 86, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(10, 14, 22, 0.82)';
+    ctx.beginPath();
+    ctx.arc(128, 128, 80, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = mainHex;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(128, 128, 74, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Iconografia interna specifica per ciascun Protocollo
+    ctx.strokeStyle = '#fff3dc';
+    ctx.fillStyle = mainHex;
+    ctx.lineWidth = 5;
+    if (kind === 'MEMORY_MAKER') {
+      // Stella origami / sfera della memoria di Ana Stelline
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const r = k % 2 === 0 ? 46 : 19;
+        const a = (k * Math.PI) / 4 - Math.PI / 2;
+        const px = 128 + r * Math.cos(a);
+        const py = 114 + r * Math.sin(a);
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (kind === 'LAS_VEGAS_DUST') {
+      // Esagono arnia Las Vegas + nucleo radiante Deckard
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3 + Math.PI / 6;
+        const px = 128 + 42 * Math.cos(a);
+        const py = 114 + 42 * Math.sin(a);
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(128, 114, 18, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Stemma LAPD / Onda Sea Wall
+      ctx.beginPath();
+      ctx.moveTo(128, 68);
+      ctx.lineTo(166, 114);
+      ctx.lineTo(128, 156);
+      ctx.lineTo(90, 114);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(98, 114);
+      ctx.lineTo(158, 114);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(128, 114, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.font = '700 24px "Orbitron", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, 128, 224);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  _buildProtocolRelicInserts() {
+    // 3 inserti segreti sul piano che APPAIONO e restano accesi completando ciascun Protocollo!
+    const specs = [
+      { id: 'MEMORY_MAKER', x: 0.058, z: 0.012, main: '#ffd166', sub: '#ff6ec7', label: 'STELLINE' },
+      { id: 'LAS_VEGAS_DUST', x: -0.094, z: 0.012, main: '#ff9338', sub: '#ffd166', label: 'VEGAS 49' },
+      { id: 'SEA_WALL', x: -0.021, z: 0.168, main: '#28d8ff', sub: '#9d5cff', label: 'SEA WALL' },
+    ];
+    for (const sp of specs) {
+      const tex = this._makeRelicEmblemTexture(sp.id, sp.main, sp.sub, sp.label);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const disc = new THREE.Mesh(new THREE.PlaneGeometry(0.068, 0.068), mat);
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.set(sp.x, 0.0020, sp.z);
+      disc.visible = false;
+      disc.renderOrder = 3;
+      this.scene.add(disc);
+
+      const waveMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(sp.main),
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+      const wave = new THREE.Mesh(new THREE.RingGeometry(0.026, 0.033, 36), waveMat);
+      wave.rotation.x = -Math.PI / 2;
+      wave.position.set(sp.x, 0.0026, sp.z);
+      wave.visible = false;
+      wave.renderOrder = 4;
+      this.scene.add(wave);
+
+      this.protocolInserts.set(sp.id, {
+        disc,
+        mat,
+        wave,
+        waveMat,
+        x: sp.x,
+        z: sp.z,
+        color: sp.main,
+        unlocked: false,
+        appearAnim: 0,
+        waveAnim: 0,
+      });
+    }
+  }
+
+  syncUnlockedProtocols(completedSet) {
+    for (const [id, st] of this.protocolInserts.entries()) {
+      const has = completedSet && completedSet.has(id);
+      if (!has) {
+        st.unlocked = false;
+        st.appearAnim = 0;
+        st.waveAnim = 0;
+        st.disc.visible = false;
+        st.wave.visible = false;
+      } else if (!st.unlocked) {
+        this.unlockProtocolInsert(id);
+      }
+    }
+  }
+
+  unlockProtocolInsert(id) {
+    const st = this.protocolInserts.get(id);
+    if (!st) return;
+    st.unlocked = true;
+    st.appearAnim = Math.max(st.appearAnim, 0.01);
+    st.waveAnim = 1.0;
+    st.disc.visible = true;
+    st.wave.visible = true;
+    this.triggerFlasher(st.x, st.z, st.color, 0.75);
+    this.spawnImpactFX(st.x, st.z, st.color, 10, false);
+    this.spawnSteamBurst(st.x, st.z, st.color, 2, 0.095);
+  }
+
+  spawnSteamBurst(x, z, colorHex = '#88d8ff', count = 4, baseScale = 0.095) {
+    let puffs = 0;
+    for (const st of this.steamPool) {
+      if (st.life > 0) continue;
+      st.mesh.material.color.set(colorHex);
+      st.mesh.position.set(x + (Math.random() - 0.5) * 0.045, 0.018, z + (Math.random() - 0.5) * 0.045);
+      st.vx = (Math.random() - 0.5) * 0.075;
+      st.vy = 0.09 + Math.random() * 0.08;
+      st.vz = (Math.random() - 0.5) * 0.065 - 0.015;
+      st.maxLife = 1.15 + Math.random() * 0.45;
+      st.life = st.maxLife;
+      st.baseScale = baseScale;
+      st.mesh.scale.setScalar(baseScale);
+      st.mesh.visible = true;
+      puffs++;
+      if (puffs >= count) break;
+    }
+  }
+
   _buildFlasherPool() {
     for (let i = 0; i < 4; i++) {
       const pl = new THREE.PointLight(0xffffff, 0, 0.42, 1.4);
@@ -489,16 +692,20 @@ export class Scene2049 {
 
   _buildAtmosphereFX() {
     const smokeTex = this._makeSmokeTexture();
-    // Veli di fumo / foschia atmosferica ai lati e dietro il tavolo (ambra Las Vegas SX, ciano Rain DX)
+    // Banchi di foschia neo-noir sottili e atmosferici (mai lattiginosi: la pallina resta sempre ad alto contrasto!)
     const hazeSpecs = [
-      [-0.44, 0.14, -0.32, 0.95, 0xff8630, 0.085, 'amber', 0.18],
-      [-0.38, 0.08, 0.18, 0.85, 0xff9438, 0.075, 'amber', -0.14],
-      [-0.28, 0.22, -0.62, 1.15, 0xff7b28, 0.070, 'amber', 0.10],
-      [0.44, 0.14, -0.28, 0.95, 0x24c8ff, 0.085, 'cyan', -0.16],
-      [0.38, 0.08, 0.22, 0.85, 0x28d8ff, 0.075, 'cyan', 0.15],
-      [0.28, 0.22, -0.62, 1.15, 0x28c4ff, 0.070, 'cyan', -0.11],
-      [-0.14, 0.04, 0.34, 0.56, 0xff3fa4, 0.055, 'amber', 0.22],
-      [0.12, 0.04, 0.34, 0.56, 0x28d8ff, 0.055, 'cyan', -0.20],
+      // Nebbia sabbia ambra Las Vegas (fianco sinistro)
+      [-0.185, 0.024, 0.04, 0.28, 0xff8c34, 0.075, 'amber', 0.22],
+      [-0.165, 0.022, 0.30, 0.26, 0xff9a42, 0.070, 'amber', -0.18],
+      // Vapore pioggia ciano/magenta Joi (fianco destro)
+      [0.155, 0.024, 0.04, 0.28, 0x28d8ff, 0.075, 'cyan', -0.20],
+      [0.135, 0.022, 0.30, 0.26, 0xff48a8, 0.065, 'cyan', 0.19],
+      // Foschia leggera attorno allo Scoop e in basso
+      [-0.010, 0.026, -0.19, 0.28, 0x86c8e8, 0.062, 'cyan', 0.14],
+      [-0.020, 0.020, 0.41, 0.30, 0xff9438, 0.068, 'amber', -0.16],
+      // Fumi esterni di cornice
+      [-0.40, 0.12, -0.18, 0.88, 0xff8630, 0.085, 'amber', 0.15],
+      [0.40, 0.12, -0.18, 0.88, 0x24c8ff, 0.085, 'cyan', -0.15],
     ];
     for (const [x, y, z, sz, col, baseOp, side, speed] of hazeSpecs) {
       const mat = new THREE.MeshBasicMaterial({
@@ -510,9 +717,9 @@ export class Scene2049 {
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
       });
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz * 0.72), mat);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz * 0.78), mat);
       m.position.set(x, y, z);
-      m.rotation.x = -0.35;
+      m.rotation.x = -Math.PI / 2 + 0.22;
       m.renderOrder = 6;
       this.scene.add(m);
       this.hazePlanes.push({
@@ -527,9 +734,9 @@ export class Scene2049 {
       });
     }
 
-    // Pool sbuffi di vapore sugli impatti
-    const steamGeo = new THREE.PlaneGeometry(0.065, 0.065);
-    for (let i = 0; i < 14; i++) {
+    // Pool capiente (40 sbuffi) per colonne di vapore continue dalle bocchette e sugli impatti
+    const steamGeo = new THREE.PlaneGeometry(1.0, 1.0);
+    for (let i = 0; i < 40; i++) {
       const m = new THREE.Mesh(
         steamGeo,
         new THREE.MeshBasicMaterial({
@@ -543,9 +750,10 @@ export class Scene2049 {
         }),
       );
       m.visible = false;
+      m.rotation.x = -0.68;
       m.renderOrder = 7;
       this.scene.add(m);
-      this.steamPool.push({ mesh: m, life: 0, maxLife: 0.55, vx: 0, vy: 0, vz: 0 });
+      this.steamPool.push({ mesh: m, life: 0, maxLife: 1.2, baseScale: 0.09, vx: 0, vy: 0, vz: 0 });
     }
 
     // Pool scintille neon sugli impatti
@@ -758,20 +966,7 @@ export class Scene2049 {
       if (spawned >= sparkCount) break;
     }
     if (withSteam) {
-      let puffs = 0;
-      for (const st of this.steamPool) {
-        if (st.life > 0) continue;
-        st.mesh.material.color.set(colorHex);
-        st.mesh.position.set(x + (Math.random() - 0.5) * 0.02, 0.018, z + (Math.random() - 0.5) * 0.02);
-        st.vx = (Math.random() - 0.5) * 0.09;
-        st.vy = 0.14 + Math.random() * 0.10;
-        st.vz = (Math.random() - 0.5) * 0.09;
-        st.life = st.maxLife;
-        st.mesh.scale.setScalar(0.55);
-        st.mesh.visible = true;
-        puffs++;
-        if (puffs >= 2) break;
-      }
+      this.spawnSteamBurst(x, z, colorHex, 3, 0.092);
     }
   }
 
@@ -850,7 +1045,7 @@ export class Scene2049 {
     const loader = new GLTFLoader();
 
     loader.load(
-      './assets/cabinet_2049.glb?v=7',
+      './assets/cabinet_2049.glb?v=9',
       gltf => {
         gltf.scene.traverse(o => {
           if (o.isMesh) {
@@ -869,17 +1064,72 @@ export class Scene2049 {
     );
 
     loader.load(
-      './assets/table_hardware_2049.glb?v=7',
+      './assets/table_hardware_2049.glb?v=16',
       gltf => {
         gltf.scene.traverse(o => {
           if (o.isMesh) {
             o.castShadow = true;
             o.receiveShadow = true;
+            if (o.material && o.material.name && o.material.name.includes('SilkscreenPlastics')) {
+              o.material.emissiveIntensity = 1.62;
+              o.material.roughness = 0.28;
+              if ('clearcoat' in o.material) o.material.clearcoat = 0.20;
+              if (o.material.emissive) o.material.emissive.setHex(0xffffff);
+            }
             if ((o.name.includes('neonLeft') || o.name.includes('neonRight')) && o.material && o.material.emissiveIntensity > 0.5) {
               this.neonTubeMats.push({ mat: o.material, base: o.material.emissiveIntensity });
             }
           }
         });
+
+        // Collega i due nuovi Respingitori (Slingshot) arrotondati per rinculo e cambio colore dinamico
+        for (const [idx, sl] of this.layout.slingshots.entries()) {
+          const slObj = gltf.scene.getObjectByName(`Hardware_${sl.id}`);
+          if (!slObj) continue;
+          const glowMats = [];
+          const rubberMats = [];
+          slObj.traverse(c => {
+            if (!c.isMesh) return;
+            const mats = Array.isArray(c.material) ? c.material : [c.material];
+            const cloned = mats.map(m => {
+              if (!m) return m;
+              const nm = m.name || '';
+              if (nm.includes('SlingNeon')) {
+                const cm = m.clone();
+                glowMats.push(cm);
+                return cm;
+              }
+              if (nm.includes('SlingSilicone')) {
+                const cm = m.clone();
+                rubberMats.push(cm);
+                return cm;
+              }
+              return m;
+            });
+            c.material = Array.isArray(c.material) ? cloned : cloned[0];
+          });
+          const initIdx = idx === 0 ? 0 : 1;
+          const initHex = BUMPER_PALETTE[initIdx];
+          const kickDirX = sl.id.includes('left') ? 0.85 : -0.85;
+          const kickDirZ = -0.52;
+          this.slingshotStates.set(sl.id, {
+            mesh: slObj,
+            baseX: slObj.position.x,
+            baseY: slObj.position.y,
+            baseZ: slObj.position.z,
+            kickDirX,
+            kickDirZ,
+            pulse: 0,
+            glowMats,
+            rubberMats,
+            hueIdx: initIdx,
+            hex: initHex,
+            curCol: new THREE.Color(initHex),
+            targetCol: new THREE.Color(initHex),
+            nextShiftT: 4.0 + idx * 2.1,
+          });
+        }
+
         this.scene.add(gltf.scene);
         this._markReady('hardware');
       },
@@ -888,7 +1138,7 @@ export class Scene2049 {
     );
 
     loader.load(
-      './assets/dynamic_toys_2049.glb?v=7',
+      './assets/dynamic_toys_2049.glb?v=16',
       gltf => {
         const byName = new Map();
         gltf.scene.traverse(o => {
@@ -1024,6 +1274,17 @@ export class Scene2049 {
       return st.hex;
     }
     return null;
+  }
+
+  triggerSlingshotPulse(id) {
+    const st = this.slingshotStates.get(id);
+    if (!st) return null;
+    st.pulse = 1.0;
+    st.hueIdx = (st.hueIdx + 1) % BUMPER_PALETTE.length;
+    st.hex = BUMPER_PALETTE[st.hueIdx];
+    st.targetCol.set(st.hex);
+    st.curCol.set(st.hex);
+    return st.hex;
   }
 
   triggerRecoil(ix, iy, iz) {
@@ -1217,6 +1478,36 @@ export class Scene2049 {
       }
     }
 
+    // Respingitori (Slingshot) pulse + cambio colore dinamico (ai colpi e periodicamente nel tempo)
+    for (const st of this.slingshotStates.values()) {
+      if (st.pulse > 0) {
+        st.pulse = Math.max(0, st.pulse - dt * 8.5);
+      }
+      st.mesh.position.set(
+        st.baseX + st.kickDirX * st.pulse * 0.0032,
+        st.baseY + st.pulse * 0.0018,
+        st.baseZ + st.kickDirZ * st.pulse * 0.0032,
+      );
+      if (tSec >= st.nextShiftT) {
+        st.hueIdx = (st.hueIdx + 1) % BUMPER_PALETTE.length;
+        st.hex = BUMPER_PALETTE[st.hueIdx];
+        st.targetCol.set(st.hex);
+        st.nextShiftT = tSec + 4.8 + (st.hueIdx % 2) * 1.1;
+      }
+      st.curCol.lerp(st.targetCol, Math.min(1, dt * 5.0));
+      const glowInt = 1.25 + st.pulse * 1.35;
+      for (const gm of st.glowMats) {
+        gm.color.copy(st.curCol);
+        if (gm.emissive) gm.emissive.copy(st.curCol);
+        gm.emissiveIntensity = glowInt;
+      }
+      for (const rm of st.rubberMats) {
+        rm.color.copy(st.curCol).lerp(new THREE.Color(0xffffff), 0.18);
+        if (rm.emissive) rm.emissive.copy(st.curCol);
+        rm.emissiveIntensity = 0.52 + st.pulse * 0.90;
+      }
+    }
+
     // Insert halos & light show
     if (this.lightShow) {
       this.lightShow.t += dt;
@@ -1267,15 +1558,30 @@ export class Scene2049 {
       }
     }
 
-    // Foschia volumetrica animata ai fianchi + sbuffi vapore + scintille
-    if (this.hazePulse.amber > 0) this.hazePulse.amber = Math.max(0, this.hazePulse.amber - dt * 0.7);
-    if (this.hazePulse.cyan > 0) this.hazePulse.cyan = Math.max(0, this.hazePulse.cyan - dt * 0.7);
+    // Foschia volumetrica animata sul piano + bocchette di vapore continue + inserti Protocollo sbloccati
+    if (this.hazePulse.amber > 0) this.hazePulse.amber = Math.max(0, this.hazePulse.amber - dt * 0.65);
+    if (this.hazePulse.cyan > 0) this.hazePulse.cyan = Math.max(0, this.hazePulse.cyan - dt * 0.65);
     for (const hp of this.hazePlanes) {
       const boost = hp.side === 'amber' ? this.hazePulse.amber : this.hazePulse.cyan;
-      hp.mesh.position.x = hp.baseX + Math.sin(tSec * 0.32 + hp.phase) * 0.035;
-      hp.mesh.position.y = hp.baseY + Math.cos(tSec * 0.24 + hp.phase) * 0.018;
-      hp.mesh.rotation.z = tSec * hp.speed * 0.18;
-      hp.mesh.material.opacity = Math.min(0.24, (hp.baseOp + boost * 0.09) * (0.45 + 0.55 * neonScale));
+      hp.mesh.position.x = hp.baseX + Math.sin(tSec * 0.42 + hp.phase) * 0.028;
+      hp.mesh.position.z = hp.baseZ + Math.cos(tSec * 0.31 + hp.phase) * 0.022;
+      hp.mesh.rotation.z = tSec * hp.speed * 0.22;
+      hp.mesh.material.opacity = Math.min(0.13, (hp.baseOp + boost * 0.045) * (0.55 + 0.45 * neonScale));
+    }
+
+    // Emettitore periodico di sbuffi discreti di fumo/vapore dalle bocchette sul tavolo
+    this.ventTimer -= dt;
+    if (this.ventTimer <= 0) {
+      this.ventTimer = 0.52;
+      const vents = [
+        [0.012, -0.148, '#8ad8f8', 0.078],
+        [-0.182, -0.345, '#ff9c44', 0.075],
+        [-0.200, 0.285, '#ff8e36', 0.080],
+        [0.175, 0.285, '#38dcff', 0.080],
+      ];
+      const [vx, vz, vc, vs] = vents[this.ventIdx % vents.length];
+      this.ventIdx += 1;
+      this.spawnSteamBurst(vx, vz, vc, 1, vs);
     }
 
     for (const st of this.steamPool) {
@@ -1288,8 +1594,27 @@ export class Scene2049 {
         st.mesh.position.x += st.vx * dt;
         st.mesh.position.y += st.vy * dt;
         st.mesh.position.z += st.vz * dt;
-        st.mesh.scale.setScalar(0.55 + p * 1.45);
-        st.mesh.material.opacity = (1 - p) * 0.28;
+        const sc = (st.baseScale || 0.08) * (0.75 + p * 1.35);
+        st.mesh.scale.setScalar(sc);
+        const env = Math.sin(Math.min(1, p) * Math.PI);
+        st.mesh.material.opacity = env * 0.17;
+      }
+    }
+
+    // Animazione inserti segreti dei Protocolli sbloccati sul piano
+    for (const pr of this.protocolInserts.values()) {
+      if (!pr.unlocked) continue;
+      pr.appearAnim = Math.min(1, pr.appearAnim + dt * 2.2);
+      const pulse = 0.82 + 0.18 * Math.sin(tSec * 4.2 + pr.x * 12);
+      pr.mat.opacity = pr.appearAnim * 0.94 * pulse;
+      pr.disc.scale.setScalar(0.65 + 0.35 * pr.appearAnim);
+      if (pr.waveAnim > 0) {
+        pr.waveAnim = Math.max(0, pr.waveAnim - dt * 1.25);
+        const wp = 1 - pr.waveAnim;
+        pr.wave.scale.setScalar(0.8 + wp * 2.8);
+        pr.waveMat.opacity = pr.waveAnim * 0.78;
+      } else {
+        pr.wave.visible = false;
       }
     }
 

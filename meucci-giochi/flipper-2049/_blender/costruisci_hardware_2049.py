@@ -26,6 +26,9 @@ ASSETS = ROOT / "assets"
 LAYOUT = json.loads((ROOT / "src" / "layout.json").read_text(encoding="utf-8"))
 MARQUEE_ALBEDO = QUI / "marquee_2049_albedo.png"
 MARQUEE_EMISSIVE = QUI / "marquee_2049_emissive.png"
+PLASTICS_ALBEDO = QUI / "plastics_2049_albedo.png"
+PLASTICS_EMISSIVE = QUI / "plastics_2049_emissive.png"
+BALL_R = float(LAYOUT["table"]["ballRadius"])
 
 
 def to_bl(x: float, y: float, z: float) -> Vector:
@@ -123,6 +126,144 @@ def make_marquee_mat() -> bpy.types.Material:
         nt.links.new(tex_e.outputs["Color"], bsdf.inputs["Emission Color"])
         bsdf.inputs["Emission Strength"].default_value = 2.0
     return mat
+
+
+def make_plastics_mat() -> bpy.types.Material:
+    mat = bpy.data.materials.new(name="SilkscreenPlastics2049")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    assert nt is not None
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        nt.nodes.clear()
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    bsdf.inputs["Roughness"].default_value = 0.08
+    bsdf.inputs["Metallic"].default_value = 0.04
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 0.96
+    if PLASTICS_ALBEDO.exists():
+        tex_a = nt.nodes.new("ShaderNodeTexImage")
+        img_a = bpy.data.images.load(str(PLASTICS_ALBEDO), check_existing=True)
+        img_a.colorspace_settings.name = "sRGB"
+        tex_a.image = img_a
+        nt.links.new(tex_a.outputs["Color"], bsdf.inputs["Base Color"])
+    if PLASTICS_EMISSIVE.exists() and "Emission Color" in bsdf.inputs:
+        tex_e = nt.nodes.new("ShaderNodeTexImage")
+        img_e = bpy.data.images.load(str(PLASTICS_EMISSIVE), check_existing=True)
+        img_e.colorspace_settings.name = "sRGB"
+        tex_e.image = img_e
+        nt.links.new(tex_e.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 1.55
+    return mat
+
+
+def rounded_hull_pts(centers: list[tuple[float, float]], radius: float, arc_steps: int = 14) -> list[tuple[float, float]]:
+    """Calcola il contorno convesso arrotondato tangente a cerchi di raggio `radius` centrati in `centers`."""
+    pts = list(centers)
+    area2 = 0.0
+    n = len(pts)
+    for i in range(n):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % n]
+        area2 += x1 * y2 - x2 * y1
+    if area2 < 0.0:
+        pts.reverse()
+
+    out_angles: list[float] = []
+    for i in range(n):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % n]
+        dx, dy = x2 - x1, y2 - y1
+        out_angles.append(math.atan2(-dx, dy))  # normale esterna per poligono CCW: (dy, -dx)
+
+    # Verifica orientamento normale esterna rispetto al baricentro
+    cx = sum(p[0] for p in pts) / n
+    cy = sum(p[1] for p in pts) / n
+    mx = (pts[0][0] + pts[1][0]) * 0.5
+    my = (pts[0][1] + pts[1][1]) * 0.5
+    if (mx - cx) * math.cos(out_angles[0]) + (my - cy) * math.sin(out_angles[0]) < 0.0:
+        out_angles = [math.atan2(pts[(i + 1) % n][0] - pts[i][0], -(pts[(i + 1) % n][1] - pts[i][1])) for i in range(n)]
+
+    hull: list[tuple[float, float]] = []
+    for i in range(n):
+        a_start = out_angles[(i - 1) % n]
+        a_end = out_angles[i]
+        delta = (a_end - a_start) % (2.0 * math.pi)
+        vx, vy = pts[i]
+        for s in range(arc_steps + 1):
+            ang = a_start + delta * (s / arc_steps)
+            hull.append((vx + radius * math.cos(ang), vy + radius * math.sin(ang)))
+    return hull
+
+
+def add_uv_prism(
+    name: str,
+    pts_xy: list[tuple[float, float]],
+    z0: float,
+    z1: float,
+    mat: bpy.types.Material,
+    uv_rect: tuple[float, float, float, float],
+    bevel: float = 0.0008,
+) -> bpy.types.Object:
+    mesh = bpy.data.meshes.new(f"{name}_Mesh")
+    bm = bmesh.new()
+    bottom = [bm.verts.new((x, y, z0)) for x, y in pts_xy]
+    top = [bm.verts.new((x, y, z1)) for x, y in pts_xy]
+    f_bot = bm.faces.new(list(reversed(bottom)))
+    f_top = bm.faces.new(top)
+    n = len(pts_xy)
+    side_faces = []
+    for i in range(n):
+        j = (i + 1) % n
+        side_faces.append(bm.faces.new([bottom[i], bottom[j], top[j], top[i]]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    xs = [p[0] for p in pts_xy]
+    ys = [p[1] for p in pts_xy]
+    min_x, max_x = min(xs), max(xs)
+    min_y, max_y = min(ys), max(ys)
+    span_x = max(1e-5, max_x - min_x)
+    span_y = max(1e-5, max_y - min_y)
+    u0, v0, u1, v1 = uv_rect
+    for f in [f_top, f_bot] + side_faces:
+        for loop in f.loops:
+            co = loop.vert.co
+            tx = (co.x - min_x) / span_x
+            ty = (co.y - min_y) / span_y
+            loop[uv_layer].uv = (u0 + tx * (u1 - u0), v0 + ty * (v1 - v0))
+
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.append(mat)
+    return obj
+
+
+def make_closed_tube(name: str, loop_xy: list[tuple[float, float]], z_h: float, tube_r: float, mat: bpy.types.Material) -> bpy.types.Object:
+    cdata = bpy.data.curves.new(name, type="CURVE")
+    cdata.dimensions = "3D"
+    cdata.bevel_depth = tube_r
+    cdata.bevel_resolution = 4
+    cdata.resolution_u = 4
+    sp = cdata.splines.new("POLY")
+    sp.use_cyclic_u = True
+    sp.points.add(len(loop_xy) - 1)
+    for k, (px, py) in enumerate(loop_xy):
+        sp.points[k].co = (px, py, z_h, 1.0)
+    cobj = bpy.data.objects.new(name, cdata)
+    bpy.context.scene.collection.objects.link(cobj)
+    bpy.context.view_layer.objects.active = cobj
+    cobj.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    mobj = bpy.context.active_object
+    assert mobj is not None
+    set_smooth(mobj)
+    mobj.data.materials.append(mat)
+    return mobj
 
 
 def set_smooth(obj: bpy.types.Object) -> None:
@@ -272,6 +413,15 @@ def make_materials() -> dict[str, bpy.types.Material]:
         "coin_amber": make_mat("CoinAmber", (0.85, 0.48, 0.14), roughness=0.25, emission=(0.95, 0.46, 0.12), emission_strength=0.75),
         "speaker_dark": make_mat("SpeakerGrill", (0.02, 0.022, 0.026), roughness=0.72, metalness=0.35),
         "marquee": make_marquee_mat(),
+        "plastics": make_plastics_mat(),
+        "sling_neon_l": make_mat("SlingNeonL", (1.0, 0.46, 0.12), roughness=0.16, clearcoat=0.9, emission=(1.0, 0.44, 0.10), emission_strength=1.35),
+        "sling_neon_r": make_mat("SlingNeonR", (0.10, 0.78, 1.0), roughness=0.16, clearcoat=0.9, emission=(0.10, 0.76, 1.0), emission_strength=1.35),
+        "sling_rubber_l": make_mat("SlingSiliconeL", (0.95, 0.48, 0.16), roughness=0.32, clearcoat=0.6, emission=(1.0, 0.44, 0.10), emission_strength=0.55),
+        "sling_rubber_r": make_mat("SlingSiliconeR", (0.14, 0.78, 0.98), roughness=0.32, clearcoat=0.6, emission=(0.10, 0.76, 1.0), emission_strength=0.55),
+        "wood_carved": make_mat("CarvedMapleWood", (0.31, 0.165, 0.072), roughness=0.44, metalness=0.02, clearcoat=0.25),
+        "wood_dark": make_mat("CarvedWoodDark", (0.14, 0.075, 0.035), roughness=0.52, metalness=0.02),
+        "origami_chrome": make_mat("OrigamiFoilChrome", (0.82, 0.95, 1.0), roughness=0.22, metalness=0.76, clearcoat=0.85, emission=(0.16, 0.78, 1.0), emission_strength=0.20),
+        "gi_warm": make_mat("GIBulbWarm", (1.0, 0.78, 0.44), roughness=0.15, emission=(1.0, 0.72, 0.36), emission_strength=1.40),
     }
 
 
@@ -550,29 +700,70 @@ def build_table_hardware(mats: dict[str, bpy.types.Material]) -> list[bpy.types.
         post_objs.append(add_cyl(f"PostNut_{p['id']}", (pos.x, pos.y, 0.033), r * 0.48, 0.005, mats["chrome"], verts=6, bevel=0.0005))
     objs.append(join_objects(post_objs, "Hardware_Posts"))
 
-    # 3. Slingshot completi (elastico, base acrilica luminosa sul bordo e placca superiore in ardesia/ottone)
+    # 3. Veri Respingitori (Slingshot) arrotondati: anello elastico continuo, scarpa kicker cromata,
+    #    diffusore neon cangiante, plastica acrilica serigrafata UV e dadi ciechi a cupola!
     for sl in LAYOUT["slingshots"]:
         sl_parts: list[bpy.types.Object] = []
         pts = [to_bl(px, 0.0, pz) for px, pz in sl["pts"]]
-        cx = sum(pt.x for pt in pts) / 3.0
-        cy = sum(pt.y for pt in pts) / 3.0
+        pts_xy = [(pt.x, pt.y) for pt in pts]
         is_left = "left" in sl["id"]
-        edge_mat = mats["rubber_amber" if is_left else "rubber_cyan"]
-        base_edge = add_prism(f"{sl['id']}_GlowRim", [(pt.x, pt.y) for pt in pts], 0.023, 0.028, edge_mat, bevel=0.0014)
-        sl_parts.append(base_edge)
-        pts_in = [(cx + (pt.x - cx) * 0.78, cy + (pt.y - cy) * 0.78) for pt in pts]
-        top_cover = add_prism(f"{sl['id']}_PlateTop", pts_in, 0.028, 0.032, mats["slate"], bevel=0.0014)
-        sl_parts.append(top_cover)
-        pts_brass = [(cx + (pt.x - cx) * 0.44, cy + (pt.y - cy) * 0.44) for pt in pts]
-        brass_inlay = add_prism(f"{sl['id']}_Inlay", pts_brass, 0.031, 0.0335, mats["brass"], bevel=0.0008)
-        sl_parts.append(brass_inlay)
-        for i in range(3):
-            a, b = pts[i], pts[(i + 1) % 3]
-            dx, dy = b.x - a.x, b.y - a.y
-            ang = math.atan2(dy, dx)
-            sl_parts.append(add_box(f"{sl['id']}_Band_{i}", ((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 0.012), (math.hypot(dx, dy), 0.0055, 0.0075), mats["rubber_dark"], bevel=0.001, rot=(0.0, 0.0, ang)))
-            sl_parts.append(add_cyl(f"{sl['id']}_Screw_{i}", (a.x, a.y, 0.031), 0.0038, 0.004, mats["chrome"], verts=8))
+
+        rubber_mat = mats["sling_rubber_l" if is_left else "sling_rubber_r"]
+        neon_mat = mats["sling_neon_l" if is_left else "sling_neon_r"]
+        uv_q = (0.02, 0.52, 0.48, 0.98) if is_left else (0.52, 0.52, 0.98, 0.98)
+
+        # a) Anello elastico continuo arrotondato attorno ai 3 perni a quota pallina (zero spigoli scalettati!)
+        rubber_loop = rounded_hull_pts(pts_xy, 0.0100, arc_steps=14)
+        sl_parts.append(make_closed_tube(f"{sl['id']}_RubberLoop", rubber_loop, BALL_R, 0.0032, rubber_mat))
+
+        # b) Scarpa metallica del solenoide kicker dietro il lato diagonale attivo
+        act_idx = int(sl.get("activeEdge", 2))
+        pa, pb = pts[act_idx], pts[(act_idx + 1) % 3]
+        mx, my = (pa.x + pb.x) * 0.5, (pa.y + pb.y) * 0.5
+        cx_s = sum(p.x for p in pts) / 3.0
+        cy_s = sum(p.y for p in pts) / 3.0
+        in_x, in_y = cx_s - mx, cy_s - my
+        in_len = max(1e-5, math.hypot(in_x, in_y))
+        kx, ky = mx + (in_x / in_len) * 0.0065, my + (in_y / in_len) * 0.0065
+        kang = math.atan2(pb.y - pa.y, pb.x - pa.x)
+        sl_parts.append(add_box(f"{sl['id']}_KickerShoe", (kx, ky, BALL_R), (0.036, 0.0045, 0.012), mats["chrome"], rot=(0.0, 0.0, kang), bevel=0.0008))
+
+        # c) Diffusore neon traslucido sotto la plastica + 2 bulbi GI interni (cambia colore in Three.js!)
+        neon_hull = rounded_hull_pts(pts_xy, 0.0082, arc_steps=12)
+        sl_parts.append(add_prism(f"{sl['id']}_NeonDiffuser", neon_hull, 0.0225, 0.0285, neon_mat, bevel=0.0010))
+        sl_parts.append(add_cyl(f"{sl['id']}_GIBulb", (cx_s, cy_s, 0.018), 0.0055, 0.012, mats["gi_warm"], verts=14))
+
+        # d) Plastica superiore acrilica serigrafata arrotondata: tenuta COME OGGETTO SEPARATO per preservare TEXCOORD_0 UVMap intatto in Blender IT!
+        plastic_hull = rounded_hull_pts(pts_xy, 0.0108, arc_steps=14)
+        top_pl = add_uv_prism(f"Plastic_{sl['id']}", plastic_hull, 0.0288, 0.0322, mats["plastics"], uv_q)
+        objs.append(top_pl)
+        trim_loop = rounded_hull_pts(pts_xy, 0.0110, arc_steps=14)
+        sl_parts.append(make_closed_tube(f"{sl['id']}_BrassTrim", trim_loop, 0.0308, 0.0012, mats["brass"]))
+
+        for i, pt in enumerate(pts):
+            sl_parts.append(add_cyl(f"{sl['id']}_Washer_{i}", (pt.x, pt.y, 0.0330), 0.0056, 0.0014, mats["brass"], verts=18, bevel=0.0003))
+            sl_parts.append(add_cyl(f"{sl['id']}_AcornCap_{i}", (pt.x, pt.y, 0.0352), 0.0038, 0.0042, mats["chrome"], verts=16, bevel=0.0016))
+
         objs.append(join_objects(sl_parts, f"Hardware_{sl['id']}"))
+
+    # 3b. Plastiche serigrafate retroilluminate sopra i divisori Inlane/Outlane (simmetriche e libere sia dalle rampe sia dai tubi neon!)
+    inlane_specs = [
+        ("L", [(-0.246, 0.222), (-0.212, 0.222), (-0.212, 0.358), (-0.246, 0.358)], (0.02, 0.02, 0.48, 0.48), "sling_neon_l"),
+        ("R", [(0.171, 0.222), (0.205, 0.222), (0.205, 0.358), (0.171, 0.358)], (0.52, 0.17, 0.98, 0.49), "sling_neon_r"),
+    ]
+    for side_tag, corners_3js, uv_r, glow_k in inlane_specs:
+        il_parts: list[bpy.types.Object] = []
+        c_bl = [to_bl(px, 0.0, pz) for px, pz in corners_3js]
+        c_xy = [(p.x, p.y) for p in c_bl]
+        il_hull = rounded_hull_pts(c_xy, 0.0055, arc_steps=10)
+        il_glow_hull = rounded_hull_pts(c_xy, 0.0035, arc_steps=8)
+        il_parts.append(add_prism(f"InlaneGlow_{side_tag}", il_glow_hull, 0.0315, 0.0350, mats[glow_k], bevel=0.0008))
+        # Tenuta separata da join_objects così UVMap resta TEXCOORD_0 primario!
+        objs.append(add_uv_prism(f"Plastic_Inlane_{side_tag}", il_hull, 0.0352, 0.0384, mats["plastics"], uv_r))
+        for k_idx, p_st in enumerate((c_bl[0], c_bl[2])):
+            il_parts.append(add_cyl(f"InlaneStandoff_{side_tag}_{k_idx}", (p_st.x, p_st.y, 0.0175), 0.0032, 0.035, mats["brass"], verts=12))
+            il_parts.append(add_cyl(f"InlaneNut_{side_tag}_{k_idx}", (p_st.x, p_st.y, 0.0402), 0.0035, 0.0036, mats["chrome"], verts=14, bevel=0.0012))
+        objs.append(join_objects(il_parts, f"Hardware_InlaneFrame_{side_tag}"))
 
     # 4. Rampe wireform cromate + staffe
     for rmp in LAYOUT["ramps"]:
@@ -589,8 +780,10 @@ def build_table_hardware(mats: dict[str, bpy.types.Material]) -> list[bpy.types.
     mono_parts.append(add_box("MonoInnerGlow", (wpos.x, wpos.y - 0.013, 0.072), (0.046, 0.005, 0.007), mats["neon_amber"], bevel=0.0005))
     objs.append(join_objects(mono_parts, "Setpiece_WallaceMonolith"))
 
-    # 6. Auto Spinner 2049
+    # 6. Auto Spinner 2049 + Cavallino di Legno 6.10.21 + Origami Unicorno di Gaff (Passo 2)
     objs.append(build_spinner_car(mats, LAYOUT["setpieces"]["spinnerCar"]))
+    objs.append(build_wooden_horse(mats, (-0.156, 0.0475, -0.095), math.radians(-18)))
+    objs.append(build_origami_unicorn(mats, (0.134, 0.0475, -0.105), math.radians(18)))
 
     # 7. Tubi neon fisici lungo le sponde (SX ambra, DX ciano)
     for side_key, neon_mat in (("neonLeft", "neon_amber"), ("neonRight", "neon_cyan")):
@@ -606,9 +799,170 @@ def build_table_hardware(mats: dict[str, bpy.types.Material]) -> list[bpy.types.
     return objs
 
 
-# ---------------------------------------------------------------------------
-# 3. DYNAMIC_TOYS_2049.GLB (ciascuno centrato a (0,0,0))
-# ---------------------------------------------------------------------------
+def build_wooden_horse(mats: dict[str, bpy.types.Material], loc_three: tuple[float, float, float], yaw: float) -> bpy.types.Object:
+    """Miniatura 3D del cavallino di legno intagliato '6.10.21' su piedistallo con targhetta incisa."""
+    parts: list[bpy.types.Object] = []
+    # Piedistallo ottone + ardesia + anello caldo + targhetta frontale 6 · 10 · 21
+    parts.append(add_box("HorsePlinthBrass", (0.0, 0.0, 0.0025), (0.046, 0.030, 0.005), mats["brass"], bevel=0.0012))
+    parts.append(add_box("HorsePlinthTop", (0.0, 0.0, 0.0065), (0.041, 0.025, 0.004), mats["slate_dark"], bevel=0.001))
+    parts.append(add_box("HorseUnderGlow", (0.0, 0.0, 0.0048), (0.043, 0.027, 0.002), mats["gi_warm"], bevel=0.0005))
+    # Targhetta UV frontale (-Y guarda verso il giocatore)
+    plaque = add_uv_prism(
+        "HorsePlaque",
+        [(-0.018, -0.0158), (0.018, -0.0158), (0.018, -0.0138), (-0.018, -0.0138)],
+        0.0012,
+        0.0078,
+        mats["plastics"],
+        (0.52, 0.01, 0.98, 0.15),
+        bevel=0.0004,
+    )
+    parts.append(plaque)
+
+    # Corpo intagliato del cavallino (profilo lungo X: testa a +X, coda a -X)
+    w_mat = mats["wood_carved"]
+    d_mat = mats["wood_dark"]
+    # Torso arrotondato + petto + groppa
+    parts.append(add_cyl("HorseBarrel", (0.0, 0.0, 0.0245), 0.0068, 0.025, w_mat, verts=16, rot=(0.0, math.radians(90), 0.0), bevel=0.0022))
+    parts.append(add_cyl("HorseChest", (0.010, 0.0, 0.026), 0.0072, 0.010, w_mat, verts=16, rot=(0.0, math.radians(75), 0.0), bevel=0.002))
+    parts.append(add_cyl("HorseHaunch", (-0.010, 0.0, 0.025), 0.0068, 0.010, w_mat, verts=16, rot=(0.0, math.radians(95), 0.0), bevel=0.002))
+    # 4 zampe intagliate leggermente divaricate
+    for lx, ly, tilt in ((0.0105, -0.0042, 0.08), (0.0105, 0.0042, 0.05), (-0.0105, -0.0042, -0.08), (-0.0105, 0.0042, -0.06)):
+        parts.append(add_cyl(f"HorseLeg_{lx}_{ly}", (lx, ly, 0.0155), 0.0023, 0.016, w_mat, verts=10, rot=(0.0, tilt, 0.0), bevel=0.0006))
+        parts.append(add_cyl(f"HorseHoof_{lx}_{ly}", (lx + tilt * 0.006, ly, 0.0088), 0.0025, 0.003, d_mat, verts=10, bevel=0.0004))
+    # Collo arcuato caratteristico del cavallino di K + criniera brunita
+    parts.append(add_cyl("HorseNeck", (0.0145, 0.0, 0.0355), 0.0052, 0.019, w_mat, verts=14, rot=(0.0, math.radians(28), 0.0), bevel=0.0018))
+    parts.append(add_box("HorseMane", (0.0118, 0.0, 0.0375), (0.0035, 0.0028, 0.017), d_mat, rot=(0.0, math.radians(26), 0.0), bevel=0.0008))
+    # Testa e muso scolpito piegato verso il basso + orecchie
+    parts.append(add_box("HorseHead", (0.0205, 0.0, 0.0432), (0.0125, 0.0068, 0.0072), w_mat, rot=(0.0, math.radians(36), 0.0), bevel=0.0018))
+    parts.append(add_box("HorseSnout", (0.0258, 0.0, 0.0398), (0.0075, 0.0048, 0.0052), d_mat, rot=(0.0, math.radians(42), 0.0), bevel=0.0012))
+    for ey in (-0.0024, 0.0024):
+        parts.append(add_box(f"HorseEar_{ey}", (0.0178, ey, 0.0482), (0.0022, 0.0018, 0.0048), d_mat, rot=(0.0, math.radians(-12), 0.0), bevel=0.0004))
+    # Coda intagliata
+    parts.append(add_box("HorseTail", (-0.0168, 0.0, 0.0215), (0.0042, 0.0036, 0.014), d_mat, rot=(0.0, math.radians(-24), 0.0), bevel=0.0010))
+
+    horse = join_objects(parts, "Setpiece_WoodenHorse", apply_loc=False)
+    horse.scale = (1.45, 1.45, 1.45)
+    horse.location = to_bl(*loc_three)
+    horse.rotation_euler = (0.0, 0.0, yaw)
+    bpy.context.view_layer.objects.active = horse
+    horse.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return horse
+
+
+def build_origami_unicorn(mats: dict[str, bpy.types.Material], loc_three: tuple[float, float, float], yaw: float) -> bpy.types.Object:
+    """Scultura Origami Unicorno di Gaff: 4 zampe triangolari staccate (aria sotto la pancia), collo eretto, muso distinto, coda bassa e lungo corno appuntito!"""
+    parts: list[bpy.types.Object] = []
+    parts.append(add_box("UniPlinthBrass", (0.0, 0.0, 0.0025), (0.044, 0.028, 0.005), mats["brass"], bevel=0.0012))
+    parts.append(add_box("UniPlinthTop", (0.0, 0.0, 0.0065), (0.039, 0.023, 0.004), mats["slate_dark"], bevel=0.001))
+    parts.append(add_box("UniUnderGlow", (0.0, 0.0, 0.0048), (0.041, 0.025, 0.002), mats["neon_cyan"], bevel=0.0005))
+
+    def make_origami_piece(pname: str, verts_list: list[tuple[float, float, float]], faces_idx: list[tuple[int, int, int]], mat: bpy.types.Material) -> bpy.types.Object:
+        m = bpy.data.meshes.new(f"{pname}_Mesh")
+        bm_p = bmesh.new()
+        bvs = [bm_p.verts.new(v) for v in verts_list]
+        for i0, i1, i2 in faces_idx:
+            try:
+                bm_p.faces.new([bvs[i0], bvs[i1], bvs[i2]])
+            except ValueError:
+                pass
+        bmesh.ops.recalc_face_normals(bm_p, faces=bm_p.faces)
+        bm_p.to_mesh(m)
+        bm_p.free()
+        for poly in m.polygons:
+            poly.use_smooth = False
+        o = bpy.data.objects.new(pname, m)
+        bpy.context.scene.collection.objects.link(o)
+        o.data.materials.append(mat)
+        return o
+
+    f_mat = mats["origami_chrome"]
+    # 1. Busto sfaccettato a diamante origami (sospeso a Z = 0.021..0.031 -> aria libera sotto la pancia!)
+    torso_v = [
+        (-0.015, 0.0, 0.027),   # 0 petto anteriore
+        (-0.010, -0.0052, 0.029),  # 1 spalla SX
+        (-0.010, 0.0052, 0.029),   # 2 spalla DX
+        (0.002, 0.0, 0.0315),   # 3 dorso
+        (0.001, 0.0, 0.0210),   # 4 ventre
+        (0.013, -0.0048, 0.0285),  # 5 anca SX
+        (0.013, 0.0048, 0.0285),   # 6 anca DX
+        (0.017, 0.0, 0.0295),   # 7 groppa
+    ]
+    torso_f = [
+        (0, 3, 1), (0, 2, 3), (0, 1, 4), (0, 4, 2),
+        (1, 3, 5), (2, 6, 3), (1, 5, 4), (2, 4, 6),
+        (3, 7, 5), (3, 6, 7), (5, 7, 4), (6, 4, 7),
+    ]
+    parts.append(make_origami_piece("UniTorso", torso_v, torso_f, f_mat))
+
+    # 2. Quattro zampe piramidali triangolari distinte appoggiate sul piedistallo (Z = 0.008)
+    for tag, sx, fx, sgn in (("FL", -0.011, -0.0135, -1.0), ("FR", -0.011, -0.0135, 1.0), ("BL", 0.012, 0.0145, -1.0), ("BR", 0.012, 0.0145, 1.0)):
+        lv = [
+            (sx - 0.0032, sgn * 0.0046, 0.028),
+            (sx + 0.0032, sgn * 0.0046, 0.028),
+            (sx, sgn * 0.0016, 0.023),
+            (fx, sgn * 0.0042, 0.008),
+        ]
+        lf = [(0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 1)]
+        parts.append(make_origami_piece(f"UniLeg_{tag}", lv, lf, f_mat))
+
+    # 3. Collo svettante piegato verso l'alto-avanti (Z = 0.027 -> 0.048)
+    neck_v = [
+        (-0.015, 0.0, 0.026),      # 0 base petto
+        (-0.009, -0.0042, 0.029),  # 1 base SX
+        (-0.009, 0.0042, 0.029),   # 2 base DX
+        (-0.006, 0.0, 0.031),      # 3 garrese
+        (-0.017, 0.0, 0.049),      # 4 nuca alta
+        (-0.020, -0.0026, 0.043),  # 5 gola SX
+        (-0.020, 0.0026, 0.043),   # 6 gola DX
+    ]
+    neck_f = [
+        (0, 5, 1), (0, 2, 6), (0, 6, 5),
+        (1, 5, 4), (2, 4, 6), (1, 4, 3), (2, 3, 4), (1, 3, 2), (4, 5, 6),
+    ]
+    parts.append(make_origami_piece("UniNeck", neck_v, neck_f, f_mat))
+
+    # 4. Testa e muso origami piegato in avanti-basso (non a barchetta!)
+    head_v = [
+        (-0.017, 0.0, 0.050),      # 0 fronte/nuca
+        (-0.019, -0.0032, 0.045),  # 1 guancia SX
+        (-0.019, 0.0032, 0.045),   # 2 guancia DX
+        (-0.030, 0.0, 0.0405),     # 3 punta muso
+        (-0.022, 0.0, 0.0415),     # 4 mento
+    ]
+    head_f = [(0, 3, 1), (0, 2, 3), (1, 3, 4), (2, 4, 3), (0, 1, 4), (0, 4, 2)]
+    parts.append(make_origami_piece("UniHead", head_v, head_f, f_mat))
+
+    # 5. Lungo corno singolo appuntito ben sporgente dalla fronte verso l'alto-avanti (in oro chiaro/cromo!)
+    horn_v = [
+        (-0.0185, 0.0, 0.0505),
+        (-0.0205, -0.0018, 0.0480),
+        (-0.0205, 0.0018, 0.0480),
+        (-0.0355, 0.0, 0.0665),    # punta svettante del corno!
+    ]
+    horn_f = [(0, 3, 1), (0, 2, 3), (1, 3, 2), (0, 1, 2)]
+    parts.append(make_origami_piece("UniHorn", horn_v, horn_f, mats["gold_monolith"]))
+
+    # 6. Coda origami piegata verso il BASSO-indietro (spezza del tutto la simmetria a V!)
+    tail_v = [
+        (0.016, 0.0, 0.030),
+        (0.015, -0.0028, 0.027),
+        (0.015, 0.0028, 0.027),
+        (0.026, 0.0, 0.015),
+    ]
+    tail_f = [(0, 1, 3), (0, 3, 2), (1, 2, 3), (0, 2, 1)]
+    parts.append(make_origami_piece("UniTail", tail_v, tail_f, f_mat))
+
+    uni = join_objects(parts, "Setpiece_OrigamiUnicorn", apply_loc=False)
+    uni.scale = (1.48, 1.48, 1.48)
+    uni.location = to_bl(*loc_three)
+    uni.rotation_euler = (0.0, 0.0, math.radians(-26))  # profilo a 3/4 ben leggibile dalla camera centrale!
+    bpy.context.view_layer.objects.active = uni
+    uni.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return uni
+
+
 def build_bumper(name: str, glass_mat: bpy.types.Material, neon_mat: bpy.types.Material, mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
     parts: list[bpy.types.Object] = []
     # 1. Flangia base cromata e gonna metallica inferiore
@@ -682,15 +1036,15 @@ def build_dynamic_toys(mats: dict[str, bpy.types.Material]) -> list[bpy.types.Ob
     objs.append(join_objects([sp_blade, sp_rod], "Toy_SpinnerBlade", apply_loc=False))
 
     # Plunger: origine locale Y=0.0 ESATTAMENTE sulla faccia anteriore di contatto della punta in gomma!
-    # L'asta e la molla cromata si estendono verso -Y (cioè +Z in Three.js, verso il giocatore)
+    # Quota Z allineata a BALL_R (0.0122 m)
     pl_parts: list[bpy.types.Object] = [
-        add_cyl("PL_Tip", (0.0, -0.0045, 0.0145), 0.0092, 0.009, mats["rubber_amber"], verts=20, rot=(math.radians(90), 0.0, 0.0), bevel=0.0012),
-        add_cyl("PL_BrassCollar", (0.0, -0.0105, 0.0145), 0.0102, 0.0035, mats["brass"], verts=20, rot=(math.radians(90), 0.0, 0.0), bevel=0.0006),
-        add_cyl("PL_Rod", (0.0, -0.044, 0.0145), 0.0040, 0.066, mats["chrome"], verts=16, rot=(math.radians(90), 0.0, 0.0), bevel=0.0),
+        add_cyl("PL_Tip", (0.0, -0.0045, BALL_R), 0.0084, 0.009, mats["rubber_amber"], verts=20, rot=(math.radians(90), 0.0, 0.0), bevel=0.0012),
+        add_cyl("PL_BrassCollar", (0.0, -0.0105, BALL_R), 0.0094, 0.0035, mats["brass"], verts=20, rot=(math.radians(90), 0.0, 0.0), bevel=0.0006),
+        add_cyl("PL_Rod", (0.0, -0.044, BALL_R), 0.0038, 0.066, mats["chrome"], verts=16, rot=(math.radians(90), 0.0, 0.0), bevel=0.0),
     ]
     for s in range(6):
         sy = -0.016 - s * 0.0052
-        pl_parts.append(add_torus(f"PL_Spring_{s}", (0.0, sy, 0.0145), 0.0072, 0.0012, mats["chrome"], maj_seg=18, min_seg=8, rot=(math.radians(90), 0.0, 0.0)))
+        pl_parts.append(add_torus(f"PL_Spring_{s}", (0.0, sy, BALL_R), 0.0066, 0.0011, mats["chrome"], maj_seg=18, min_seg=8, rot=(math.radians(90), 0.0, 0.0)))
     objs.append(join_objects(pl_parts, "Toy_Plunger", apply_loc=False))
     return objs
 

@@ -40,6 +40,12 @@ export class Rules2049 {
     this.lastRampId = null;
 
     this.modeIdx = 0;
+    this.completedProtocols = new Set();
+    this.protocolProgress = {
+      MEMORY_MAKER: 0, // 2 colpi tra Scoop Wallace e Rampa Rain
+      LAS_VEGAS_DUST: 0, // 3 progressi tra target BASELINE e Rampa Las Vegas
+      SEA_WALL: 0, // 6 colpi combinati tra Bumper VK e Spinner LAPD
+    };
     this.callout = { title: 'NEON 2049', sub: 'Premi Spazio o GIOCA per iniziare', color: '#ff9338', timer: 0 };
   }
 
@@ -108,6 +114,33 @@ export class Rules2049 {
     }
   }
 
+  _advanceProtocol(protoId, amount, cues) {
+    if (this.completedProtocols.has(protoId)) return;
+    this.protocolProgress[protoId] = (this.protocolProgress[protoId] || 0) + amount;
+    const thresholds = { MEMORY_MAKER: 2, LAS_VEGAS_DUST: 3, SEA_WALL: 6 };
+    if (this.protocolProgress[protoId] >= thresholds[protoId]) {
+      this.completedProtocols.add(protoId);
+      cues.protocolUnlocked = protoId;
+      const bonus = this.addPoints(35000);
+      const labels = {
+        MEMORY_MAKER: ['PROTOCOLLO MEMORY SBLOCCATO!', `Nuovo inserto STELLINE attivo sul piano! (+${bonus.toLocaleString('it-IT')})`, '#ffd166'],
+        LAS_VEGAS_DUST: ['PROTOCOLLO VEGAS SBLOCCATO!', `Nuovo inserto DECKARD attivo sul piano! (+${bonus.toLocaleString('it-IT')})`, '#ff9338'],
+        SEA_WALL: ['PROTOCOLLO SEA WALL SBLOCCATO!', `Nuovo inserto LAPD K attivo sul piano! (+${bonus.toLocaleString('it-IT')})`, '#28d8ff'],
+      };
+      const [t, s, c] = labels[protoId];
+      if (this.completedProtocols.size === 3) {
+        const masterPts = this.addPoints(100000);
+        this.multiplier = Math.min(8, this.multiplier + 2);
+        this.setCallout('TRIADE NEXUS-9 COMPLETA!', `Tutti i 3 inserti segreti attivi! +${masterPts.toLocaleString('it-IT')}`, '#ff3fa4', 4.2);
+      } else {
+        this.setCallout(t, s, c, 3.6);
+        const nextIdx = MODES.findIndex(m => !this.completedProtocols.has(m.id));
+        if (nextIdx >= 0) this.modeIdx = nextIdx;
+      }
+      cues.lightShow = { name: 'skill', dur: 1.5 };
+    }
+  }
+
   handleEvent(ev, phys) {
     const cues = {
       flashers: [],
@@ -115,6 +148,7 @@ export class Rules2049 {
       spawnMultiball: 0,
       relaunchSaved: false,
       advanceBall: false,
+      protocolUnlocked: null,
     };
 
     if (ev.type === 'launch') {
@@ -140,6 +174,7 @@ export class Rules2049 {
       if (this.callout.timer <= 0.1) {
         this.setCallout('VOIGHT-KAMPFF', `+${pts.toLocaleString('it-IT')} punti`, ev.color, 1.2);
       }
+      this._advanceProtocol('SEA_WALL', 1, cues);
       return cues;
     }
 
@@ -151,6 +186,7 @@ export class Rules2049 {
 
     if (ev.type === 'spinner') {
       this.addPoints(800);
+      this._advanceProtocol('SEA_WALL', 1, cues);
       return cues;
     }
 
@@ -196,6 +232,7 @@ export class Rules2049 {
         const stepPhrase = phrases[Math.min(2, 3 - this.baselineRemaining.size)];
         this.setCallout(`${stepPhrase} · ${ev.label}`, `Test BASELINE: restano ${this.baselineRemaining.size} target (+${pts})`, '#ff9338', 1.5);
       }
+      this._advanceProtocol('LAS_VEGAS_DUST', this.baselineRemaining.size === 4 ? 2 : 1, cues);
       return cues;
     }
 
@@ -225,10 +262,12 @@ export class Rules2049 {
         const comboStr = this.comboCount > 1 ? ` · COMBO ${this.comboCount}×!` : '';
         this.setCallout(`${name}${comboStr}`, `+${pts.toLocaleString('it-IT')}${this.lockLit ? ' · LOCK ACCESO!' : ''}`, ev.color, 2.6);
       }
+      this._advanceProtocol(ev.id === 'las_vegas' ? 'LAS_VEGAS_DUST' : 'MEMORY_MAKER', 1, cues);
       return cues;
     }
 
     if (ev.type === 'scoopCapture') {
+      this._advanceProtocol('MEMORY_MAKER', 1, cues);
       cues.flashers.push({ x: ev.x, z: ev.z, color: '#f4c063', strength: 1.4 });
       if (this.multiballActive && this.superJackpotLit) {
         this.superJackpotLit = false;
