@@ -50,9 +50,13 @@ export class Scene2049 {
     this.scene.background = new THREE.Color(0x06080c);
     this.scene.fog = new THREE.FogExp2(0x06080c, 0.045);
 
-    this.camBasePos = new THREE.Vector3(0.26, 1.58, 1.68);
-    this.camBaseTarget = new THREE.Vector3(0.0, 0.00, -0.05);
-    this.camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.08, 40);
+    this.cameraMode = 'play';
+    this.camBasePos = new THREE.Vector3(0.0, 1.06, 1.06);
+    this.camBaseTarget = new THREE.Vector3(0.0, 0.01, 0.01);
+    this.camCurPos = this.camBasePos.clone();
+    this.camCurTarget = this.camBaseTarget.clone();
+    this.camTargetFov = 40;
+    this.camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.08, 40);
     this.camParallax = { x: 0, z: 0 };
     this.recoil = { x: 0, y: 0, z: 0 };
     this.recoilVel = { x: 0, y: 0, z: 0 };
@@ -594,14 +598,78 @@ export class Scene2049 {
     this.lightShow = { name, t: 0, dur };
   }
 
+  setCameraMode(mode, instant = false) {
+    if (mode === 'play' || mode === 'cabinet' || mode === 'show') {
+      this.cameraMode = mode;
+      this.applyCameraPreset(instant);
+    }
+  }
+
+  cycleCameraMode() {
+    const order = ['play', 'cabinet', 'show'];
+    const labels = { play: 'Gioco', cabinet: 'Intero', show: '3/4' };
+    const next = order[(order.indexOf(this.cameraMode) + 1) % order.length];
+    this.setCameraMode(next, false);
+    return labels[next];
+  }
+
+  applyCameraPreset(instant = false) {
+    const aspect = this.camera.aspect || 1.6;
+    const mobile = aspect < 0.85;
+    if (this.cameraMode === 'cabinet') {
+      if (mobile) {
+        this.camTargetFov = THREE.MathUtils.clamp(47 + (0.85 - aspect) * 26, 47, 58);
+        this.camBasePos.set(0.0, 1.52, 1.56);
+        this.camBaseTarget.set(0.0, 0.03, -0.05);
+      } else {
+        this.camTargetFov = 44;
+        this.camBasePos.set(0.0, 1.54, 1.62);
+        this.camBaseTarget.set(0.0, 0.02, -0.05);
+      }
+    } else if (this.cameraMode === 'show') {
+      if (mobile) {
+        this.camTargetFov = THREE.MathUtils.clamp(49 + (0.85 - aspect) * 26, 49, 60);
+        this.camBasePos.set(0.18, 1.56, 1.62);
+        this.camBaseTarget.set(0.0, 0.02, -0.05);
+      } else {
+        this.camTargetFov = 44;
+        this.camBasePos.set(0.26, 1.58, 1.68);
+        this.camBaseTarget.set(0.0, 0.00, -0.05);
+      }
+    } else {
+      // Visuale predefinita 'play': dritta in asse e ravvicinata sul piano di gioco
+      if (mobile) {
+        this.camTargetFov = THREE.MathUtils.clamp(50 + (0.85 - aspect) * 28, 50, 62);
+        this.camBasePos.set(0.0, 1.26, 1.24);
+        this.camBaseTarget.set(0.0, 0.02, 0.00);
+      } else {
+        this.camTargetFov = 40;
+        this.camBasePos.set(0.0, 1.06, 1.06);
+        this.camBaseTarget.set(0.0, 0.01, 0.01);
+      }
+    }
+    if (instant) {
+      this.camCurPos.copy(this.camBasePos);
+      this.camCurTarget.copy(this.camBaseTarget);
+      this.camera.fov = this.camTargetFov;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
   setQaCamera(mode) {
     if (mode === 'closeup') {
-      this.camBasePos.set(0.08, 0.90, 0.98);
-      this.camBaseTarget.set(-0.01, 0.02, -0.10);
+      this.camBasePos.set(0.0, 0.88, 0.94);
+      this.camBaseTarget.set(-0.01, 0.02, -0.08);
+      this.camTargetFov = 40;
+      this.camCurPos.copy(this.camBasePos);
+      this.camCurTarget.copy(this.camBaseTarget);
+      this.camera.fov = 40;
+      this.camera.updateProjectionMatrix();
     } else {
-      const mobile = this.camera.aspect < 0.85;
-      this.camBasePos.set(mobile ? 0.0 : 0.26, mobile ? 1.52 : 1.58, mobile ? 1.56 : 1.68);
-      this.camBaseTarget.set(0.0, mobile ? 0.03 : 0.00, -0.05);
+      if (mode === 'play' || mode === 'cabinet' || mode === 'show') {
+        this.cameraMode = mode;
+      }
+      this.applyCameraPreset(true);
     }
   }
 
@@ -731,15 +799,23 @@ export class Scene2049 {
       this.recoil[ax] += this.recoilVel[ax] * dt;
     }
 
+    const camLerp = Math.min(1, dt * 8.0);
+    this.camCurPos.lerp(this.camBasePos, camLerp);
+    this.camCurTarget.lerp(this.camBaseTarget, camLerp);
+    if (Math.abs(this.camera.fov - this.camTargetFov) > 0.02) {
+      this.camera.fov += (this.camTargetFov - this.camera.fov) * camLerp;
+      this.camera.updateProjectionMatrix();
+    }
+
     this.camera.position.set(
-      this.camBasePos.x + this.camParallax.x + this.recoil.x + phys.tiltX * 0.28,
-      this.camBasePos.y + this.recoil.y,
-      this.camBasePos.z + this.camParallax.z + this.recoil.z + phys.tiltZ * 0.22,
+      this.camCurPos.x + this.camParallax.x + this.recoil.x + phys.tiltX * 0.28,
+      this.camCurPos.y + this.recoil.y,
+      this.camCurPos.z + this.camParallax.z + this.recoil.z + phys.tiltZ * 0.22,
     );
     this.camera.lookAt(
-      this.camBaseTarget.x + this.camParallax.x * 0.35 + phys.tiltX * 0.14,
-      this.camBaseTarget.y,
-      this.camBaseTarget.z + this.camParallax.z * 0.35 + phys.tiltZ * 0.12,
+      this.camCurTarget.x + this.camParallax.x * 0.35 + phys.tiltX * 0.14,
+      this.camCurTarget.y,
+      this.camCurTarget.z + this.camParallax.z * 0.35 + phys.tiltZ * 0.12,
     );
 
     // Mantieni lo sfondo sempre perpendicolare davanti alla camera dietro il mobile
@@ -775,17 +851,7 @@ export class Scene2049 {
     const h = Math.max(320, Math.floor(rect.height));
     const aspect = w / h;
     this.camera.aspect = aspect;
-    // Adattamento FOV e centratura automatica su mobile stretto
-    if (aspect < 0.85) {
-      this.camera.fov = THREE.MathUtils.clamp(47 + (0.85 - aspect) * 26, 47, 58);
-      this.camBasePos.set(0.0, 1.52, 1.56);
-      this.camBaseTarget.set(0.0, 0.03, -0.05);
-    } else {
-      this.camera.fov = 44;
-      this.camBasePos.set(0.26, 1.58, 1.68);
-      this.camBaseTarget.set(0.0, 0.00, -0.05);
-    }
-    this.camera.updateProjectionMatrix();
+    this.applyCameraPreset(true);
     this.renderer.setSize(w, h, false);
     if (this.composer) this.composer.setSize(w, h);
     if (this.bloomPass) this.bloomPass.setSize(w, h);

@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1">
+  <link rel="stylesheet" href="./styles.css?v=2">
 </head>
 <body>
   <main class="cabinet-shell">
@@ -36,6 +36,7 @@
         <div class="mob-chips">
           <div class="chip"><span class="lbl">MOLT</span><strong id="mob-mult">1×</strong></div>
           <div class="chip"><span class="lbl">PALLINE</span><strong id="mob-balls">●●●</strong></div>
+          <button type="button" class="icon-btn" id="mob-cam-btn" aria-label="Cambia visuale">📷</button>
           <button type="button" class="icon-btn" id="mob-mute-btn" aria-label="Audio">🔊</button>
           <button type="button" class="icon-btn" id="mob-pause-btn" aria-label="Pausa">❚❚</button>
         </div>
@@ -112,6 +113,7 @@
       <aside class="side-panel side-right" id="side-panel-right" aria-label="Tiri e comandi">
         <div class="toolbar-row">
           <a class="icon-btn" href="../" title="Torna ai Giochi">←</a>
+          <button type="button" class="icon-btn" id="btn-cam" title="Cambia visuale (C)">📷</button>
           <button type="button" class="icon-btn" id="btn-mute" title="Audio (M)">🔊</button>
           <button type="button" class="icon-btn" id="btn-fs" title="Schermo intero">⛶</button>
           <button type="button" class="icon-btn" id="btn-pause" title="Pausa (P)">❚❚</button>
@@ -137,6 +139,7 @@
           <div class="ctrl-row"><span>Flipper DX</span><kbd>D</kbd><kbd>→</kbd><kbd>/</kbd></div>
           <div class="ctrl-row"><span>Molla lancio</span><kbd>Spazio</kbd><kbd>↓</kbd></div>
           <div class="ctrl-row"><span>Spinta (Tilt)</span><kbd>X</kbd><kbd>Shift</kbd></div>
+          <div class="ctrl-row"><span>Visuale</span><kbd>C</kbd></div>
         </div>
 
         <button type="button" class="primary-action" id="btn-start-side">NUOVA PARTITA</button>
@@ -182,6 +185,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="./src/main.js?v=1"></script>
+  <script type="module" src="./src/main.js?v=2"></script>
 </body>
 </html>

@@ -4,8 +4,7 @@ Obiettivi visivi e numerici verificabili (target: `design/target_look.png`).
 
 ## 1. Inquadratura e Scala
 - **Desktop (`1440×900`, DPR 2)**:
-  - Il mobile del flipper è inquadrato leggermente di 3/4 frontale (si vede il fianco scuro con nervature in ottone, testata completa e parte alta delle gambe anteriori) e occupa **30%–40% della larghezza totale** (`52%–66%` dello spazio centrale aperto tra i pannelli) e **88%–95% dell'altezza** viewport senza tagliare testata né staffe inferiori.
-  - Testata visibile nella parte alta con margine dal bordo superiore (`>= 3%`) e insegna `NEON 2049` nitida; sportello gettoniera e parte alta delle gambe anteriori visibili in basso.
+  - Visuale predefinita **`Gioco`**: camera dritta in asse e ravvicinata al piano di gioco (~48%–54% larghezza totale desktop, DMD e speaker in alto, flipper grandi in basso). Con il tasto `C` o il pulsante `📷` si alternano le visuali `Intero` e `3/4`.
   - Pannelli laterali `dark-glass` traslucidi (`<= 21%` di larghezza ciascuno), leggibili senza invadere il mobile.
 - **Mobile (`390×844`, DPR 2)**:
   - Tavolo intero leggibile al centro, HUD superiore compatto (`<= 14%` altezza), controlli touch (flipper SX/DX, spinta, lancio) in basso senza sovrapporsi ai flipper o al grembiule.

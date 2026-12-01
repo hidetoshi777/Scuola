@@ -1,6 +1,6 @@
 import { PinballPhysics } from './physics.js?v=1';
 import { Rules2049, MODES } from './rules.js?v=1';
-import { Scene2049 } from './scene3d.js?v=1';
+import { Scene2049 } from './scene3d.js?v=2';
 import { Audio2049 } from './audio.js?v=1';
 
 const BEST_KEY = 'neon-2049-best:v1';
@@ -242,6 +242,8 @@ async function boot() {
       paused = !paused;
     } else if (e.code === 'KeyM') {
       toggleMute();
+    } else if (e.code === 'KeyC') {
+      cycleCamera();
     }
   });
 
@@ -264,6 +266,14 @@ async function boot() {
     if (el('mob-mute-btn')) el('mob-mute-btn').textContent = ico;
   }
 
+  function cycleCamera() {
+    const label = scene.cycleCameraMode();
+    rules.setCallout(`VISUALE · ${label.toUpperCase()}`, 'Premi C per cambiare inquadratura', '#28d8ff', 1.8);
+    syncUI();
+  }
+
+  el('btn-cam')?.addEventListener('click', cycleCamera);
+  el('mob-cam-btn')?.addEventListener('click', cycleCamera);
   el('btn-mute')?.addEventListener('click', toggleMute);
   el('mob-mute-btn')?.addEventListener('click', toggleMute);
   el('btn-pause')?.addEventListener('click', () => { paused = !paused; });
