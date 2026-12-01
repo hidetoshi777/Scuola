@@ -198,20 +198,20 @@
     "maxSpeed": 5.4
   },
   "inserts": [
-    { "id": "ins_vegas_arrow", "kind": "chevron", "x": -0.148, "z": 0.000, "angle": -0.18, "color": "#ff9338", "label": "VEGAS" },
-    { "id": "ins_rain_arrow", "kind": "chevron", "x": 0.122, "z": -0.005, "angle": 0.16, "color": "#28d8ff", "label": "RAIN" },
-    { "id": "ins_orbit_arrow", "kind": "chevron", "x": -0.236, "z": -0.095, "angle": -0.05, "color": "#ffb347", "label": "ORBIT" },
-    { "id": "ins_scoop", "kind": "diamond", "x": 0.012, "z": -0.060, "angle": 0.0, "color": "#f4c063", "label": "ARCHIVE" },
-    { "id": "ins_lock", "kind": "ring", "x": 0.012, "z": 0.018, "angle": 0.0, "color": "#ff3fa4", "label": "LOCK" },
-    { "id": "ins_baseline", "kind": "circle", "x": -0.146, "z": 0.088, "angle": 0.0, "color": "#ff9338", "label": "BASELINE" },
+    { "id": "ins_vegas_arrow", "kind": "chevron", "x": -0.156, "z": -0.088, "angle": -0.12, "color": "#ff9338", "label": "VEGAS" },
+    { "id": "ins_rain_arrow", "kind": "chevron", "x": 0.134, "z": -0.098, "angle": 0.12, "color": "#28d8ff", "label": "RAIN" },
+    { "id": "ins_orbit_arrow", "kind": "chevron", "x": -0.236, "z": -0.115, "angle": -0.05, "color": "#ffb347", "label": "ORBIT" },
+    { "id": "ins_scoop", "kind": "diamond", "x": 0.012, "z": -0.086, "angle": 0.0, "color": "#f4c063", "label": "ARCHIVE" },
+    { "id": "ins_lock", "kind": "ring", "x": -0.004, "z": -0.012, "angle": 0.0, "color": "#ff3fa4", "label": "LOCK" },
+    { "id": "ins_baseline", "kind": "circle", "x": -0.178, "z": 0.156, "angle": 0.0, "color": "#ff9338", "label": "BASELINE" },
     { "id": "ins_k", "kind": "circle", "x": -0.071, "z": -0.436, "angle": 0.0, "color": "#ff9338", "label": "K" },
     { "id": "ins_d", "kind": "circle", "x": -0.021, "z": -0.436, "angle": 0.0, "color": "#28d8ff", "label": "D" },
     { "id": "ins_6", "kind": "circle", "x": 0.029, "z": -0.436, "angle": 0.0, "color": "#ff3fa4", "label": "6" },
-    { "id": "ins_m2", "kind": "hex", "x": -0.060, "z": 0.145, "angle": 0.0, "color": "#ff9338", "label": "2X" },
-    { "id": "ins_m4", "kind": "hex", "x": -0.021, "z": 0.145, "angle": 0.0, "color": "#f4c063", "label": "4X" },
-    { "id": "ins_m6", "kind": "hex", "x": 0.018, "z": 0.145, "angle": 0.0, "color": "#28d8ff", "label": "6X" },
-    { "id": "ins_blackout", "kind": "emblem", "x": -0.021, "z": 0.240, "angle": 0.0, "color": "#28d8ff", "label": "BLACKOUT" },
-    { "id": "ins_save", "kind": "circle", "x": -0.021, "z": 0.438, "angle": 0.0, "color": "#ff9338", "label": "SAVE" }
+    { "id": "ins_m2", "kind": "hex", "x": -0.058, "z": 0.128, "angle": 0.0, "color": "#ff9338", "label": "2X" },
+    { "id": "ins_m4", "kind": "hex", "x": -0.021, "z": 0.114, "angle": 0.0, "color": "#f4c063", "label": "4X" },
+    { "id": "ins_m6", "kind": "hex", "x": 0.016, "z": 0.128, "angle": 0.0, "color": "#28d8ff", "label": "6X" },
+    { "id": "ins_blackout", "kind": "diamond", "x": -0.021, "z": 0.398, "angle": 0.0, "color": "#28d8ff", "label": "BLACKOUT" },
+    { "id": "ins_save", "kind": "circle", "x": -0.021, "z": 0.456, "angle": 0.0, "color": "#ff9338", "label": "SAVE" }
   ],
   "setpieces": {
     "spinnerCar": { "x": -0.185, "y": 0.082, "z": -0.370, "yaw": 0.48 },
