@@ -124,7 +124,7 @@ export class PinballPhysics {
   spawnBallInLane(jitterSeed = 0) {
     const p = this.layout.plunger;
     const jx = jitterSeed ? (Math.sin(jitterSeed * 12.9898) * 0.0012) : 0;
-    const ball = this._createBall(p.x + jx, this.ballRadius, p.restZ - this.ballRadius - 0.006, 0, 0);
+    const ball = this._createBall(p.x + jx, this.ballRadius, p.restZ - this.ballRadius - 0.0005, 0, 0);
     this.balls.push(ball);
     return ball;
   }
@@ -359,33 +359,34 @@ export class PinballPhysics {
         continue;
       }
 
-      // Gravità sul piano inclinato + attrito viscoso minimo
+      // Gravità sul piano inclinato + resistenza al rotolamento realistica
       b.vz += this.gravitySlope * dt;
-      const drag = Math.exp(-0.08 * dt);
+      const drag = Math.exp(-0.15 * dt);
       b.vx *= drag;
       b.vz *= drag;
 
-      // Clamping velocità massima anti-tunneling
+      // Clamping velocità massima leggibile a occhio nudo (~0.35 s per l'intero campo)
       const spd = Math.hypot(b.vx, b.vz);
-      if (spd > 4.8) {
-        b.vx *= 4.8 / spd;
-        b.vz *= 4.8 / spd;
+      if (spd > 3.25) {
+        b.vx *= 3.25 / spd;
+        b.vz *= 3.25 / spd;
       }
 
       b.x += b.vx * dt;
       b.z += b.vz * dt;
       b.y = r;
 
-      // Sostegno inferiore plunger in corsia di lancio
+      // Sostegno dinamico sulla faccia anteriore della punta del plunger (segue anche la trazione della molla!)
       const pl = this.layout.plunger;
-      if (b.x > 0.226 && b.z + r > pl.restZ && b.z < 0.53 && b.vz > 0) {
-        b.z = pl.restZ - r;
-        b.vz = -b.vz * 0.25;
+      const tipZ = pl.restZ + this.plungerPull * (pl.maxPull || 0.028);
+      if (b.x > 0.226 && b.z + r > tipZ && b.z < 0.525) {
+        b.z = tipZ - r;
+        if (b.vz > 0) b.vz = -b.vz * 0.16;
       }
 
       // Muri statici
       for (const seg of this.wallSegments) {
-        const rest = seg.kind === 'arch' ? 0.82 : 0.62;
+        const rest = seg.kind === 'arch' ? 0.74 : 0.56;
         this._collideBallSegment(b, seg.x1, seg.z1, seg.x2, seg.z2, r + seg.halfW, rest);
       }
 
@@ -620,13 +621,13 @@ export class PinballPhysics {
       b.vx += imp * nx;
       b.vz += imp * nz;
       if (Math.abs(fl.omega) > 5) {
-        const boost = Math.hypot(vflX, vflZ) * 0.42;
+        const boost = Math.hypot(vflX, vflZ) * 0.34;
         b.vx += nx * boost;
         b.vz += nz * boost;
         const sp = Math.hypot(b.vx, b.vz);
-        if (sp > 3.75) {
-          b.vx *= 3.75 / sp;
-          b.vz *= 3.75 / sp;
+        if (sp > 2.95) {
+          b.vx *= 2.95 / sp;
+          b.vz *= 2.95 / sp;
         }
         this.events.push({ type: 'flipperHit', id: fl.id, x: px, z: pz });
       }

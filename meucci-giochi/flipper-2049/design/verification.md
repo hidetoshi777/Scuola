@@ -27,3 +27,9 @@
    - Illustrazione serigrafata figurativa a 4 quadranti integrata sotto lacca (`clearcoat = 0.96`): statua spezzata di Las Vegas nella sabbia arancio, ologramma auto-luminescente rosa-ciano di Joi, albero spoglio di Sapper Morton in controluce nebbioso sopra lo Scoop e detective K nel trench nella foschia ambra sopra i flipper, con inserti riposizionati senza sovrapposizioni.
    - Pallina d'acciaio calibrata con mappa equirettangolare LDR ad alto contrasto dedicata (`envMapIntensity = 0.82`, sotto soglia bloom `1.12`) + ombra di contatto a terra.
    - Verifica `RTX 4060 Ti` (`8/8` self-test, `0` errori) + 3 round di Critico Visivo Indipendente → **`APPROVED`**.
+
+6. **Collaudo Giocabilità, Jet Bumper Blender, Plunger, Camera Stretta ed ElevenLabs SFX (`?v=8`)**:
+   - **Fisica e Lancia-biglie**: pendenza portata a `5.4°`, velocità massima `3.25 m/s`, impulsi bumper `1.52 m/s` e slingshot `1.32 m/s` (`node _strumenti/simula_2049.mjs 500 42` → **`0` incastri**, durata media `10.52 s`); origine locale `Toy_Plunger` allineata alla faccia anteriore della punta in gomma con molla cromata visibile sotto e contatto dinamico legato alla corsa `plungerPull`.
+   - **Jet Bumper Blender 5.2 + Cambio Colore**: rimodellati in `_blender/costruisci_hardware_2049.py` con corona cromata merlata e cupola sfaccettata traslucida a tutta larghezza (senza tappo scuro), con ciclo colore dinamico (`ambra / ciano / magenta / oro / viola / ottanio`) ai colpi e nel tempo.
+   - **Effetti Audio ElevenLabs**: generati 8 campioni `.mp3` (`assets/sfx/*.mp3` tramite `_strumenti/genera_sfx_2049.py`) caricati e decodificati in `WebAudio` dentro `src/audio.js`.
+   - **Camera `play` ravvicinata**: stretta sul solo piano di gioco (~`92%` dell'altezza utile sia su desktop `1440×900` sia su mobile portrait `390×844` con angolo zenitale `68°`), approvata dal Critico Visivo Indipendente (`APPROVED`).

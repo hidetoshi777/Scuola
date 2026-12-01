@@ -8,6 +8,7 @@ import { OutputPass } from '../vendor/OutputPass.js';
 import { RectAreaLightUniformsLib } from '../vendor/RectAreaLightUniformsLib.js';
 
 const MAX_BALLS = 3;
+const BUMPER_PALETTE = ['#ff8f32', '#28d8ff', '#ff3fa4', '#ffd166', '#9d5cff', '#3df5b8'];
 
 function modeLevel(mode, t) {
   if (mode === 'on') return 1.25;
@@ -87,6 +88,7 @@ export class Scene2049 {
     this.trailMeshes = [];
     this.bumperMeshes = new Map();
     this.bumperPulses = new Map();
+    this.bumperStates = new Map();
     this.flipperMeshes = new Map();
     this.dropMeshes = new Map();
     this.insertHalos = new Map();
@@ -848,7 +850,7 @@ export class Scene2049 {
     const loader = new GLTFLoader();
 
     loader.load(
-      './assets/cabinet_2049.glb?v=1',
+      './assets/cabinet_2049.glb?v=7',
       gltf => {
         gltf.scene.traverse(o => {
           if (o.isMesh) {
@@ -867,7 +869,7 @@ export class Scene2049 {
     );
 
     loader.load(
-      './assets/table_hardware_2049.glb?v=1',
+      './assets/table_hardware_2049.glb?v=7',
       gltf => {
         gltf.scene.traverse(o => {
           if (o.isMesh) {
@@ -886,7 +888,7 @@ export class Scene2049 {
     );
 
     loader.load(
-      './assets/dynamic_toys_2049.glb?v=1',
+      './assets/dynamic_toys_2049.glb?v=7',
       gltf => {
         const byName = new Map();
         gltf.scene.traverse(o => {
@@ -902,17 +904,50 @@ export class Scene2049 {
           });
         };
 
-        // 3 Bumper Voight-Kampff
+        // 3 Jet Bumper sfaccettati Voight-Kampff con materiali clonati per cambio colore dinamico
         const bNames = ['Toy_Bumper_Amber', 'Toy_Bumper_Cyan', 'Toy_Bumper_Magenta'];
         this.layout.bumpers.forEach((bm, idx) => {
           const tpl = byName.get(bNames[idx % bNames.length]);
           if (tpl) {
             const inst = tpl.clone();
             inst.position.set(bm.x, 0.0, bm.z);
-            prep(inst);
+            const glowMats = [];
+            const jewelMats = [];
+            inst.traverse(c => {
+              if (!c.isMesh) return;
+              c.castShadow = true;
+              c.receiveShadow = true;
+              const mats = Array.isArray(c.material) ? c.material : [c.material];
+              const cloned = mats.map(m => {
+                if (!m) return m;
+                const mName = m.name || '';
+                if (mName.includes('Neon')) {
+                  const cm = m.clone();
+                  glowMats.push(cm);
+                  return cm;
+                }
+                if (mName.includes('Acrylic')) {
+                  const cm = m.clone();
+                  jewelMats.push(cm);
+                  return cm;
+                }
+                return m;
+              });
+              c.material = Array.isArray(c.material) ? cloned : cloned[0];
+            });
+            const initHex = BUMPER_PALETTE[idx % BUMPER_PALETTE.length];
             this.scene.add(inst);
             this.bumperMeshes.set(bm.id, inst);
             this.bumperPulses.set(bm.id, 0);
+            this.bumperStates.set(bm.id, {
+              glowMats,
+              jewelMats,
+              hueIdx: idx % BUMPER_PALETTE.length,
+              hex: initHex,
+              curCol: new THREE.Color(initHex),
+              targetCol: new THREE.Color(initHex),
+              nextShiftT: 3.6 + idx * 1.5,
+            });
           }
         });
 
@@ -980,6 +1015,15 @@ export class Scene2049 {
 
   triggerBumperPulse(id) {
     this.bumperPulses.set(id, 1.0);
+    const st = this.bumperStates.get(id);
+    if (st) {
+      st.hueIdx = (st.hueIdx + 1) % BUMPER_PALETTE.length;
+      st.hex = BUMPER_PALETTE[st.hueIdx];
+      st.targetCol.set(st.hex);
+      st.curCol.set(st.hex);
+      return st.hex;
+    }
+    return null;
   }
 
   triggerRecoil(ix, iy, iz) {
@@ -1031,15 +1075,15 @@ export class Scene2049 {
         this.camBaseTarget.set(0.0, 0.00, -0.05);
       }
     } else {
-      // Visuale predefinita 'play': dritta in asse e ravvicinata sul piano di gioco
+      // Visuale predefinita 'play': stretta sul solo piano di gioco (~90% dell'altezza utile sia su desktop sia su mobile portrait)
       if (mobile) {
-        this.camTargetFov = THREE.MathUtils.clamp(50 + (0.85 - aspect) * 28, 50, 62);
-        this.camBasePos.set(0.0, 1.26, 1.24);
-        this.camBaseTarget.set(0.0, 0.02, 0.00);
+        this.camTargetFov = THREE.MathUtils.clamp(45 + (0.85 - aspect) * 21, 45, 54);
+        this.camBasePos.set(0.0, 1.46, 0.60);
+        this.camBaseTarget.set(0.0, 0.01, 0.015);
       } else {
-        this.camTargetFov = 40;
-        this.camBasePos.set(0.0, 1.06, 1.06);
-        this.camBaseTarget.set(0.0, 0.01, 0.01);
+        this.camTargetFov = 42;
+        this.camBasePos.set(0.0, 0.86, 0.88);
+        this.camBaseTarget.set(0.0, 0.01, 0.145);
       }
     }
     if (instant) {
@@ -1058,6 +1102,14 @@ export class Scene2049 {
       this.camCurPos.copy(this.camBasePos);
       this.camCurTarget.copy(this.camBaseTarget);
       this.camera.fov = 36;
+      this.camera.updateProjectionMatrix();
+    } else if (mode === 'plunger') {
+      this.camBasePos.set(0.18, 0.24, 0.64);
+      this.camBaseTarget.set(0.247, 0.015, 0.480);
+      this.camTargetFov = 30;
+      this.camCurPos.copy(this.camBasePos);
+      this.camCurTarget.copy(this.camBaseTarget);
+      this.camera.fov = 30;
       this.camera.updateProjectionMatrix();
     } else {
       if (mode === 'play' || mode === 'cabinet' || mode === 'show') {
@@ -1131,15 +1183,38 @@ export class Scene2049 {
       this.plungerMesh.position.z = this.layout.plunger.restZ + phys.plungerPull * this.layout.plunger.maxPull;
     }
 
-    // Bumper pulse
+    // Bumper pulse + cambio colore dinamico (sia ai colpi sia periodicamente nel tempo)
     for (const [id, mesh] of this.bumperMeshes.entries()) {
       let pulse = this.bumperPulses.get(id) || 0;
       if (pulse > 0) {
         pulse = Math.max(0, pulse - dt * 6.5);
         this.bumperPulses.set(id, pulse);
       }
-      const s = 1 + pulse * 0.16;
+      const s = 1 + pulse * 0.14;
       mesh.scale.set(s, 1 + pulse * 0.10, s);
+      mesh.position.y = -pulse * 0.0035;
+
+      const st = this.bumperStates.get(id);
+      if (st) {
+        if (tSec >= st.nextShiftT) {
+          st.hueIdx = (st.hueIdx + 1) % BUMPER_PALETTE.length;
+          st.hex = BUMPER_PALETTE[st.hueIdx];
+          st.targetCol.set(st.hex);
+          st.nextShiftT = tSec + 4.2 + (st.hueIdx % 3) * 0.9;
+        }
+        st.curCol.lerp(st.targetCol, Math.min(1, dt * 5.5));
+        const glowInt = 1.32 + pulse * 1.15;
+        for (const gm of st.glowMats) {
+          gm.color.copy(st.curCol);
+          if (gm.emissive) gm.emissive.copy(st.curCol);
+          gm.emissiveIntensity = glowInt;
+        }
+        for (const jm of st.jewelMats) {
+          jm.color.copy(st.curCol).multiplyScalar(0.32);
+          if (jm.emissive) jm.emissive.copy(st.curCol);
+          jm.emissiveIntensity = 0.34 + pulse * 0.65;
+        }
+      }
     }
 
     // Insert halos & light show
