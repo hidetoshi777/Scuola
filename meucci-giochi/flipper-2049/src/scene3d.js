@@ -126,7 +126,31 @@ export class Scene2049 {
 
   _markReady(key) {
     this.readyFlags[key] = true;
+    if (this.isReady) this._applyMaxAnisotropy();
     this.onReadyChange?.();
+  }
+
+  // Il tavolo è inclinato e visto di sbieco: ogni texture piatta (plastiche, inserti,
+  // piano, marquee) va campionata col filtro anisotropico massimo, altrimenti il mipmap
+  // segue il lato più compresso e scritte e disegni si sgranano.
+  _applyMaxAnisotropy() {
+    const aniso = this.renderer.capabilities.getMaxAnisotropy();
+    const SLOTS = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'clearcoatMap', 'clearcoatNormalMap'];
+    const seen = new Set();
+    this.scene.traverse(o => {
+      const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      for (const m of mats) {
+        for (const slot of SLOTS) {
+          const tex = m[slot];
+          if (!tex || !tex.isTexture || seen.has(tex)) continue;
+          seen.add(tex);
+          if (tex.anisotropy !== aniso) {
+            tex.anisotropy = aniso;
+            tex.needsUpdate = true;
+          }
+        }
+      }
+    });
   }
 
   _setupLights() {
@@ -253,7 +277,7 @@ export class Scene2049 {
       if (pending <= 0) this._markReady('playfield');
     };
     const loader = new THREE.TextureLoader();
-    const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
 
     const albedo = loader.load('./assets/playfield_2049_albedo.webp?v=9', onPart, undefined, onPart);
     albedo.colorSpace = THREE.SRGBColorSpace;

@@ -99,18 +99,21 @@ export class Audio2049 {
     src.buffer = buf;
     src.playbackRate.value = rateMin + Math.random() * (rateMax - rateMin);
     const g = this.ctx.createGain();
-    if (fadeOut > 0 && maxDur > fadeOut) {
+    const withFade = fadeOut > 0 && maxDur > fadeOut;
+    if (withFade) {
       g.gain.setValueAtTime(0.001, t);
       g.gain.linearRampToValueAtTime(gain, t + 0.04);
       g.gain.setValueAtTime(gain, t + maxDur - fadeOut);
       g.gain.exponentialRampToValueAtTime(0.0008, t + maxDur);
-      src.stop(t + maxDur + 0.02);
     } else {
       g.gain.setValueAtTime(gain, t);
     }
     src.connect(g);
     g.connect(bus || this.mechBus);
     src.start(t);
+    // stop() va chiamato DOPO start(): al contrario il browser lancia InvalidStateError
+    // e, dentro il ciclo di gioco, l'eccezione fermava tutto il flipper.
+    if (withFade) src.stop(t + maxDur + 0.02);
     return true;
   }
 
