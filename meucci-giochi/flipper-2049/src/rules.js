@@ -1,9 +1,9 @@
 // Regole e progressione di gioco per NEON 2049 (ispirazione neo-noir originale)
 
 export const MODES = [
-  { id: 'MEMORY_MAKER', name: 'Memory Maker', sub: 'Colpisci la Rampa Rain District o lo Scoop (2×)' },
-  { id: 'LAS_VEGAS_DUST', name: 'Las Vegas Dust', sub: 'Completa i 4 bersagli BASELINE e Rampa Las Vegas' },
-  { id: 'SEA_WALL', name: 'Sea Wall', sub: 'Fai girare lo Spinner orbitale e colpisci i bumper' },
+  { id: 'MEMORY_MAKER', name: 'Memory Maker · Ana Stelline', sub: 'Ricordi nello Scoop Wallace & Rampa Rain (2×)' },
+  { id: 'LAS_VEGAS_DUST', name: 'Las Vegas 2049 · Deckard', sub: 'Completa BASELINE (C-E-L-S) e Rampa Las Vegas' },
+  { id: 'SEA_WALL', name: 'Sea Wall · Luv Chase', sub: 'Fai girare lo Spinner LAPD e colpisci i bumper' },
 ];
 
 export class Rules2049 {
@@ -129,7 +129,7 @@ export class Rules2049 {
 
     if (ev.type === 'tilt') {
       this.ballSaveTimer = 0;
-      this.setCallout('TILT // LIQUIDAZIONE', 'Flipper e bobine disattivati fino allo scolo', '#ff2d55', 4.0);
+      this.setCallout('OFF BASELINE // RETIRED', 'Flipper disattivati fino al drenaggio', '#ff2d55', 4.0);
       cues.lightShow = { name: 'tilt', dur: 1.6 };
       return cues;
     }
@@ -160,7 +160,7 @@ export class Rules2049 {
         this.skillShotTimer = 0;
         const pts = this.addPoints(25000);
         this.multiplier = Math.min(8, this.multiplier + 1);
-        this.setCallout('SKILL SHOT K-D-6!', `+${pts.toLocaleString('it-IT')} · Moltiplicatore ${this.multiplier}×`, '#28d8ff', 2.8);
+        this.setCallout('OFFICER KD6-3.7 · SKILL SHOT!', `+${pts.toLocaleString('it-IT')} · Moltiplicatore ${this.multiplier}×`, '#28d8ff', 2.8);
         cues.lightShow = { name: 'skill', dur: 1.2 };
       }
       this.rollovers[label] = true;
@@ -189,10 +189,12 @@ export class Rules2049 {
         phys.resetDropTargets();
         this.baselineRemaining = new Set(['C', 'E', 'L', 'S']);
         const bpts = this.addPoints(18000);
-        this.setCallout('BASELINE TEST COMPLETATO!', `LOCK acceso sullo Scoop Wallace! +${bpts.toLocaleString('it-IT')}`, '#ff9338', 3.2);
+        this.setCallout('CONSTANT K · BASELINE OK!', `Reliquia 6·10·21: LOCK acceso allo Scoop! +${bpts.toLocaleString('it-IT')}`, '#ff9338', 3.4);
         cues.lightShow = { name: 'baseline', dur: 1.4 };
       } else {
-        this.setCallout(`CELLS · ${ev.label}`, `Restano ${this.baselineRemaining.size} bersagli BASELINE (+${pts})`, '#ff9338', 1.4);
+        const phrases = ['CELLS', 'INTERLINKED', 'WITHIN CELLS'];
+        const stepPhrase = phrases[Math.min(2, 3 - this.baselineRemaining.size)];
+        this.setCallout(`${stepPhrase} · ${ev.label}`, `Test BASELINE: restano ${this.baselineRemaining.size} target (+${pts})`, '#ff9338', 1.5);
       }
       return cues;
     }
@@ -219,7 +221,7 @@ export class Rules2049 {
       if (this.multiballActive) {
         this.setCallout(`JACKPOT RAMPA ${this.comboCount}×!`, `+${pts.toLocaleString('it-IT')} · ${this.superJackpotLit ? 'SUPER JACKPOT sullo Scoop!' : 'Continua sulle rampe!'}`, ev.color, 2.8);
       } else {
-        const name = ev.id === 'las_vegas' ? 'LAS VEGAS RAMP' : 'RAIN DISTRICT RAMP';
+        const name = ev.id === 'las_vegas' ? 'LAS VEGAS 2049' : 'SEA WALL // RAIN';
         const comboStr = this.comboCount > 1 ? ` · COMBO ${this.comboCount}×!` : '';
         this.setCallout(`${name}${comboStr}`, `+${pts.toLocaleString('it-IT')}${this.lockLit ? ' · LOCK ACCESO!' : ''}`, ev.color, 2.6);
       }
@@ -248,13 +250,13 @@ export class Rules2049 {
           this.multiballActive = true;
           this.ballSaveTimer = Math.max(this.ballSaveTimer, 14.0);
           const pts = this.addPoints(40000);
-          this.setCallout('BLACKOUT 2049 · 3-BALL MULTIBALL!', `Colpisci le rampe per JACKPOT (+${pts.toLocaleString('it-IT')})`, '#28d8ff', 4.2);
+          this.setCallout('BLACKOUT 2049 · EMP!', `3-Ball Multiball — Colpisci le rampe! (+${pts.toLocaleString('it-IT')})`, '#28d8ff', 4.2);
           cues.spawnMultiball = 2;
           cues.lightShow = { name: 'blackout', dur: 2.2 };
           return cues;
         }
         const pts = this.addPoints(16000);
-        this.setCallout(`LOCK ${this.locks}/2 NELLO SCOOP`, `Un altro Lock attiva BLACKOUT 2049! (+${pts.toLocaleString('it-IT')})`, '#ff3fa4', 3.0);
+        this.setCallout(`RELIQUIA 6·10·21 BLOCCATA`, `Lock ${this.locks}/2 nello Scoop Wallace (+${pts.toLocaleString('it-IT')})`, '#ff3fa4', 3.0);
         cues.lightShow = { name: 'lock', dur: 1.2 };
         return cues;
       }

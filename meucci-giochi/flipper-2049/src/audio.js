@@ -244,4 +244,30 @@ export class Audio2049 {
     osc.start(t);
     osc.stop(t + 0.03);
   }
+
+  playHornSwell() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const flt = this.ctx.createBiquadFilter();
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(140, t);
+    flt.frequency.exponentialRampToValueAtTime(920, t + 0.45);
+    flt.frequency.exponentialRampToValueAtTime(180, t + 1.55);
+    const bus = this.ctx.createGain();
+    bus.gain.setValueAtTime(0.001, t);
+    bus.gain.linearRampToValueAtTime(0.24, t + 0.22);
+    bus.gain.exponentialRampToValueAtTime(0.001, t + 1.65);
+    flt.connect(bus);
+    bus.connect(this.synthBus);
+
+    for (const [f, det] of [[36.71, -6], [55.0, 4], [73.42, 0]]) {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f, t);
+      osc.detune.setValueAtTime(det, t);
+      osc.connect(flt);
+      osc.start(t);
+      osc.stop(t + 1.7);
+    }
+  }
 }
