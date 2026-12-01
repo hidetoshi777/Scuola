@@ -1,7 +1,7 @@
 import { PinballPhysics } from './physics.js?v=12';
 import { Rules2049, MODES } from './rules.js?v=12';
-import { Scene2049 } from './scene3d.js?v=16';
-import { Audio2049 } from './audio.js?v=12';
+import { Scene2049 } from './scene3d.js?v=17';
+import { Audio2049 } from './audio.js?v=13';
 
 const BEST_KEY = 'neon-2049-best:v1';
 
@@ -348,7 +348,23 @@ async function boot() {
   syncUI();
 
   // Loop principale
+  let lastFrameError = '';
   function frame(now) {
+    // Il prossimo fotogramma si prenota per primo: un errore in un effetto
+    // (audio, scena) non deve mai più congelare il tavolo.
+    requestAnimationFrame(frame);
+    try {
+      frameBody(now);
+    } catch (err) {
+      const msg = String(err && err.message || err);
+      if (msg !== lastFrameError) {
+        lastFrameError = msg;
+        console.error('NEON 2049 frame error:', err);
+      }
+    }
+  }
+
+  function frameBody(now) {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
     lastT = now;
     if (!paused) {
@@ -376,7 +392,6 @@ async function boot() {
       syncUI();
     }
     scene.update(dt, tSec, phys, rules.getLightsState());
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
