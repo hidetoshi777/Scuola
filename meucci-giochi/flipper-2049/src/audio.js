@@ -90,18 +90,27 @@ export class Audio2049 {
     }
   }
 
-  _playSample(key, { gain = 0.85, bus = null, rateMin = 0.96, rateMax = 1.04 } = {}) {
+  _playSample(key, { gain = 0.85, bus = null, rateMin = 0.96, rateMax = 1.04, maxDur = 0, fadeOut = 0 } = {}) {
     if (!this.ctx || this.muted) return true;
     const buf = this.buffers.get(key);
     if (!buf) return false;
+    const t = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = rateMin + Math.random() * (rateMax - rateMin);
     const g = this.ctx.createGain();
-    g.gain.value = gain;
+    if (fadeOut > 0 && maxDur > fadeOut) {
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(gain, t + 0.04);
+      g.gain.setValueAtTime(gain, t + maxDur - fadeOut);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + maxDur);
+      src.stop(t + maxDur + 0.02);
+    } else {
+      g.gain.setValueAtTime(gain, t);
+    }
     src.connect(g);
     g.connect(bus || this.mechBus);
-    src.start(0);
+    src.start(t);
     return true;
   }
 
@@ -265,9 +274,20 @@ export class Audio2049 {
     osc.stop(t + 0.09);
   }
 
-  playScoop() {
+  playScoop(eject = false) {
     if (!this.ctx || this.muted) return;
-    if (this._playSample('scoop', { gain: 0.86, rateMin: 0.96, rateMax: 1.04 })) return;
+    // Breve, morbido e sfumato (niente rimbombo lungo nello Scoop!)
+    if (
+      this._playSample('scoop', {
+        gain: eject ? 0.42 : 0.36,
+        rateMin: eject ? 1.08 : 0.98,
+        rateMax: eject ? 1.16 : 1.05,
+        maxDur: 0.44,
+        fadeOut: 0.26,
+      })
+    ) {
+      return;
+    }
     this.playDropTarget();
   }
 
@@ -312,28 +332,40 @@ export class Audio2049 {
 
   playHornSwell() {
     if (!this.ctx || this.muted) return;
-    if (this._playSample('horn2049', { gain: 0.88, bus: this.synthBus, rateMin: 0.98, rateMax: 1.02 })) return;
+    // Sfumato rapidamente e a volume contenuto (solo su grandi eventi come Multiball / Protocollo sbloccato)
+    if (
+      this._playSample('horn2049', {
+        gain: 0.24,
+        bus: this.synthBus,
+        rateMin: 1.02,
+        rateMax: 1.06,
+        maxDur: 0.92,
+        fadeOut: 0.62,
+      })
+    ) {
+      return;
+    }
     const t = this.ctx.currentTime;
     const flt = this.ctx.createBiquadFilter();
     flt.type = 'lowpass';
-    flt.frequency.setValueAtTime(140, t);
-    flt.frequency.exponentialRampToValueAtTime(920, t + 0.45);
-    flt.frequency.exponentialRampToValueAtTime(180, t + 1.55);
+    flt.frequency.setValueAtTime(160, t);
+    flt.frequency.exponentialRampToValueAtTime(640, t + 0.25);
+    flt.frequency.exponentialRampToValueAtTime(160, t + 0.85);
     const bus = this.ctx.createGain();
     bus.gain.setValueAtTime(0.001, t);
-    bus.gain.linearRampToValueAtTime(0.24, t + 0.22);
-    bus.gain.exponentialRampToValueAtTime(0.001, t + 1.65);
+    bus.gain.linearRampToValueAtTime(0.09, t + 0.14);
+    bus.gain.exponentialRampToValueAtTime(0.001, t + 0.90);
     flt.connect(bus);
     bus.connect(this.synthBus);
 
-    for (const [f, det] of [[36.71, -6], [55.0, 4], [73.42, 0]]) {
+    for (const [f, det] of [[73.42, -4], [110.0, 4]]) {
       const osc = this.ctx.createOscillator();
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(f, t);
       osc.detune.setValueAtTime(det, t);
       osc.connect(flt);
       osc.start(t);
-      osc.stop(t + 1.7);
+      osc.stop(t + 0.92);
     }
   }
 }

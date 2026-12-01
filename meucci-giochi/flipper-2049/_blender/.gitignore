@@ -5,6 +5,7 @@ anteprima_*.png
 *.blend2
 *_ao_bake.png
 *_albedo.png
+plastics_2049_*.png
 pianta_2049.png
 __pycache__/
 *_tmp.png
