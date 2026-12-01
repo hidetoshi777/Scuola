@@ -1,12 +1,12 @@
-import { PinballPhysics } from './physics.js?v=4';
-import { Rules2049, MODES } from './rules.js?v=4';
-import { Scene2049 } from './scene3d.js?v=6';
-import { Audio2049 } from './audio.js?v=4';
+import { PinballPhysics } from './physics.js?v=7';
+import { Rules2049, MODES } from './rules.js?v=7';
+import { Scene2049 } from './scene3d.js?v=8';
+import { Audio2049 } from './audio.js?v=7';
 
 const BEST_KEY = 'neon-2049-best:v1';
 
 async function boot() {
-  const layout = await fetch('./src/layout.json?v=4').then(r => {
+  const layout = await fetch('./src/layout.json?v=7').then(r => {
     if (!r.ok) throw new Error(`HTTP ${r.status} su layout.json`);
     return r.json();
   });
@@ -94,7 +94,7 @@ async function boot() {
     }
     if (phys.launchPlunger(strength)) {
       scene.triggerRecoil(0, 0.008, 0.015);
-      audio.playFlipper(true);
+      audio.playPlunger(strength);
     }
   }
 
@@ -104,12 +104,16 @@ async function boot() {
       if (down && !leftHeld) {
         rules.rotateRollovers(-1);
         audio.playFlipper(true);
+      } else if (!down && leftHeld) {
+        audio.playFlipper(false);
       }
       leftHeld = !!down;
     } else {
       if (down && !rightHeld) {
         rules.rotateRollovers(1);
         audio.playFlipper(true);
+      } else if (!down && rightHeld) {
+        audio.playFlipper(false);
       }
       rightHeld = !!down;
     }
@@ -121,14 +125,15 @@ async function boot() {
       const cues = rules.handleEvent(ev, phys);
 
       if (ev.type === 'bumper') {
-        scene.triggerBumperPulse(ev.id);
-        scene.spawnImpactFX(ev.x, ev.z, ev.color, 10, true);
+        const shiftedColor = scene.triggerBumperPulse(ev.id) || ev.color;
+        scene.spawnImpactFX(ev.x, ev.z, shiftedColor, 10, true);
+        scene.triggerFlasher(ev.x, ev.z, shiftedColor, 0.85);
         scene.triggerRecoil(0, -0.005, 0.006);
         audio.playBumper();
       } else if (ev.type === 'slingshot') {
         scene.spawnImpactFX(ev.x, ev.z, ev.color, 7, false);
         scene.triggerRecoil((ev.x < 0 ? 1 : -1) * 0.004, 0, 0.005);
-        audio.playFlipper(true);
+        audio.playSlingshot();
       } else if (ev.type === 'dropTarget') {
         scene.spawnImpactFX(ev.x, ev.z, '#ff9338', 11, true);
         scene.triggerRecoil(0, -0.003, 0.004);
@@ -150,7 +155,10 @@ async function boot() {
         scene.triggerHazePulse('caustics');
         scene.setHologramText('6 · 10 · 21', rules.multiballActive ? 'BLACKOUT 2049' : `WALLACE LOCK ${rules.locks}/2`);
         scene.triggerRecoil(0, -0.010, 0.012);
+        audio.playScoop();
         audio.playHornSwell();
+      } else if (ev.type === 'scoopEject') {
+        audio.playScoop();
       } else if (ev.type === 'spinner') {
         scene.spawnImpactFX(ev.x, ev.z, '#ffaa44', 3, false);
         audio.playSpinner();

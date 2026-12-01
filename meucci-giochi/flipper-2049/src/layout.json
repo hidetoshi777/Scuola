@@ -2,7 +2,7 @@
   "table": {
     "width": 0.56,
     "length": 1.12,
-    "pitchDeg": 6.2,
+    "pitchDeg": 5.4,
     "ballRadius": 0.0145,
     "playCenterX": -0.021
   },
@@ -82,8 +82,8 @@
       "tipRadius": 0.0068,
       "restAngleDeg": 28,
       "activeAngleDeg": -26,
-      "riseSpeed": 29.0,
-      "fallSpeed": 16.0
+      "riseSpeed": 22.5,
+      "fallSpeed": 13.5
     },
     {
       "id": "right",
@@ -94,8 +94,8 @@
       "tipRadius": 0.0068,
       "restAngleDeg": 152,
       "activeAngleDeg": 206,
-      "riseSpeed": 29.0,
-      "fallSpeed": 16.0
+      "riseSpeed": 22.5,
+      "fallSpeed": 13.5
     }
   ],
   "slingshots": [
@@ -103,21 +103,21 @@
       "id": "sling_left",
       "pts": [[-0.162, 0.230], [-0.162, 0.335], [-0.118, 0.362]],
       "activeEdge": 2,
-      "kickSpeed": 1.85,
+      "kickSpeed": 1.32,
       "color": "#ff8f32"
     },
     {
       "id": "sling_right",
       "pts": [[0.120, 0.230], [0.120, 0.335], [0.076, 0.362]],
       "activeEdge": 2,
-      "kickSpeed": 1.85,
+      "kickSpeed": 1.32,
       "color": "#28d8ff"
     }
   ],
   "bumpers": [
-    { "id": "vk_amber", "label": "VOIGHT", "x": -0.085, "z": -0.340, "r": 0.028, "kickSpeed": 2.30, "color": "#ff8f32" },
-    { "id": "vk_cyan", "label": "KAMPFF", "x": 0.048, "z": -0.336, "r": 0.028, "kickSpeed": 2.30, "color": "#28d8ff" },
-    { "id": "vk_magenta", "label": "JOI", "x": -0.020, "z": -0.260, "r": 0.028, "kickSpeed": 2.35, "color": "#ff3fa4" }
+    { "id": "vk_amber", "label": "VOIGHT", "x": -0.085, "z": -0.340, "r": 0.028, "kickSpeed": 1.52, "color": "#ff8f32" },
+    { "id": "vk_cyan", "label": "KAMPFF", "x": 0.048, "z": -0.336, "r": 0.028, "kickSpeed": 1.52, "color": "#28d8ff" },
+    { "id": "vk_magenta", "label": "JOI", "x": -0.020, "z": -0.260, "r": 0.028, "kickSpeed": 1.56, "color": "#ff3fa4" }
   ],
   "rollovers": [
     { "id": "roll_K", "label": "K", "x": -0.071, "z": -0.436, "r": 0.015 },
@@ -136,8 +136,8 @@
     "x": 0.012,
     "z": -0.145,
     "r": 0.022,
-    "ejectVx": -0.28,
-    "ejectVz": 1.38,
+    "ejectVx": -0.22,
+    "ejectVz": 1.05,
     "holdSec": 0.65
   },
   "spinner": {
@@ -156,10 +156,10 @@
       "entryX": -0.156,
       "entryZ": -0.105,
       "entryRadius": 0.030,
-      "minEntryVz": -0.82,
-      "duration": 1.35,
+      "minEntryVz": -0.60,
+      "duration": 1.65,
       "exitVx": 0.0,
-      "exitVz": 0.42,
+      "exitVz": 0.34,
       "pts": [
         [-0.156, 0.011, -0.095],
         [-0.170, 0.056, -0.240],
@@ -176,10 +176,10 @@
       "entryX": 0.134,
       "entryZ": -0.115,
       "entryRadius": 0.030,
-      "minEntryVz": -0.82,
-      "duration": 1.35,
+      "minEntryVz": -0.60,
+      "duration": 1.65,
       "exitVx": 0.0,
-      "exitVz": 0.42,
+      "exitVz": 0.34,
       "pts": [
         [0.134, 0.011, -0.105],
         [0.148, 0.056, -0.245],
@@ -192,10 +192,10 @@
   ],
   "plunger": {
     "x": 0.247,
-    "restZ": 0.495,
-    "maxPull": 0.055,
-    "minSpeed": 2.9,
-    "maxSpeed": 5.4
+    "restZ": 0.480,
+    "maxPull": 0.028,
+    "minSpeed": 2.15,
+    "maxSpeed": 3.45
   },
   "inserts": [
     { "id": "ins_vegas_arrow", "kind": "chevron", "x": -0.156, "z": -0.088, "angle": -0.12, "color": "#ff9338", "label": "VEGAS" },

@@ -611,17 +611,34 @@ def build_table_hardware(mats: dict[str, bpy.types.Material]) -> list[bpy.types.
 # ---------------------------------------------------------------------------
 def build_bumper(name: str, glass_mat: bpy.types.Material, neon_mat: bpy.types.Material, mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
     parts: list[bpy.types.Object] = []
-    # Gonna attuatore in basso
-    parts.append(add_cyl("Skirt", (0.0, 0.0, 0.006), 0.025, 0.006, mats["gunmetal"], verts=28))
-    parts.append(add_torus("RingRubber", (0.0, 0.0, 0.015), 0.0255, 0.0045, mats["rubber_dark"], maj_seg=32, min_seg=10))
-    parts.append(add_cyl("WaistBrass", (0.0, 0.0, 0.026), 0.019, 0.014, mats["brass"], verts=24))
-    # Iride luminosa Voight-Kampff + cupola acrilica sfaccettata
-    parts.append(add_torus("GlowRing", (0.0, 0.0, 0.036), 0.022, 0.004, neon_mat, maj_seg=32, min_seg=10))
-    parts.append(add_cyl("CapGlass", (0.0, 0.0, 0.043), 0.028, 0.010, glass_mat, verts=12, bevel=0.002))
-    parts.append(add_cyl("CapTopMetal", (0.0, 0.0, 0.050), 0.020, 0.005, mats["slate"], verts=12, bevel=0.0012))
+    # 1. Flangia base cromata e gonna metallica inferiore
+    parts.append(add_cyl("BaseWafer", (0.0, 0.0, 0.003), 0.0275, 0.004, mats["chrome"], verts=32, bevel=0.0008))
+    parts.append(add_cyl("WaistCollar", (0.0, 0.0, 0.019), 0.0175, 0.026, mats["brass"], verts=24, bevel=0.001))
+
+    # 2. Anello attuatore cromato a quota pallina (Z = 0.0145) + 3 steli verticali
+    parts.append(add_torus("ActuatorRing", (0.0, 0.0, 0.015), 0.0265, 0.0038, mats["chrome"], maj_seg=36, min_seg=12))
     for k in range(3):
-        a = k * (2.0 * math.pi / 3.0)
-        parts.append(add_cyl(f"CapScrew_{k}", (0.014 * math.cos(a), 0.014 * math.sin(a), 0.053), 0.0024, 0.0025, mats["chrome"], verts=8))
+        ang = k * (2.0 * math.pi / 3.0)
+        parts.append(add_cyl(f"ActuatorStem_{k}", (0.021 * math.cos(ang), 0.021 * math.sin(ang), 0.010), 0.0018, 0.012, mats["chrome"], verts=10, bevel=0.0))
+
+    # 3. Corona merlata cromata + anello neon perimetrale
+    parts.append(add_torus("GlowHalo", (0.0, 0.0, 0.034), 0.0245, 0.0036, neon_mat, maj_seg=36, min_seg=12))
+    for k in range(12):
+        ang = k * (2.0 * math.pi / 12.0)
+        px, py = 0.0258 * math.cos(ang), 0.0258 * math.sin(ang)
+        parts.append(add_box(f"CrownProng_{k}", (px, py, 0.039), (0.0032, 0.0032, 0.011), mats["chrome"], rot=(0.0, 0.0, ang), bevel=0.0006))
+
+    # 4. Cupola sfaccettata a gemma traslucida A TUTTA LARGHEZZA (nessun tappo nero sopra!)
+    parts.append(add_cyl("JewelLower", (0.0, 0.0, 0.041), 0.0255, 0.008, glass_mat, verts=16, bevel=0.0018))
+    parts.append(add_cyl("JewelUpper", (0.0, 0.0, 0.0475), 0.0195, 0.006, glass_mat, verts=16, bevel=0.0018))
+    for k in range(8):
+        ang = k * (math.pi / 8.0)
+        parts.append(add_box(f"JewelRib_{k}", (0.0, 0.0, 0.045), (0.046, 0.0020, 0.0065), glass_mat, rot=(0.0, 0.0, ang), bevel=0.0004))
+
+    # 5. Nucleo luminoso centrale Voight-Kampff ben visibile dall'alto + sottile ghiera ottone
+    parts.append(add_torus("IrisReticleBrass", (0.0, 0.0, 0.051), 0.0135, 0.0014, mats["brass"], maj_seg=28, min_seg=8))
+    parts.append(add_cyl("GlowCore", (0.0, 0.0, 0.0505), 0.0118, 0.0045, neon_mat, verts=24, bevel=0.0012))
+    parts.append(add_torus("GlowOuterIris", (0.0, 0.0, 0.0465), 0.0215, 0.0022, neon_mat, maj_seg=32, min_seg=8))
     return join_objects(parts, name, apply_loc=False)
 
 
@@ -664,10 +681,17 @@ def build_dynamic_toys(mats: dict[str, bpy.types.Material]) -> list[bpy.types.Ob
     sp_rod = add_cyl("SP_Rod", (0.0, 0.0, 0.032), 0.0018, 0.048, mats["brass"], verts=10, rot=(0.0, math.radians(90), 0.0))
     objs.append(join_objects([sp_blade, sp_rod], "Toy_SpinnerBlade", apply_loc=False))
 
-    # Plunger
-    pl_rod = add_cyl("PL_Rod", (0.0, 0.0, 0.0145), 0.0045, 0.068, mats["chrome"], verts=14, rot=(math.radians(90), 0.0, 0.0))
-    pl_tip = add_cyl("PL_Tip", (0.0, 0.035, 0.0145), 0.0085, 0.009, mats["rubber_amber"], verts=18, rot=(math.radians(90), 0.0, 0.0))
-    objs.append(join_objects([pl_rod, pl_tip], "Toy_Plunger", apply_loc=False))
+    # Plunger: origine locale Y=0.0 ESATTAMENTE sulla faccia anteriore di contatto della punta in gomma!
+    # L'asta e la molla cromata si estendono verso -Y (cioè +Z in Three.js, verso il giocatore)
+    pl_parts: list[bpy.types.Object] = [
+        add_cyl("PL_Tip", (0.0, -0.0045, 0.0145), 0.0092, 0.009, mats["rubber_amber"], verts=20, rot=(math.radians(90), 0.0, 0.0), bevel=0.0012),
+        add_cyl("PL_BrassCollar", (0.0, -0.0105, 0.0145), 0.0102, 0.0035, mats["brass"], verts=20, rot=(math.radians(90), 0.0, 0.0), bevel=0.0006),
+        add_cyl("PL_Rod", (0.0, -0.044, 0.0145), 0.0040, 0.066, mats["chrome"], verts=16, rot=(math.radians(90), 0.0, 0.0), bevel=0.0),
+    ]
+    for s in range(6):
+        sy = -0.016 - s * 0.0052
+        pl_parts.append(add_torus(f"PL_Spring_{s}", (0.0, sy, 0.0145), 0.0072, 0.0012, mats["chrome"], maj_seg=18, min_seg=8, rot=(math.radians(90), 0.0, 0.0)))
+    objs.append(join_objects(pl_parts, "Toy_Plunger", apply_loc=False))
     return objs
 
 
