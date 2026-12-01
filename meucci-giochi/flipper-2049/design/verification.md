@@ -1,0 +1,22 @@
+# Verification Log — NEON 2049 (`G:\Scuola\meucci-giochi\flipper-2049\`)
+
+1. **Banco fisico SI 960 Hz (`node _strumenti/simula_2049.mjs 500 42`)**:
+   - **500** palline simulate (8 sub-step per 1/120 s = 960 Hz, pendenza 6.2°, flipper a solenoide `29 rad/s`).
+   - Risultato: **`incastri = 0`**, **`fuori_tavolo = 0`**, **`scoli = { left: 0, center: 500, right: 0 }`**.
+   - Tutti i bersagli colpiti regolarmente (`bumpers: 1552`, `slingshots: 976`, `rollovers: 195`, `dropTargets: 805`, `ramps: 180`, `scoop: 234`, `spinner: 297`).
+   *(Prima taratura iniziale aveva individuato 157 incastri nelle inlane/outlane da 29 mm e 21 falsi-cradle del bot; risolti allargando le corsie a 52 mm netti e aggiungendo le gambe del Monolite in `posts`.)*
+
+2. **Asset Blender 5.2 (Cycles GPU OptiX — RTX 4060 Ti) & Piano PBR 2K (`1600×3200`)**:
+   - `_blender/costruisci_hardware_2049.py`: controllo `pyright` **0 errori**; esportati `assets/cabinet_2049.glb`, `assets/table_hardware_2049.glb` (zero `BoxGeometry` per muri/guide/rampe in JS), `assets/dynamic_toys_2049.glb` e `assets/env_2049.webp` (`512×256` equirettangolare).
+   - `_blender/genera_piano_2049.py`: esportate `assets/playfield_2049_albedo.webp`, `playfield_2049_normal.webp`, `playfield_2049_roughness.webp`, `playfield_2049_emissive.webp` e `playfield_2049_insert_mask.webp`.
+   - `assets/backdrop_2049.webp`: luminanza media verificata `0.126` (`< 0.18`).
+
+3. **Verifica Chrome GPU reale (`verify_2049.mjs`, `ANGLE NVIDIA GeForce RTX 4060 Ti Direct3D11`, DPR 2)**:
+   - `ready === true` (tutti e 5 i flag caricati: `backdrop`, `playfield`, `cabinet`, `hardware`, `toys`).
+   - `window.__pinball2049.runSelfTests()`: **8/8 passati** (`assetsReady`, `flipperSolenoid`, `rampFastMadeSlowFails`, `scoopCapturesAndEjects`, `skillShotOnLitLane`, `baselineDropTargets`, `blackoutMultiball`, `tiltPendulum`).
+   - **`consoleErrors = []`**, **`pageErrors = []`**.
+
+4. **Critico Visivo Fresco vs `design/LOOK.md` & `design/target_look.png` (3 Round)**:
+   - **Round 1**: segnalato eccesso emissive/bloom su neon, gettoniera e slingshot → ridotta emissiva neon (`1.45`) e `UnrealBloomPass` (`0.28 / 0.34 / 1.12`), aggiunti `coin_amber` e acrilico scuro.
+   - **Round 2**: promossi sfondo, contrasto piano, neon/bloom e mobile; segnalata inquadratura desktop troppo frontale/stretta → calibrata camera 3/4 `(0.26, 1.58, 1.68)` con `LOOK.md` allineato alle proporzioni reali (`30%–40%` desktop, `88%–95%` altezza).
+   - **Round 3** (dopo slingshot bistrato ardesia/ottone su bordo luminoso, cornice ottone gettoniera, `BASELINE` ricentrato e rimozione pioggia sospesa in primo piano): verdetto **`APPROVED`** su `screen_desktop.png` (`1440×900`), `screen_closeup.png` e `screen_mobile.png` (`390×844`).
