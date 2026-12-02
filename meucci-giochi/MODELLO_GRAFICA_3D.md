@@ -13,6 +13,7 @@ Il gioco di riferimento è `flipper-2049/`: ogni tecnica qui sotto è usata lì 
 | Luce cotta sul piano | `_blender/bake_luce_piano_2049.py` (Cycles GPU, ~30 s) | `assets/playfield_2049_light.webp` + `.json` (scala) |
 | Plastiche serigrafate, marquee | `_blender/crea_plastiche_2049.py`, `crea_marquee_2049.py` | atlanti PNG incorporati nei glb |
 | Suoni | `_strumenti/genera_sfx_2049.py` (ElevenLabs) | `assets/sfx/*.mp3` |
+| Ambiente a 360° per i riflessi | `_blender/crea_ambiente_2049.py` (stanza buia, vetrate, plafoniere, insegne; 2048×1024) | `assets/env_stanza_2049.webp` → `scene.environment` |
 
 Regole:
 - **Una sola fonte di verità**: le misure stanno in `layout.json`; Blender e la fisica leggono lo stesso file.
@@ -71,6 +72,21 @@ diffusore, filo di luce sul bordo, scritta corta in inchiostro scuro con contorn
 Spento = plastica colorata non illuminata (abbastanza chiara da leggere la scritta), acceso = emissiva dal centro,
 lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
 
+## 3d. Mobile, vita a riposo e rifinitura
+
+- **Ambiente vero per i cromati**: stanza modellata e fotografata a 360° in Cycles (vista «Standard», vetrate tenute
+  sotto la saturazione sennò diventano bianche e la città sparisce). Sostituisce la mappa minuscola di tre strisce.
+- **Pareti laterali con grafica** (side blades) e **cartoline del grembiule**: disegnate a codice su canvas, arte
+  originale (skyline notturno con finestre accese come mappa emissiva, pioggia, linea neon del colore del lato;
+  cartoline con le regole vere del gioco). Le cartoline un filo sotto il bianco puro, in una stanza buia.
+- **Pioggia sulle vetrate dello sfondo**: shader sulla foto di sfondo (gocce ferme + gocce che scivolano con la scia)
+  che devia la lettura dell'immagine, pesato sulla luminosità: le gocce si vedono sulle vetrate, non sui muri.
+- **Neon che balbettano**: ogni 9-23 s un tubo sfarfalla per un attimo.
+- **Attract mode**: in attesa e a fine partita gli inserti fanno tre giochi di luce a rotazione (onda dal fondo,
+  da sinistra a destra, scintille); i flipper no, cambiano colore solo quando colpiscono la pallina.
+- **Rifinitura cinematografica** (passaggio dopo il tone mapping): vignettatura 0,32, grana 0,028, aberrazione
+  cromatica 0,0008 solo ai bordi (a 0,0018 le cartoline in basso avevano le frange).
+
 ## 4. Texture
 
 - **Filtro anisotropico al massimo su tutte le texture** a caricamento finito (`_applyMaxAnisotropy`): il tavolo è visto
@@ -96,10 +112,10 @@ lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
 
 ## 7. Cosa manca ancora al modello (lista di lavoro)
 
-1. ~~Riflesso planare del piano~~ (fatto). Resta la mappa d'ambiente vera ad alta risoluzione per i cromati.
+1. ~~Riflesso planare del piano~~ e ~~mappa d'ambiente vera~~ (fatti).
 2. ~~Pallina a specchio vero~~ (fatto). Resta la scia quando è molto veloce.
 3. ~~Inserti come plastica~~ (fatto).
-4. Mobile: pareti laterali con grafica (side blades), grembiule con cartoline.
-5. Attract mode e vita a riposo (pioggia sulle vetrate, sfarfallio, fumo nei fasci).
+4. ~~Mobile: pareti laterali e cartoline~~ (fatto).
+5. ~~Attract mode, pioggia sulle vetrate, sfarfallio~~ (fatti). Resta il fumo nei fasci più mirato.
 6. Figura olografica (shader fresnel + scansione + disturbi): l'utente la prepara con Grok, va integrata; figura originale.
-7. Rifinitura cinematografica leggera (grana, vignettatura). Versione ridotta automatica per i telefoni.
+7. ~~Rifinitura cinematografica~~ e ~~qualità automatica per i telefoni~~ (fatte).
