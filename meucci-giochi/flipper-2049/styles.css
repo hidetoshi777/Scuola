@@ -535,26 +535,62 @@ dialog::backdrop {
   transform: scale(1.08);
 }
 
-/* Joy master: densità ologramma più alta */
+/* Joy cutout: piano piatto + shader CSS (scan / RGB / additive) */
+.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-stack {
+  background: transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 48%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 48%, transparent 98%);
+}
+.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-img,
+.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-ghost,
+.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-strip {
+  object-fit: contain;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+}
 .holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-img {
-  mix-blend-mode: screen;
-  filter: contrast(1.18) saturate(1.4) brightness(1.08);
+  mix-blend-mode: plus-lighter;
+  filter:
+    contrast(1.12)
+    saturate(1.35)
+    brightness(1.05)
+    drop-shadow(0 0 10px color-mix(in srgb, var(--holo-accent) 70%, transparent))
+    drop-shadow(0 0 28px color-mix(in srgb, #28d8ff 35%, transparent));
 }
 .holo-clip[data-theme="MEMORY_MAKER"].is-stable .holo-clip-img {
-  filter: contrast(1.18) saturate(1.4) brightness(1.08);
-  opacity: 0.98;
+  opacity: 0.96;
+  filter:
+    contrast(1.12)
+    saturate(1.35)
+    brightness(1.05)
+    drop-shadow(0 0 10px color-mix(in srgb, var(--holo-accent) 70%, transparent))
+    drop-shadow(0 0 28px color-mix(in srgb, #28d8ff 35%, transparent));
+  animation: holo-flicker 1.55s ease-in-out infinite;
 }
 .holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-ghost-cyan,
 .holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-ghost-magenta {
-  opacity: 0.42;
+  opacity: 0.48;
+  mix-blend-mode: screen;
 }
 .holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-glow {
   opacity: 1;
-  filter: blur(22px);
+  filter: blur(26px);
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    color-mix(in srgb, var(--holo-accent) 42%, transparent),
+    color-mix(in srgb, #28d8ff 18%, transparent) 45%,
+    transparent 72%
+  );
 }
-.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-stack {
-  -webkit-mask-image: linear-gradient(to bottom, #000 52%, transparent 96%);
-  mask-image: linear-gradient(to bottom, #000 52%, transparent 96%);
+.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-scan {
+  opacity: 0.9;
+  mix-blend-mode: screen;
+}
+@supports not (mix-blend-mode: plus-lighter) {
+  .holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-img {
+    mix-blend-mode: screen;
+  }
 }
 
 .holo-clip-ghost {

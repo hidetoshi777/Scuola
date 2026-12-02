@@ -3,7 +3,7 @@
 export const CLIPS = {
   MEMORY_MAKER: {
     id: 'MEMORY_MAKER',
-    src: './assets/holo/joy.jpg',
+    src: './assets/holo/joy.png',
     title: 'JOY // MEMORY LINK',
     sub: '',
     accent: '#ff3fa4',
