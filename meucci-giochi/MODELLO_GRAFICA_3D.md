@@ -87,6 +87,20 @@ lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
 - **Rifinitura cinematografica** (passaggio dopo il tone mapping): vignettatura 0,32, grana 0,028, aberrazione
   cromatica 0,0008 solo ai bordi (a 0,0018 le cartoline in basso avevano le frange).
 
+## 3e. Informazioni sul tavolo, scia e fumo
+
+- **Niente pannelli che fluttuano sopra gli oggetti**: il vecchio ologramma volante tagliava il bumper. Le informazioni
+  di gioco vanno **piatte sul piano**, in una zona libera: disco olografico additivo (anelli che si accendono coi
+  progressi: protocolli, bersagli, LOCK; scritta del momento al centro; braccio di scansione; lampo a ogni progresso).
+  Il canvas si ridisegna solo quando cambia lo stato (`setHoloProgress` chiamata da `syncUI`). Testo almeno 50 px su
+  un canvas da 512 per un disco da 9 cm, sennò dalla camera di gioco non si legge.
+- **Scritte lunghe degli inserti come targhette**: le scritte stampate nell'immagine del piano erano piccole e
+  sfocate; targhetta scura con filo colorato e testo grande, posata sopra la scritta vecchia per coprirla.
+- **Scia della pallina veloce**: lama di luce additiva (testa piena, coda che sfuma) allineata alla velocità, sopra
+  1,5 m/s, lunga fino a 9 cm; in rampa restano le perle. Va nascosta durante la cattura del cubo della pallina.
+- **Fumo mirato**: le lastre di fumo fisse vanno tenute bassissime (fanno la fascia lattiginosa); il fumo si vede dentro
+  coni di luce che compaiono sopra i flasher solo mentre sono accesi (texture di fumo che scorre, colore del flasher).
+
 ## 4. Texture
 
 - **Filtro anisotropico al massimo su tutte le texture** a caricamento finito (`_applyMaxAnisotropy`): il tavolo è visto
@@ -113,9 +127,9 @@ lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
 ## 7. Cosa manca ancora al modello (lista di lavoro)
 
 1. ~~Riflesso planare del piano~~ e ~~mappa d'ambiente vera~~ (fatti).
-2. ~~Pallina a specchio vero~~ (fatto). Resta la scia quando è molto veloce.
+2. ~~Pallina a specchio vero~~ e ~~scia quando è veloce~~ (fatti).
 3. ~~Inserti come plastica~~ (fatto).
 4. ~~Mobile: pareti laterali e cartoline~~ (fatto).
-5. ~~Attract mode, pioggia sulle vetrate, sfarfallio~~ (fatti). Resta il fumo nei fasci più mirato.
+5. ~~Attract mode, pioggia sulle vetrate, sfarfallio, fumo nei fasci~~ (fatti).
 6. Figura olografica (shader fresnel + scansione + disturbi): l'utente la prepara con Grok, va integrata; figura originale.
 7. ~~Rifinitura cinematografica~~ e ~~qualità automatica per i telefoni~~ (fatte).

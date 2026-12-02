@@ -1,6 +1,6 @@
 import { PinballPhysics } from './physics.js?v=12';
 import { Rules2049, MODES } from './rules.js?v=12';
-import { Scene2049 } from './scene3d.js?v=29';
+import { Scene2049 } from './scene3d.js?v=32';
 import { Audio2049 } from './audio.js?v=13';
 import { HoloClipPlayer, protocolHasHolo } from './holo-clip.js?v=7';
 
@@ -166,10 +166,10 @@ async function boot() {
         scene.triggerRecoil(0, -0.003, 0.004);
         audio.playDropTarget();
         if (rules.baselineRemaining.size === 4) {
-          scene.setHologramText('CONSTANT K', 'BASELINE OK · LOCK');
+          scene.setHologramText('BASELINE OK', 'LOCK ACCESO');
           audio.playHornSwell();
         } else {
-          scene.setHologramText('INTERLINKED', `CELLS · ${ev.label}`);
+          scene.setHologramText('BASELINE', `BERSAGLIO ${ev.label}`);
         }
       } else if (ev.type === 'rampMade') {
         scene.spawnImpactFX(ev.x, ev.z, ev.color, 14, true);
@@ -295,6 +295,7 @@ async function boot() {
     }
 
     scene.updateDMD(rules.score, rules.callout.title, rules.callout.sub, rules.multiplier, rules.ballNumber);
+    scene.setHoloProgress(rules.completedProtocols, rules.baselineRemaining, rules.locks, rules.lockLit, rules.multiballActive);
   }
 
   // Eventi tastiera
