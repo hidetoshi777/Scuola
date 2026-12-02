@@ -1,0 +1,182 @@
+/** Hologram clip overlays for NEON 2049 protocol unlocks. */
+
+export const CLIPS = {
+  MEMORY_MAKER: {
+    id: 'MEMORY_MAKER',
+    src: './assets/holo/joy.jpg',
+    title: 'MEMORY MAKER',
+    sub: 'Ana Stelline · ricordo materializzato',
+    duration: 4600,
+  },
+  LAS_VEGAS_DUST: {
+    id: 'LAS_VEGAS_DUST',
+    src: './assets/holo/vegas.jpg',
+    title: 'LAS VEGAS 2049',
+    sub: 'Deckard · polvere e neon',
+    duration: 4600,
+  },
+  SEA_WALL: {
+    id: 'SEA_WALL',
+    src: './assets/holo/sea-wall.jpg',
+    title: 'SEA WALL',
+    sub: 'Luv Chase · marea e inseguimento',
+    duration: 4600,
+  },
+  TRIAD_NEXUS: {
+    id: 'TRIAD_NEXUS',
+    src: './assets/holo/memory-orb.jpg',
+    title: 'TRIADE NEXUS-9',
+    sub: 'Tutti i protocolli · orbita di memoria',
+    duration: 5200,
+  },
+};
+
+const PHASES = ['is-forming', 'is-stable', 'is-tearing', 'is-dissolving'];
+
+export function protocolHasHolo(id) {
+  return Object.prototype.hasOwnProperty.call(CLIPS, id);
+}
+
+function clearPhaseClasses(el) {
+  if (!el) return;
+  el.classList.remove(...PHASES, 'is-active');
+}
+
+export class HoloClipPlayer {
+  /**
+   * @param {HTMLElement|null} root #holo-clip overlay
+   */
+  constructor(root) {
+    this.root = root;
+    this.figure = root?.querySelector('.holo-clip-figure') || null;
+    this.stack = root?.querySelector('.holo-clip-stack') || null;
+    this.img = root?.querySelector('.holo-clip-img') || null;
+    this.ghostCyan = root?.querySelector('.holo-clip-ghost-cyan') || null;
+    this.ghostMagenta = root?.querySelector('.holo-clip-ghost-magenta') || null;
+    this.titleEl = root?.querySelector('.holo-clip-title') || null;
+    this.subEl = root?.querySelector('.holo-clip-sub') || null;
+    this.queue = [];
+    this.playing = false;
+    this._timers = [];
+    this._prefetch = new Map();
+    this._reduced = typeof matchMedia === 'function'
+      && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  prefetchAll() {
+    for (const clip of Object.values(CLIPS)) {
+      if (this._prefetch.has(clip.src)) continue;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = clip.src;
+      this._prefetch.set(clip.src, img);
+    }
+  }
+
+  /** Enqueue a clip id (or play immediately if idle). */
+  play(id) {
+    if (!protocolHasHolo(id) || !this.root) return false;
+    this.queue.push(id);
+    if (!this.playing) this._drain();
+    return true;
+  }
+
+  /** Clear queue and stop current playback. */
+  stop() {
+    this.queue.length = 0;
+    this._clearTimers();
+    this.playing = false;
+    clearPhaseClasses(this.root);
+    if (this.root) {
+      this.root.hidden = true;
+      this.root.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  _clearTimers() {
+    for (const t of this._timers) clearTimeout(t);
+    this._timers.length = 0;
+  }
+
+  _schedule(fn, ms) {
+    const t = setTimeout(fn, ms);
+    this._timers.push(t);
+    return t;
+  }
+
+  _setGhostSrc(src) {
+    const url = `url("${src}")`;
+    if (this.ghostCyan) this.ghostCyan.style.backgroundImage = url;
+    if (this.ghostMagenta) this.ghostMagenta.style.backgroundImage = url;
+  }
+
+  _setPhase(phase) {
+    if (!this.root) return;
+    clearPhaseClasses(this.root);
+    this.root.classList.add('is-active', phase);
+  }
+
+  _drain() {
+    if (this.playing) return;
+    const next = this.queue.shift();
+    if (!next) return;
+    const clip = CLIPS[next];
+    if (!clip) {
+      this._drain();
+      return;
+    }
+    this._runClip(clip);
+  }
+
+  _runClip(clip) {
+    this.playing = true;
+    this._clearTimers();
+
+    if (this.img) {
+      this.img.src = clip.src;
+      this.img.alt = `${clip.title} — ${clip.sub}`;
+    }
+    this._setGhostSrc(clip.src);
+    if (this.titleEl) this.titleEl.textContent = clip.title;
+    if (this.subEl) this.subEl.textContent = clip.sub;
+
+    this.root.hidden = false;
+    this.root.setAttribute('aria-hidden', 'false');
+
+    const total = Math.max(1200, clip.duration || 4600);
+    if (this._reduced) {
+      this._setPhase('is-stable');
+      this._schedule(() => this._finish(), Math.min(1800, total));
+      return;
+    }
+
+    // Phase budget: form → stable → tear → dissolve ≈ total
+    const formMs = Math.round(total * 0.15);      // ~690 / 780
+    const tearMs = Math.round(total * 0.12);      // ~550 / 624
+    const dissolveMs = Math.round(total * 0.14);  // ~644 / 728
+    const stableMs = Math.max(400, total - formMs - tearMs - dissolveMs);
+
+    this._setPhase('is-forming');
+    this._schedule(() => {
+      this._setPhase('is-stable');
+      this._schedule(() => {
+        this._setPhase('is-tearing');
+        this._schedule(() => {
+          this._setPhase('is-dissolving');
+          this._schedule(() => this._finish(), dissolveMs);
+        }, tearMs);
+      }, stableMs);
+    }, formMs);
+  }
+
+  _finish() {
+    this._clearTimers();
+    clearPhaseClasses(this.root);
+    if (this.root) {
+      this.root.hidden = true;
+      this.root.setAttribute('aria-hidden', 'true');
+    }
+    this.playing = false;
+    this._drain();
+  }
+}

@@ -129,6 +129,7 @@ export class Rules2049 {
       };
       const [t, s, c] = labels[protoId];
       if (this.completedProtocols.size === 3) {
+        cues.triadComplete = true;
         const masterPts = this.addPoints(100000);
         this.multiplier = Math.min(8, this.multiplier + 2);
         this.setCallout('TRIADE NEXUS-9 COMPLETA!', `Tutti i 3 inserti segreti attivi! +${masterPts.toLocaleString('it-IT')}`, '#ff3fa4', 4.2);
@@ -149,6 +150,7 @@ export class Rules2049 {
       relaunchSaved: false,
       advanceBall: false,
       protocolUnlocked: null,
+      triadComplete: false,
     };
 
     if (ev.type === 'launch') {

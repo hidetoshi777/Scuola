@@ -2,6 +2,7 @@ import { PinballPhysics } from './physics.js?v=12';
 import { Rules2049, MODES } from './rules.js?v=12';
 import { Scene2049 } from './scene3d.js?v=29';
 import { Audio2049 } from './audio.js?v=13';
+import { HoloClipPlayer, protocolHasHolo } from './holo-clip.js?v=4';
 
 const BEST_KEY = 'neon-2049-best:v1';
 
@@ -21,6 +22,8 @@ async function boot() {
 
   const scene = new Scene2049(canvas, layout);
   const audio = new Audio2049();
+  const holo = new HoloClipPlayer(document.getElementById('holo-clip'));
+  holo.prefetchAll();
 
   // DOM refs
   const el = id => document.getElementById(id);
@@ -176,6 +179,12 @@ async function boot() {
       if (cues.protocolUnlocked) {
         scene.unlockProtocolInsert(cues.protocolUnlocked);
         audio.playHornSwell();
+        if (protocolHasHolo(cues.protocolUnlocked)) {
+          holo.play(cues.protocolUnlocked);
+        }
+        if (cues.triadComplete) {
+          holo.play('TRIAD_NEXUS');
+        }
       }
 
       for (const fl of cues.flashers) {
@@ -441,9 +450,17 @@ async function boot() {
         for (const pid of list) {
           rules.completedProtocols.add(pid);
           scene.unlockProtocolInsert(pid);
+          if (protocolHasHolo(pid)) holo.play(pid);
+        }
+        if (rules.completedProtocols.size >= 3) {
+          holo.play('TRIAD_NEXUS');
         }
         syncUI();
         return true;
+      }
+      if (act.type === 'showHolo') {
+        const id = act.id || 'MEMORY_MAKER';
+        return holo.play(id);
       }
       if (act.type === 'qaCamera') {
         scene.setQaCamera(act.mode || 'default');
