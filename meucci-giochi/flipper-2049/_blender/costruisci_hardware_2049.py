@@ -426,6 +426,23 @@ def make_materials() -> dict[str, bpy.types.Material]:
         "fl_neon": make_mat("FlipperNeon", (1.0, 0.56, 0.20), roughness=0.12, emission=(1.0, 0.52, 0.16), emission_strength=2.2),
         "fl_silicone": make_mat("FlipperSilicone", (0.92, 0.50, 0.18), roughness=0.30, clearcoat=0.7, emission=(1.0, 0.46, 0.12), emission_strength=0.55),
         "fl_smoke": make_mat("FlipperSmoke", (0.030, 0.034, 0.042), roughness=0.07, metalness=0.25, clearcoat=1.0),
+        # Incrociatore sospeso: livrea chiara laccata, vetro fumé illuminato, luci animate in scene3d.js
+        "car_paint": make_mat("CarPaint", (0.58, 0.57, 0.54), roughness=0.22, metalness=0.35, clearcoat=1.0),
+        "car_canopy": make_mat("CarCanopy", (0.015, 0.03, 0.045), roughness=0.05, metalness=0.2, clearcoat=1.0, emission=(0.10, 0.55, 0.85), emission_strength=0.35),
+        "car_beacon_a": make_mat("CarBeaconA", (1.0, 0.16, 0.12), roughness=0.2, emission=(1.0, 0.12, 0.08), emission_strength=2.0),
+        "car_beacon_b": make_mat("CarBeaconB", (0.16, 0.55, 1.0), roughness=0.2, emission=(0.12, 0.45, 1.0), emission_strength=2.0),
+        "car_neon": make_mat("CarNeon", (0.10, 0.80, 1.0), roughness=0.15, emission=(0.08, 0.76, 1.0), emission_strength=1.8),
+        "car_thrust": make_mat("CarThrust", (0.20, 0.75, 1.0), roughness=0.3, emission=(0.18, 0.70, 1.0), emission_strength=2.4),
+        "car_headlight": make_mat("CarHeadlight", (1.0, 0.92, 0.80), roughness=0.1, emission=(1.0, 0.90, 0.75), emission_strength=3.0),
+        "car_tail": make_mat("CarTail", (1.0, 0.10, 0.10), roughness=0.2, emission=(1.0, 0.06, 0.06), emission_strength=2.0),
+        # Rampe: canale acrilico traslucido colorato e striscia LED (l'inseguitore lo anima scene3d.js)
+        "ramp_acrylic_amber": make_mat("RampAcrylicAmber", (0.95, 0.46, 0.12), roughness=0.05, clearcoat=1.0, emission=(1.0, 0.42, 0.10), emission_strength=0.05, alpha=0.20),
+        "ramp_acrylic_cyan": make_mat("RampAcrylicCyan", (0.12, 0.70, 0.95), roughness=0.05, clearcoat=1.0, emission=(0.10, 0.70, 1.0), emission_strength=0.05, alpha=0.20),
+        "ramp_led_amber": make_mat("RampLEDAmber", (1.0, 0.55, 0.18), roughness=0.3, emission=(1.0, 0.50, 0.14), emission_strength=1.2),
+        "ramp_led_cyan": make_mat("RampLEDCyan", (0.20, 0.80, 1.0), roughness=0.3, emission=(0.14, 0.78, 1.0), emission_strength=1.2),
+        # Vetrine: vetro della campana e carta metallizzata dell'origami
+        "display_glass": make_mat("DisplayGlass", (0.86, 0.92, 1.0), roughness=0.02, metalness=0.0, clearcoat=1.0, alpha=0.10),
+        "origami_foil": make_mat("OrigamiFoil", (0.80, 0.82, 0.86), roughness=0.30, metalness=0.55, clearcoat=0.4, emission=(0.12, 0.60, 0.85), emission_strength=0.06),
     }
 
 
@@ -541,6 +558,8 @@ def build_wireform_ramp(
     tube_mat: bpy.types.Material,
     brass_mat: bpy.types.Material,
     accent_mat: bpy.types.Material,
+    acrylic_mat: bpy.types.Material,
+    led_mat: bpy.types.Material,
 ) -> list[bpy.types.Object]:
     objs: list[bpy.types.Object] = []
     pts_bl = [to_bl(p[0], p[1], p[2]) for p in pts_three]
@@ -602,41 +621,91 @@ def build_wireform_ramp(
         mobj.data.materials.append(mat)
         return mobj
 
-    half_w = 0.0175
-    rail_l_pts = [p + lat * half_w + Vector((0.0, 0.0, 0.008)) for p, lat in zip(samples, side_vecs)]
-    rail_r_pts = [p - lat * half_w + Vector((0.0, 0.0, 0.008)) for p, lat in zip(samples, side_vecs)]
-    floor_l_pts = [p + lat * (half_w * 0.55) + Vector((0.0, 0.0, -0.010)) for p, lat in zip(samples, side_vecs)]
-    floor_r_pts = [p - lat * (half_w * 0.55) + Vector((0.0, 0.0, -0.010)) for p, lat in zip(samples, side_vecs)]
+    # --- Canale in acrilico colorato: la pallina rotola sul fondo (fondo = traiettoria della fisica) ---
+    half_w = 0.0170
+    # profilo a U (offset laterale, quota) rispetto al punto della traiettoria
+    profile = [(-half_w, 0.0105), (-half_w, 0.0012), (-half_w + 0.004, -0.0006), (half_w - 0.004, -0.0006), (half_w, 0.0012), (half_w, 0.0105)]
+    ch_mesh = bpy.data.meshes.new(f"{name}_Channel_Mesh")
+    bm = bmesh.new()
+    grid = [[bm.verts.new(c + lat * off + Vector((0.0, 0.0, dz))) for off, dz in profile] for c, lat in zip(samples, side_vecs)]
+    for i in range(len(grid) - 1):
+        for j in range(len(profile) - 1):
+            bm.faces.new([grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(ch_mesh)
+    bm.free()
+    channel = bpy.data.objects.new(f"{name}_Channel", ch_mesh)
+    bpy.context.scene.collection.objects.link(channel)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = channel
+    channel.select_set(True)
+    sol = channel.modifiers.new("Spessore", "SOLIDIFY")
+    sol.thickness = 0.0016
+    sol.offset = -1.0
+    bpy.ops.object.modifier_apply(modifier=sol.name)
+    set_smooth(channel)
+    channel.data.materials.append(acrylic_mat)
+    objs.append(channel)
 
-    objs.append(make_wire_curve(f"{name}_RailL", rail_l_pts, 0.0024, tube_mat))
-    objs.append(make_wire_curve(f"{name}_RailR", rail_r_pts, 0.0024, tube_mat))
-    objs.append(make_wire_curve(f"{name}_TrackL", floor_l_pts, 0.0019, tube_mat))
-    objs.append(make_wire_curve(f"{name}_TrackR", floor_r_pts, 0.0019, tube_mat))
+    # Binari cromati sul bordo delle sponde
+    top_l = [p + lat * (half_w + 0.0004) + Vector((0.0, 0.0, 0.0118)) for p, lat in zip(samples, side_vecs)]
+    top_r = [p - lat * (half_w + 0.0004) + Vector((0.0, 0.0, 0.0118)) for p, lat in zip(samples, side_vecs)]
+    objs.append(make_wire_curve(f"{name}_RailL", top_l, 0.0017, tube_mat))
+    objs.append(make_wire_curve(f"{name}_RailR", top_r, 0.0017, tube_mat))
 
-    # Traversine a U e pilastrini di supporto ogni 6 campioni
-    for idx in range(3, len(samples) - 2, 6):
+    # Striscia LED con UV lungo la rampa (u = 0..1): in scene3d.js ci scorre sopra l'inseguitore di luce
+    for side, sgn in (("L", 1.0), ("R", -1.0)):
+        led_mesh = bpy.data.meshes.new(f"{name}_LED{side}_Mesh")
+        bm = bmesh.new()
+        uv_layer = bm.loops.layers.uv.new("UVMap")
+        rows = []
+        for c, lat in zip(samples, side_vecs):
+            base = c + lat * sgn * (half_w + 0.0017)
+            rows.append((bm.verts.new(base + Vector((0.0, 0.0, 0.0030))), bm.verts.new(base + Vector((0.0, 0.0, 0.0068)))))
+        n_r = len(rows)
+        for i in range(n_r - 1):
+            f = bm.faces.new([rows[i][0], rows[i + 1][0], rows[i + 1][1], rows[i][1]])
+            u0, u1 = i / (n_r - 1), (i + 1) / (n_r - 1)
+            for loop, uv in zip(f.loops, ((u0, 0.0), (u1, 0.0), (u1, 1.0), (u0, 1.0))):
+                loop[uv_layer].uv = uv
+        bm.to_mesh(led_mesh)
+        bm.free()
+        led = bpy.data.objects.new(f"{name}_LED{side}", led_mesh)
+        bpy.context.scene.collection.objects.link(led)
+        led.data.materials.append(led_mat)
+        objs.append(led)
+
+    # Costole a U cromate che abbracciano il canale da sotto
+    for idx in range(3, len(samples) - 2, 5):
         c = samples[idx]
         lat = side_vecs[idx]
-        p_rl = c + lat * half_w + Vector((0.0, 0.0, 0.008))
-        p_bl = c + lat * (half_w * 0.65) + Vector((0.0, 0.0, -0.011))
-        p_br = c - lat * (half_w * 0.65) + Vector((0.0, 0.0, -0.011))
-        p_rr = c - lat * half_w + Vector((0.0, 0.0, 0.008))
-        objs.append(make_wire_curve(f"{name}_Rib_{idx}", [p_rl, p_bl, p_br, p_rr], 0.0018, tube_mat))
-        # Pilastrino verticale su bordo esterno della rampa dove alto dal piano
-        if c.z > 0.025 and idx in (9, 21, 33):
-            foot = p_rl if abs(p_rl.x) > abs(p_rr.x) else p_rr
-            objs.append(add_cyl(f"{name}_Post_{idx}", (foot.x, foot.y, foot.z * 0.5), 0.0032, foot.z, brass_mat, verts=12, bevel=0.0))
-            objs.append(add_cyl(f"{name}_Flange_{idx}", (foot.x, foot.y, 0.002), 0.0065, 0.004, brass_mat, verts=14, bevel=0.0005))
+        rib = [
+            c + lat * (half_w + 0.0012) + Vector((0.0, 0.0, 0.0110)),
+            c + lat * (half_w + 0.0012) + Vector((0.0, 0.0, 0.0005)),
+            c + lat * (half_w - 0.0035) + Vector((0.0, 0.0, -0.0030)),
+            c - lat * (half_w - 0.0035) + Vector((0.0, 0.0, -0.0030)),
+            c - lat * (half_w + 0.0012) + Vector((0.0, 0.0, 0.0005)),
+            c - lat * (half_w + 0.0012) + Vector((0.0, 0.0, 0.0110)),
+        ]
+        objs.append(make_wire_curve(f"{name}_Rib_{idx}", rib, 0.0011, tube_mat))
+        # Pilastrini d'ottone dove la rampa è alta sul piano
+        if c.z > 0.022 and (idx - 3) % 10 == 0:
+            for sgn in (1.0, -1.0):
+                foot = c + lat * sgn * (half_w - 0.002)
+                h = c.z - 0.0035
+                objs.append(add_cyl(f"{name}_Post_{idx}_{sgn}", (foot.x, foot.y, h * 0.5), 0.0021, h, brass_mat, verts=12, bevel=0.0))
+                objs.append(add_cyl(f"{name}_Flange_{idx}_{sgn}", (foot.x, foot.y, 0.0018), 0.0048, 0.0036, brass_mat, verts=16, bevel=0.0005))
 
-    # Portale d'ingresso lucido luminoso sopra l'imbocco della rampa
+    # Portale d'ingresso: arco cromato con insegna luminosa
     p0, p1 = samples[0], samples[2]
     lat0 = side_vecs[0]
     ang = math.atan2(p1.y - p0.y, p1.x - p0.x)
-    objs.append(add_box(f"{name}_GateTop", (p0.x, p0.y, 0.044), (0.014, 0.052, 0.007), brass_mat, bevel=0.0015, rot=(0.0, 0.0, ang)))
-    objs.append(add_box(f"{name}_GateGlow", (p0.x, p0.y, 0.040), (0.010, 0.044, 0.004), accent_mat, bevel=0.0005, rot=(0.0, 0.0, ang)))
+    objs.append(add_box(f"{name}_GateTop", (p0.x, p0.y, 0.044), (0.012, 0.050, 0.006), tube_mat, bevel=0.0018, rot=(0.0, 0.0, ang)))
+    objs.append(add_box(f"{name}_GateGlow", (p0.x, p0.y, 0.0398), (0.008, 0.042, 0.0028), accent_mat, bevel=0.0006, rot=(0.0, 0.0, ang)))
     for sgn in (-1.0, 1.0):
-        px, py = p0.x + lat0.x * sgn * 0.024, p0.y + lat0.y * sgn * 0.024
-        objs.append(add_cyl(f"{name}_GatePillar_{sgn}", (px, py, 0.022), 0.0035, 0.044, tube_mat, verts=12))
+        px, py = p0.x + lat0.x * sgn * 0.0235, p0.y + lat0.y * sgn * 0.0235
+        objs.append(add_cyl(f"{name}_GatePillar_{sgn}", (px, py, 0.022), 0.0030, 0.044, tube_mat, verts=14, bevel=0.0))
+        objs.append(add_cyl(f"{name}_GateFoot_{sgn}", (px, py, 0.0018), 0.0055, 0.0036, brass_mat, verts=16, bevel=0.0005))
 
     return objs
 
@@ -649,18 +718,14 @@ def build_spinner_car(mats: dict[str, bpy.types.Material], spot: dict) -> bpy.ty
     parts.append(add_cyl("SpinnerDeckLegA", (-0.052, -0.042, -0.042), 0.004, 0.082, mats["brass"], verts=14))
     parts.append(add_cyl("SpinnerDeckLegB", (0.045, 0.040, -0.042), 0.004, 0.082, mats["brass"], verts=14))
 
-    # Telaio angolare Spinner estilo retro-cyberpunk (lungo asse X locale)
-    chassis = add_prism("CarChassis", [(-0.056, -0.022), (0.060, -0.014), (0.060, 0.014), (-0.056, 0.022)], 0.006, 0.026, mats["slate"], bevel=0.002)
-    parts.append(chassis)
-    cab = add_prism("CarCabin", [(-0.028, -0.017), (0.030, -0.011), (0.030, 0.011), (-0.028, 0.017)], 0.024, 0.040, mats["gunmetal"], bevel=0.002)
-    parts.append(cab)
-    parts.append(add_box("CarWindshield", (0.016, 0.0, 0.032), (0.028, 0.026, 0.009), mats["neon_amber"], bevel=0.001))
-    for sy in (-0.024, 0.024):
-        parts.append(add_box(f"CarPod_{sy}", (-0.012, sy, 0.016), (0.064, 0.012, 0.016), mats["gunmetal"], bevel=0.002))
-        parts.append(add_box(f"CarThruster_{sy}", (-0.046, sy, 0.016), (0.006, 0.009, 0.009), mats["neon_cyan"], bevel=0.001))
-    parts.append(add_box("CarTrimLine", (0.004, 0.0, 0.018), (0.114, 0.048, 0.003), mats["brass"], bevel=0.0005))
+    # Piazzola d'atterraggio: griglia di luci di pista (l'auto vera è un pezzo mobile in dynamic_toys)
+    for k in range(5):
+        lx = -0.050 + k * 0.025
+        for ly in (-0.046, 0.046):
+            parts.append(add_cyl(f"PadLight_{k}_{ly}", (lx, ly, 0.0008), 0.0022, 0.0016, mats["gi_warm"], verts=12, bevel=0.0004))
+    parts.append(add_torus("PadRing", (0.0, 0.0, 0.0006), 0.036, 0.0010, mats["brass"], maj_seg=48, min_seg=8))
 
-    car = join_objects(parts, "Setpiece_SpinnerCar", apply_loc=False)
+    car = join_objects(parts, "Setpiece_CarDeck", apply_loc=False)
     bl = to_bl(spot["x"], spot["y"], spot["z"])
     car.location = bl
     car.rotation_euler = (0.0, 0.0, -spot.get("yaw", 0.45))
@@ -771,8 +836,11 @@ def build_table_hardware(mats: dict[str, bpy.types.Material]) -> list[bpy.types.
 
     # 4. Rampe wireform cromate + staffe
     for rmp in LAYOUT["ramps"]:
-        accent = mats["neon_amber"] if "vegas" in rmp["id"] else mats["neon_cyan"]
-        objs.extend(build_wireform_ramp(f"Ramp_{rmp['id']}", rmp["pts"], mats["chrome"], mats["brass"], accent))
+        vegas = "vegas" in rmp["id"]
+        accent = mats["neon_amber"] if vegas else mats["neon_cyan"]
+        acrylic = mats["ramp_acrylic_amber"] if vegas else mats["ramp_acrylic_cyan"]
+        led = mats["ramp_led_amber"] if vegas else mats["ramp_led_cyan"]
+        objs.extend(build_wireform_ramp(f"Ramp_{rmp['id']}", rmp["pts"], mats["chrome"], mats["brass"], accent, acrylic, led))
 
     # 5. Monolite Wallace sopra lo scoop
     wm = LAYOUT["setpieces"]["wallaceMonolith"]
@@ -803,49 +871,112 @@ def build_table_hardware(mats: dict[str, bpy.types.Material]) -> list[bpy.types.
     return objs
 
 
-def build_wooden_horse(mats: dict[str, bpy.types.Material], loc_three: tuple[float, float, float], yaw: float) -> bpy.types.Object:
-    """Miniatura 3D del cavallino di legno intagliato '6.10.21' su piedistallo con targhetta incisa."""
+def build_display_case(prefix: str, mats: dict[str, bpy.types.Material], ring_mat: bpy.types.Material, radius: float, height: float) -> list[bpy.types.Object]:
+    """Vetrina da museo: base tonda canna di fucile, ghiera d'ottone, anello di luce, campana di vetro con pomolo."""
     parts: list[bpy.types.Object] = []
-    # Piedistallo ottone + ardesia + anello caldo + targhetta frontale 6 · 10 · 21
-    parts.append(add_box("HorsePlinthBrass", (0.0, 0.0, 0.0025), (0.046, 0.030, 0.005), mats["brass"], bevel=0.0012))
-    parts.append(add_box("HorsePlinthTop", (0.0, 0.0, 0.0065), (0.041, 0.025, 0.004), mats["slate_dark"], bevel=0.001))
-    parts.append(add_box("HorseUnderGlow", (0.0, 0.0, 0.0048), (0.043, 0.027, 0.002), mats["gi_warm"], bevel=0.0005))
-    # Targhetta UV frontale (-Y guarda verso il giocatore)
+    parts.append(add_cyl(f"{prefix}Base", (0.0, 0.0, 0.0030), radius + 0.0030, 0.0060, mats["gunmetal"], verts=48, bevel=0.0012))
+    parts.append(add_cyl(f"{prefix}Deck", (0.0, 0.0, 0.0068), radius - 0.0010, 0.0016, mats["slate_dark"], verts=48, bevel=0.0005))
+    parts.append(add_torus(f"{prefix}BrassRing", (0.0, 0.0, 0.0062), radius + 0.0008, 0.0011, mats["brass"], maj_seg=56, min_seg=10))
+    parts.append(add_torus(f"{prefix}LightRing", (0.0, 0.0, 0.0072), radius - 0.0020, 0.0006, ring_mat, maj_seg=56, min_seg=8))
+
+    # Campana di vetro per rivoluzione di un profilo (raggio, quota)
+    prof = [(radius, 0.0), (radius, height * 0.80), (radius * 0.94, height * 0.91), (radius * 0.74, height * 0.975), (radius * 0.42, height), (0.0004, height)]
+    mesh = bpy.data.meshes.new(f"{prefix}Glass_Mesh")
+    bm = bmesh.new()
+    vs = [bm.verts.new((r, 0.0, z + 0.0076)) for r, z in prof]
+    es = [bm.edges.new((vs[i], vs[i + 1])) for i in range(len(vs) - 1)]
+    bmesh.ops.spin(bm, geom=vs + es, cent=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), angle=math.tau, steps=56, use_merge=True)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    glass = bpy.data.objects.new(f"{prefix}Glass", mesh)
+    bpy.context.scene.collection.objects.link(glass)
+    set_smooth(glass)
+    glass.data.materials.append(mats["display_glass"])
+    parts.append(glass)
+    parts.append(add_cyl(f"{prefix}Knob", (0.0, 0.0, height + 0.0090), 0.0024, 0.0028, mats["brass"], verts=20, bevel=0.0009))
+    return parts
+
+
+def skin_sculpture(name: str, verts: list[tuple[float, float, float]], radii: list[tuple[float, float]], edges: list[tuple[int, int]], mat: bpy.types.Material, subsurf: int = 1) -> bpy.types.Object:
+    """Corpo unico da scheletro (modificatore Skin) + Subsurf, lasciato a faccette come un intaglio a coltello."""
+    mesh = bpy.data.meshes.new(f"{name}_Mesh")
+    mesh.from_pydata(verts, edges, [])
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    skin = obj.modifiers.new("Skin", "SKIN")
+    skin.use_smooth_shade = False
+    sv = mesh.skin_vertices[0].data
+    for i, (rx, ry) in enumerate(radii):
+        sv[i].radius = (rx, ry)
+    sv[0].use_root = True
+    sub = obj.modifiers.new("Sub", "SUBSURF")
+    sub.levels = subsurf
+    sub.render_levels = subsurf
+    bpy.ops.object.modifier_apply(modifier=skin.name)
+    bpy.ops.object.modifier_apply(modifier=sub.name)
+    for poly in obj.data.polygons:
+        poly.use_smooth = False  # faccette nette: legno intagliato
+    obj.data.materials.append(mat)
+    return obj
+
+
+def build_wooden_horse(mats: dict[str, bpy.types.Material], loc_three: tuple[float, float, float], yaw: float) -> bpy.types.Object:
+    """Cavallino di legno intagliato (disegno originale) in vetrina, con targhetta 6 · 10 · 21."""
+    parts = build_display_case("Horse", mats, mats["gi_warm"], 0.026, 0.056)
     plaque = add_uv_prism(
         "HorsePlaque",
-        [(-0.018, -0.0158), (0.018, -0.0158), (0.018, -0.0138), (-0.018, -0.0138)],
-        0.0012,
-        0.0078,
+        [(-0.016, -0.0300), (0.016, -0.0300), (0.016, -0.0282), (-0.016, -0.0282)],
+        0.0008,
+        0.0056,
         mats["plastics"],
         (0.52, 0.01, 0.98, 0.15),
-        bevel=0.0004,
+        bevel=0.0003,
     )
     parts.append(plaque)
 
-    # Corpo intagliato del cavallino (profilo lungo X: testa a +X, coda a -X)
-    w_mat = mats["wood_carved"]
-    d_mat = mats["wood_dark"]
-    # Torso arrotondato + petto + groppa
-    parts.append(add_cyl("HorseBarrel", (0.0, 0.0, 0.0245), 0.0068, 0.025, w_mat, verts=16, rot=(0.0, math.radians(90), 0.0), bevel=0.0022))
-    parts.append(add_cyl("HorseChest", (0.010, 0.0, 0.026), 0.0072, 0.010, w_mat, verts=16, rot=(0.0, math.radians(75), 0.0), bevel=0.002))
-    parts.append(add_cyl("HorseHaunch", (-0.010, 0.0, 0.025), 0.0068, 0.010, w_mat, verts=16, rot=(0.0, math.radians(95), 0.0), bevel=0.002))
-    # 4 zampe intagliate leggermente divaricate
-    for lx, ly, tilt in ((0.0105, -0.0042, 0.08), (0.0105, 0.0042, 0.05), (-0.0105, -0.0042, -0.08), (-0.0105, 0.0042, -0.06)):
-        parts.append(add_cyl(f"HorseLeg_{lx}_{ly}", (lx, ly, 0.0155), 0.0023, 0.016, w_mat, verts=10, rot=(0.0, tilt, 0.0), bevel=0.0006))
-        parts.append(add_cyl(f"HorseHoof_{lx}_{ly}", (lx + tilt * 0.006, ly, 0.0088), 0.0025, 0.003, d_mat, verts=10, bevel=0.0004))
-    # Collo arcuato caratteristico del cavallino di K + criniera brunita
-    parts.append(add_cyl("HorseNeck", (0.0145, 0.0, 0.0355), 0.0052, 0.019, w_mat, verts=14, rot=(0.0, math.radians(28), 0.0), bevel=0.0018))
-    parts.append(add_box("HorseMane", (0.0118, 0.0, 0.0375), (0.0035, 0.0028, 0.017), d_mat, rot=(0.0, math.radians(26), 0.0), bevel=0.0008))
-    # Testa e muso scolpito piegato verso il basso + orecchie
-    parts.append(add_box("HorseHead", (0.0205, 0.0, 0.0432), (0.0125, 0.0068, 0.0072), w_mat, rot=(0.0, math.radians(36), 0.0), bevel=0.0018))
-    parts.append(add_box("HorseSnout", (0.0258, 0.0, 0.0398), (0.0075, 0.0048, 0.0052), d_mat, rot=(0.0, math.radians(42), 0.0), bevel=0.0012))
-    for ey in (-0.0024, 0.0024):
-        parts.append(add_box(f"HorseEar_{ey}", (0.0178, ey, 0.0482), (0.0022, 0.0018, 0.0048), d_mat, rot=(0.0, math.radians(-12), 0.0), bevel=0.0004))
-    # Coda intagliata
-    parts.append(add_box("HorseTail", (-0.0168, 0.0, 0.0215), (0.0042, 0.0036, 0.014), d_mat, rot=(0.0, math.radians(-24), 0.0), bevel=0.0010))
+    # Scheletro: muso a +X, quote sopra il ripiano della vetrina (z = 0.0076)
+    z0 = 0.0076
+    V = [
+        (-0.013, 0.0, 0.020), (0.000, 0.0, 0.0215), (0.0115, 0.0, 0.022),    # 0 groppa, 1 ventre, 2 petto
+        (0.0150, 0.0, 0.0275), (0.0185, 0.0, 0.0355), (0.0195, 0.0, 0.0385),  # 3-5 collo, nuca
+        (0.0275, 0.0, 0.0345),                                                  # 6 muso
+        (0.0105, -0.0033, 0.0160), (0.0115, -0.0036, 0.0090), (0.0120, -0.0036, 0.0020),   # 7-9 anteriore sx
+        (0.0105, 0.0033, 0.0160), (0.0100, 0.0036, 0.0090), (0.0095, 0.0036, 0.0020),      # 10-12 anteriore dx (passo)
+        (-0.0120, -0.0033, 0.0155), (-0.0140, -0.0036, 0.0090), (-0.0125, -0.0036, 0.0020),  # 13-15 posteriore sx
+        (-0.0120, 0.0033, 0.0155), (-0.0110, 0.0036, 0.0090), (-0.0115, 0.0036, 0.0020),    # 16-18 posteriore dx
+        (-0.0175, 0.0, 0.0225), (-0.0215, 0.0, 0.0150),                         # 19-20 coda
+        (0.0185, -0.0016, 0.0425), (0.0185, 0.0016, 0.0425),                    # 21-22 orecchie
+    ]
+    V = [(x, y, z + z0) for x, y, z in V]
+    R = [
+        (0.0058, 0.0050), (0.0064, 0.0056), (0.0060, 0.0052),
+        (0.0040, 0.0034), (0.0033, 0.0029), (0.0034, 0.0030),
+        (0.0024, 0.0021),
+        (0.0024, 0.0022), (0.0017, 0.0017), (0.0019, 0.0019),
+        (0.0024, 0.0022), (0.0017, 0.0017), (0.0019, 0.0019),
+        (0.0030, 0.0026), (0.0018, 0.0017), (0.0019, 0.0019),
+        (0.0030, 0.0026), (0.0018, 0.0017), (0.0019, 0.0019),
+        (0.0016, 0.0014), (0.0010, 0.0009),
+        (0.0008, 0.0006), (0.0008, 0.0006),
+    ]
+    E = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6),
+         (2, 7), (7, 8), (8, 9), (2, 10), (10, 11), (11, 12),
+         (0, 13), (13, 14), (14, 15), (0, 16), (16, 17), (17, 18),
+         (0, 19), (19, 20), (5, 21), (5, 22)]
+    parts.append(skin_sculpture("HorseBody", V, R, E, mats["wood_carved"], subsurf=1))
+    # Criniera intagliata in legno scuro lungo il collo
+    for k in range(4):
+        t = k / 3.0
+        mx = 0.0145 + 0.0045 * t
+        mz = z0 + 0.0300 + 0.0095 * t
+        parts.append(add_box(f"HorseMane_{k}", (mx - 0.0018, 0.0, mz + 0.0012), (0.0030, 0.0016, 0.0034), mats["wood_dark"], rot=(0.0, math.radians(-30), 0.0), bevel=0.0004))
 
     horse = join_objects(parts, "Setpiece_WoodenHorse", apply_loc=False)
-    horse.scale = (1.45, 1.45, 1.45)
     horse.location = to_bl(*loc_three)
     horse.rotation_euler = (0.0, 0.0, yaw)
     bpy.context.view_layer.objects.active = horse
@@ -855,112 +986,75 @@ def build_wooden_horse(mats: dict[str, bpy.types.Material], loc_three: tuple[flo
 
 
 def build_origami_unicorn(mats: dict[str, bpy.types.Material], loc_three: tuple[float, float, float], yaw: float) -> bpy.types.Object:
-    """Scultura Origami Unicorno di Gaff: 4 zampe triangolari staccate (aria sotto la pancia), collo eretto, muso distinto, coda bassa e lungo corno appuntito!"""
-    parts: list[bpy.types.Object] = []
-    parts.append(add_box("UniPlinthBrass", (0.0, 0.0, 0.0025), (0.044, 0.028, 0.005), mats["brass"], bevel=0.0012))
-    parts.append(add_box("UniPlinthTop", (0.0, 0.0, 0.0065), (0.039, 0.023, 0.004), mats["slate_dark"], bevel=0.001))
-    parts.append(add_box("UniUnderGlow", (0.0, 0.0, 0.0048), (0.041, 0.025, 0.002), mats["neon_cyan"], bevel=0.0005))
+    """Unicorno origami in vetrina: un foglio piegato a tenda lungo la schiena (disegno originale).
 
-    def make_origami_piece(pname: str, verts_list: list[tuple[float, float, float]], faces_idx: list[tuple[int, int, int]], mat: bpy.types.Material) -> bpy.types.Object:
-        m = bpy.data.meshes.new(f"{pname}_Mesh")
-        bm_p = bmesh.new()
-        bvs = [bm_p.verts.new(v) for v in verts_list]
-        for i0, i1, i2 in faces_idx:
-            try:
-                bm_p.faces.new([bvs[i0], bvs[i1], bvs[i2]])
-            except ValueError:
-                pass
-        bmesh.ops.recalc_face_normals(bm_p, faces=bm_p.faces)
-        bm_p.to_mesh(m)
-        bm_p.free()
-        for poly in m.polygons:
+    Il profilo laterale è un unico poligono; i due fianchi si aprono verso il basso, così le zampe si separano
+    come in un vero origami. Criniera a zig-zag e corno a spigoli vivi, carta metallizzata.
+    """
+    parts = build_display_case("Uni", mats, mats["neon_cyan"], 0.026, 0.060)
+    z0 = 0.0076
+    # Profilo laterale (x avanti, z su), in senso orario dalla punta della coda
+    prof = [
+        (-0.0230, 0.0170), (-0.0160, 0.0265), (0.0040, 0.0275), (0.0110, 0.0305),
+        (0.0165, 0.0420), (0.0195, 0.0440), (0.0270, 0.0370), (0.0245, 0.0345),
+        (0.0175, 0.0365), (0.0135, 0.0280), (0.0150, 0.0200), (0.0170, 0.0010),
+        (0.0135, 0.0010), (0.0095, 0.0185), (-0.0085, 0.0190), (-0.0105, 0.0010),
+        (-0.0140, 0.0010), (-0.0150, 0.0185), (-0.0175, 0.0225),
+    ]
+
+    def fold_y(z: float) -> float:
+        return 0.00045 + max(0.0, 0.0285 - z) * 0.24
+
+    for side, sgn in (("L", 1.0), ("R", -1.0)):
+        mesh = bpy.data.meshes.new(f"UniSheet{side}_Mesh")
+        bm = bmesh.new()
+        vs = [bm.verts.new((x, sgn * fold_y(z), z + z0)) for x, z in prof]
+        for i in range(len(vs)):
+            bm.edges.new((vs[i], vs[(i + 1) % len(vs)]))
+        bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=bm.edges[:])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(mesh)
+        bm.free()
+        sheet = bpy.data.objects.new(f"UniSheet{side}", mesh)
+        bpy.context.scene.collection.objects.link(sheet)
+        bpy.ops.object.select_all(action="DESELECT")
+        bpy.context.view_layer.objects.active = sheet
+        sheet.select_set(True)
+        sol = sheet.modifiers.new("Carta", "SOLIDIFY")
+        sol.thickness = 0.00035
+        bpy.ops.object.modifier_apply(modifier=sol.name)
+        for poly in sheet.data.polygons:
             poly.use_smooth = False
-        o = bpy.data.objects.new(pname, m)
-        bpy.context.scene.collection.objects.link(o)
-        o.data.materials.append(mat)
-        return o
+        sheet.data.materials.append(mats["origami_foil"])
+        parts.append(sheet)
 
-    f_mat = mats["origami_chrome"]
-    # 1. Busto sfaccettato a diamante origami (sospeso a Z = 0.021..0.031 -> aria libera sotto la pancia!)
-    torso_v = [
-        (-0.015, 0.0, 0.027),   # 0 petto anteriore
-        (-0.010, -0.0052, 0.029),  # 1 spalla SX
-        (-0.010, 0.0052, 0.029),   # 2 spalla DX
-        (0.002, 0.0, 0.0315),   # 3 dorso
-        (0.001, 0.0, 0.0210),   # 4 ventre
-        (0.013, -0.0048, 0.0285),  # 5 anca SX
-        (0.013, 0.0048, 0.0285),   # 6 anca DX
-        (0.017, 0.0, 0.0295),   # 7 groppa
-    ]
-    torso_f = [
-        (0, 3, 1), (0, 2, 3), (0, 1, 4), (0, 4, 2),
-        (1, 3, 5), (2, 6, 3), (1, 5, 4), (2, 4, 6),
-        (3, 7, 5), (3, 6, 7), (5, 7, 4), (6, 4, 7),
-    ]
-    parts.append(make_origami_piece("UniTorso", torso_v, torso_f, f_mat))
+    # Corno: piramide sottile a tre spigoli dalla fronte, in avanti e in alto
+    hb = (0.0200, z0 + 0.0435)
+    tip = (0.0300, 0.0, z0 + 0.0590)
+    horn_v = [(hb[0] - 0.0012, -0.0010, hb[1]), (hb[0] - 0.0012, 0.0010, hb[1]), (hb[0] + 0.0014, 0.0, hb[1] - 0.0004), tip]
+    hmesh = bpy.data.meshes.new("UniHorn_Mesh")
+    hmesh.from_pydata(horn_v, [], [(0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 1)])
+    horn = bpy.data.objects.new("UniHorn", hmesh)
+    bpy.context.scene.collection.objects.link(horn)
+    horn.data.materials.append(mats["gold_monolith"])
+    parts.append(horn)
 
-    # 2. Quattro zampe piramidali triangolari distinte appoggiate sul piedistallo (Z = 0.008)
-    for tag, sx, fx, sgn in (("FL", -0.011, -0.0135, -1.0), ("FR", -0.011, -0.0135, 1.0), ("BL", 0.012, 0.0145, -1.0), ("BR", 0.012, 0.0145, 1.0)):
-        lv = [
-            (sx - 0.0032, sgn * 0.0046, 0.028),
-            (sx + 0.0032, sgn * 0.0046, 0.028),
-            (sx, sgn * 0.0016, 0.023),
-            (fx, sgn * 0.0042, 0.008),
-        ]
-        lf = [(0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 1)]
-        parts.append(make_origami_piece(f"UniLeg_{tag}", lv, lf, f_mat))
-
-    # 3. Collo svettante piegato verso l'alto-avanti (Z = 0.027 -> 0.048)
-    neck_v = [
-        (-0.015, 0.0, 0.026),      # 0 base petto
-        (-0.009, -0.0042, 0.029),  # 1 base SX
-        (-0.009, 0.0042, 0.029),   # 2 base DX
-        (-0.006, 0.0, 0.031),      # 3 garrese
-        (-0.017, 0.0, 0.049),      # 4 nuca alta
-        (-0.020, -0.0026, 0.043),  # 5 gola SX
-        (-0.020, 0.0026, 0.043),   # 6 gola DX
-    ]
-    neck_f = [
-        (0, 5, 1), (0, 2, 6), (0, 6, 5),
-        (1, 5, 4), (2, 4, 6), (1, 4, 3), (2, 3, 4), (1, 3, 2), (4, 5, 6),
-    ]
-    parts.append(make_origami_piece("UniNeck", neck_v, neck_f, f_mat))
-
-    # 4. Testa e muso origami piegato in avanti-basso (non a barchetta!)
-    head_v = [
-        (-0.017, 0.0, 0.050),      # 0 fronte/nuca
-        (-0.019, -0.0032, 0.045),  # 1 guancia SX
-        (-0.019, 0.0032, 0.045),   # 2 guancia DX
-        (-0.030, 0.0, 0.0405),     # 3 punta muso
-        (-0.022, 0.0, 0.0415),     # 4 mento
-    ]
-    head_f = [(0, 3, 1), (0, 2, 3), (1, 3, 4), (2, 4, 3), (0, 1, 4), (0, 4, 2)]
-    parts.append(make_origami_piece("UniHead", head_v, head_f, f_mat))
-
-    # 5. Lungo corno singolo appuntito ben sporgente dalla fronte verso l'alto-avanti (in oro chiaro/cromo!)
-    horn_v = [
-        (-0.0185, 0.0, 0.0505),
-        (-0.0205, -0.0018, 0.0480),
-        (-0.0205, 0.0018, 0.0480),
-        (-0.0355, 0.0, 0.0665),    # punta svettante del corno!
-    ]
-    horn_f = [(0, 3, 1), (0, 2, 3), (1, 3, 2), (0, 1, 2)]
-    parts.append(make_origami_piece("UniHorn", horn_v, horn_f, mats["gold_monolith"]))
-
-    # 6. Coda origami piegata verso il BASSO-indietro (spezza del tutto la simmetria a V!)
-    tail_v = [
-        (0.016, 0.0, 0.030),
-        (0.015, -0.0028, 0.027),
-        (0.015, 0.0028, 0.027),
-        (0.026, 0.0, 0.015),
-    ]
-    tail_f = [(0, 1, 3), (0, 3, 2), (1, 2, 3), (0, 2, 1)]
-    parts.append(make_origami_piece("UniTail", tail_v, tail_f, f_mat))
+    # Criniera a zig-zag: alette di carta sul collo
+    for k in range(4):
+        t = k / 3.0
+        mx = 0.0115 + 0.0055 * t
+        mz = z0 + 0.0310 + 0.0105 * t
+        fv = [(mx - 0.0018, 0.0, mz), (mx + 0.0012, 0.0, mz + 0.0006), (mx - 0.0034, 0.0, mz + 0.0042)]
+        fm = bpy.data.meshes.new(f"UniMane_{k}_Mesh")
+        fm.from_pydata(fv, [], [(0, 1, 2)])
+        fo = bpy.data.objects.new(f"UniMane_{k}", fm)
+        bpy.context.scene.collection.objects.link(fo)
+        fo.data.materials.append(mats["origami_foil"])
+        parts.append(fo)
 
     uni = join_objects(parts, "Setpiece_OrigamiUnicorn", apply_loc=False)
-    uni.scale = (1.48, 1.48, 1.48)
     uni.location = to_bl(*loc_three)
-    uni.rotation_euler = (0.0, 0.0, math.radians(-26))  # profilo a 3/4 ben leggibile dalla camera centrale!
+    uni.rotation_euler = (0.0, 0.0, math.radians(-26))  # di tre quarti verso la camera centrale
     bpy.context.view_layer.objects.active = uni
     uni.select_set(True)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -1093,6 +1187,118 @@ def build_flipper(name: str, mats: dict[str, bpy.types.Material]) -> bpy.types.O
     return flipper
 
 
+def chamfer_section(x: float, hw: float, z0: float, z1: float, ch: float) -> list[tuple[float, float, float]]:
+    """Sezione ottagonale (rettangolo smussato) nel piano YZ alla quota X, in senso antiorario visto da +X."""
+    ch = min(ch, hw * 0.9, (z1 - z0) * 0.45)
+    yz = [(-hw + ch, z0), (hw - ch, z0), (hw, z0 + ch), (hw, z1 - ch), (hw - ch, z1), (-hw + ch, z1), (-hw, z1 - ch), (-hw, z0 + ch)]
+    return [(x, y, z) for y, z in yz]
+
+
+def loft(name: str, sections: list[list[tuple[float, float, float]]], mat: bpy.types.Material, bevel: float = 0.0, smooth_deg: float = 34.0) -> bpy.types.Object:
+    """Unisce sezioni con lo stesso numero di vertici (in ordine lungo X) e chiude le due estremità."""
+    mesh = bpy.data.meshes.new(f"{name}_Mesh")
+    bm = bmesh.new()
+    rings = [[bm.verts.new(p) for p in sec] for sec in sections]
+    n = len(sections[0])
+    for a, b in zip(rings[:-1], rings[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new([a[i], a[j], b[j], b[i]])
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    add_bevel(obj, bevel)
+    obj.data.materials.append(mat)
+    shade_by_angle(obj, smooth_deg)
+    return obj
+
+
+def build_hover_cruiser(mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
+    """Incrociatore di pattuglia «Sector 7» su quattro ventole intubate (disegno originale).
+
+    Origine = centro della piazzola, muso verso +X, Z su. Materiali animati da scene3d.js:
+    CarBeaconA/CarBeaconB (lampeggianti), CarNeon (strisce laterali a colore vivo),
+    CarThrust (bocche delle ventole), CarCanopy (abitacolo illuminato), CarHeadlight, CarTail.
+    """
+    parts: list[bpy.types.Object] = []
+    z_lift = 0.010  # la scocca galleggia sopra la piazzola
+
+    # 1. Scocca: sezioni smussate dalla coda al muso
+    hull_spec = [
+        (-0.060, 0.016, 0.010, 0.024, 0.004),
+        (-0.054, 0.020, 0.007, 0.029, 0.005),
+        (-0.030, 0.0225, 0.005, 0.032, 0.006),
+        (0.000, 0.0225, 0.005, 0.031, 0.006),
+        (0.024, 0.020, 0.006, 0.027, 0.006),
+        (0.044, 0.015, 0.008, 0.021, 0.005),
+        (0.060, 0.0085, 0.011, 0.0155, 0.003),
+    ]
+    hull = loft("CarHull", [chamfer_section(x, hw, z0 + z_lift, z1 + z_lift, c) for x, hw, z0, z1, c in hull_spec], mats["car_paint"], bevel=0.0012)
+    parts.append(hull)
+
+    # Gonna inferiore scura (dà peso e separa la livrea dal ventre)
+    skirt_spec = [(-0.056, 0.0205, 0.006, 0.012, 0.003), (-0.030, 0.0235, 0.004, 0.011, 0.003), (0.010, 0.0232, 0.004, 0.011, 0.003), (0.040, 0.0165, 0.007, 0.012, 0.003)]
+    parts.append(loft("CarSkirt", [chamfer_section(x, hw, z0 + z_lift, z1 + z_lift, c) for x, hw, z0, z1, c in skirt_spec], mats["gunmetal"], bevel=0.0008))
+
+    # 2. Abitacolo in vetro scuro illuminato da dentro
+    canopy_spec = [
+        (-0.030, 0.0135, 0.029, 0.031, 0.002),
+        (-0.016, 0.0170, 0.029, 0.043, 0.006),
+        (0.004, 0.0165, 0.028, 0.041, 0.006),
+        (0.020, 0.0120, 0.026, 0.033, 0.004),
+        (0.032, 0.0060, 0.024, 0.026, 0.002),
+    ]
+    parts.append(loft("CarCanopy", [chamfer_section(x, hw, z0 + z_lift, z1 + z_lift, c) for x, hw, z0, z1, c in canopy_spec], mats["car_canopy"], bevel=0.0006, smooth_deg=50.0))
+    # montanti cromati del parabrezza
+    for sy in (-1.0, 1.0):
+        parts.append(add_box(f"CarPillar_{sy}", (0.012, sy * 0.0128, 0.0368 + z_lift), (0.026, 0.0012, 0.0012), mats["chrome"], rot=(0.0, math.radians(-26), sy * math.radians(-10)), bevel=0.0003))
+
+    # 3. Barra lampeggianti sul tetto, dietro l'abitacolo
+    parts.append(add_box("CarBarBase", (-0.038, 0.0, 0.0335 + z_lift), (0.008, 0.030, 0.0030), mats["gunmetal"], bevel=0.0007))
+    parts.append(add_box("CarBeaconA", (-0.038, -0.0078, 0.0362 + z_lift), (0.0062, 0.0128, 0.0030), mats["car_beacon_a"], bevel=0.0008))
+    parts.append(add_box("CarBeaconB", (-0.038, 0.0078, 0.0362 + z_lift), (0.0062, 0.0128, 0.0030), mats["car_beacon_b"], bevel=0.0008))
+
+    # 4. Fari e fanali
+    for sy in (-1.0, 1.0):
+        parts.append(add_box(f"CarHeadlight_{sy}", (0.0575, sy * 0.0052, 0.0134 + z_lift), (0.0030, 0.0062, 0.0016), mats["car_headlight"], rot=(0.0, 0.0, sy * math.radians(-18)), bevel=0.0004))
+    parts.append(add_box("CarTail", (-0.0598, 0.0, 0.0175 + z_lift), (0.0016, 0.026, 0.0022), mats["car_tail"], bevel=0.0004))
+
+    # 5. Strisce neon lungo i fianchi
+    for sy in (-1.0, 1.0):
+        parts.append(add_box(f"CarNeonStrip_{sy}", (-0.006, sy * 0.0233, 0.0118 + z_lift), (0.082, 0.0010, 0.0013), mats["car_neon"], bevel=0.0003))
+
+    # 6. Quattro ventole intubate agli angoli, con piloni verso la scocca
+    for fx in (-0.040, 0.036):
+        for sy in (-1.0, 1.0):
+            cx, cy, cz = fx, sy * 0.0365, 0.0105 + z_lift
+            tag = f"{'R' if fx < 0 else 'F'}{'L' if sy > 0 else 'D'}"
+            parts.append(add_torus(f"CarDuct_{tag}", (cx, cy, cz), 0.0118, 0.0030, mats["car_paint"], maj_seg=40, min_seg=12))
+            parts.append(add_torus(f"CarDuctLip_{tag}", (cx, cy, cz + 0.0026), 0.0118, 0.0011, mats["chrome"], maj_seg=40, min_seg=8))
+            parts.append(add_cyl(f"CarFanHub_{tag}", (cx, cy, cz), 0.0030, 0.0040, mats["gunmetal"], verts=18, bevel=0.0008))
+            for k in range(7):
+                ang = k * (2.0 * math.pi / 7.0)
+                bx, by = cx + 0.0058 * math.cos(ang), cy + 0.0058 * math.sin(ang)
+                parts.append(add_box(f"CarBlade_{tag}_{k}", (bx, by, cz), (0.0064, 0.0022, 0.0006), mats["gunmetal"], rot=(math.radians(24), 0.0, ang), bevel=0.0))
+            parts.append(add_cyl(f"CarThrust_{tag}", (cx, cy, cz - 0.0026), 0.0098, 0.0008, mats["car_thrust"], verts=32, bevel=0.0))
+            # pilone: dal fianco della scocca alla carenatura
+            py = sy * 0.0235
+            parts.append(add_box(f"CarPylon_{tag}", (cx, (py + cy - sy * 0.009) * 0.5, cz + 0.0005), (0.0060, abs(cy - sy * 0.009 - py), 0.0030), mats["gunmetal"], bevel=0.0006))
+
+    # 7. Codolo con antenna e prese d'aria sul muso
+    parts.append(add_box("CarTailFin", (-0.054, 0.0, 0.031 + z_lift), (0.010, 0.0016, 0.006), mats["car_paint"], rot=(0.0, math.radians(-20), 0.0), bevel=0.0005))
+    parts.append(add_cyl("CarAntenna", (-0.050, 0.0105, 0.038 + z_lift), 0.0004, 0.012, mats["chrome"], verts=6, rot=(0.0, math.radians(-12), 0.0), bevel=0.0))
+    for k in range(3):
+        parts.append(add_box(f"CarVent_{k}", (0.034 + k * 0.0045, 0.0, 0.0262 + z_lift - k * 0.0012), (0.0018, 0.016 - k * 0.002, 0.0009), mats["gunmetal"], bevel=0.0002))
+
+    car = join_objects(parts, "Toy_HoverCruiser", apply_loc=False)
+    shade_by_angle(car, 34.0)
+    return car
+
+
 def build_dynamic_toys(mats: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
     objs = [
         build_bumper("Toy_Bumper_Amber", mats["glass_amber"], mats["neon_amber"], mats),
@@ -1100,6 +1306,7 @@ def build_dynamic_toys(mats: dict[str, bpy.types.Material]) -> list[bpy.types.Ob
         build_bumper("Toy_Bumper_Magenta", mats["glass_magenta"], mats["neon_magenta"], mats),
         build_flipper("Toy_Flipper_L", mats),
         build_flipper("Toy_Flipper_R", mats),
+        build_hover_cruiser(mats),
     ]
 
     # Drop Target laminato acrilico ambra

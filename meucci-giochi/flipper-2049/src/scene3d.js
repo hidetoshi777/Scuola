@@ -9,6 +9,8 @@ import { RectAreaLightUniformsLib } from '../vendor/RectAreaLightUniformsLib.js'
 
 const MAX_BALLS = 3;
 const BUMPER_PALETTE = ['#ff8f32', '#28d8ff', '#ff3fa4', '#ffd166', '#9d5cff', '#3df5b8'];
+// Quanto pesa sul piano la luce cotta in Blender (moltiplica la scala fisica del JSON)
+const PF_LIGHTMAP_GAIN = 3.0;
 
 function modeLevel(mode, t) {
   if (mode === 'on') return 1.25;
@@ -40,8 +42,21 @@ export class Scene2049 {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.04;
+    // Tone mapping «Neutral» (Khronos PBR): tiene la saturazione di neon e arte del piano e comprime solo
+    // le alte luci. Provati sul tavolo: ACES vira al bronzo, AgX di three.js desatura troppo questo stile.
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+    // Parametri di prova da URL (solo per regolare le luci): ?tm=agx|neutral|aces&exp=1.1&lm=4
+    this.qaLight = {};
+    try {
+      const q = new URLSearchParams(location.search);
+      const tm = q.get('tm');
+      if (tm === 'neutral') this.renderer.toneMapping = THREE.NeutralToneMapping;
+      else if (tm === 'aces') this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      else if (tm === 'agx') this.renderer.toneMapping = THREE.AgXToneMapping;
+      if (q.get('exp')) this.renderer.toneMappingExposure = Number(q.get('exp'));
+      if (q.get('lm')) this.qaLight.lmGain = Number(q.get('lm'));
+    } catch { /* ignore */ }
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -309,6 +324,27 @@ export class Scene2049 {
       clearcoatNormalScale: new THREE.Vector2(0.16, 0.16),
       envMapIntensity: 0.58,
     });
+
+    // Light map cotta in Cycles (_blender/bake_luce_piano_2049.py): luce di neon, lampadine e plastiche
+    // con rimbalzi e ombre morbide. Codificata sRGB normalizzata: la scala vera sta nel JSON accanto.
+    const lightMap = loader.load('./assets/playfield_2049_light.webp?v=3', tex => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      tex.needsUpdate = true;
+    });
+    lightMap.colorSpace = THREE.SRGBColorSpace;
+    this.pfMat.lightMap = lightMap;
+    this.pfMat.lightMapIntensity = 0;
+    fetch('./assets/playfield_2049_light.json?v=3')
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => {
+        this.pfLightScale = j?.scale ?? 0.168;
+        this.pfMat.lightMapIntensity = this.pfLightScale * (this.qaLight.lmGain ?? PF_LIGHTMAP_GAIN);
+      })
+      .catch(() => {
+        this.pfLightScale = 0.168;
+        this.pfMat.lightMapIntensity = this.pfLightScale * (this.qaLight.lmGain ?? PF_LIGHTMAP_GAIN);
+      });
 
     const pf = new THREE.Mesh(
       new THREE.PlaneGeometry(this.layout.table.width, this.layout.table.length),
@@ -934,15 +970,7 @@ export class Scene2049 {
     const grp = new THREE.Group();
     grp.position.set(sp.x, sp.y + 0.044, sp.z);
     grp.rotation.y = sp.yaw || 0.48;
-    const geo = new THREE.SphereGeometry(0.0046, 10, 8);
-    const matA = new THREE.MeshBasicMaterial({ color: 0xff4632, transparent: true, opacity: 0.9 });
-    const matB = new THREE.MeshBasicMaterial({ color: 0x28d8ff, transparent: true, opacity: 0.9 });
-    const bA = new THREE.Mesh(geo, matA);
-    bA.position.set(0.0, 0.0, -0.011);
-    const bB = new THREE.Mesh(geo, matB);
-    bB.position.set(0.0, 0.0, 0.011);
-    grp.add(bA, bB);
-
+    // I lampeggianti veri stanno sul tetto dell'incrociatore (Toy_HoverCruiser): qui resta il bagliore sulla piazzola
     const under = new THREE.Mesh(
       new THREE.PlaneGeometry(0.11, 0.07),
       new THREE.MeshBasicMaterial({
@@ -958,7 +986,7 @@ export class Scene2049 {
     under.position.y = -0.042;
     grp.add(under);
     this.scene.add(grp);
-    this.spinnerBeacons = { matA, matB, underMat: under.material, grp };
+    this.spinnerBeacons = { underMat: under.material, grp };
   }
 
   triggerHazePulse(kind) {
@@ -1088,7 +1116,7 @@ export class Scene2049 {
     );
 
     loader.load(
-      './assets/table_hardware_2049.glb?v=16',
+      './assets/table_hardware_2049.glb?v=19',
       gltf => {
         gltf.scene.traverse(o => {
           if (o.isMesh) {
@@ -1103,8 +1131,26 @@ export class Scene2049 {
             if ((o.name.includes('neonLeft') || o.name.includes('neonRight')) && o.material && o.material.emissiveIntensity > 0.5) {
               this.neonTubeMats.push({ mat: o.material, base: o.material.emissiveIntensity });
             }
+            const mName = o.material?.name || '';
+            if (mName.includes('DisplayGlass')) {
+              // Vetro delle vetrine: solo riflessi. Una faccia sola, sennò fronte+retro sommati diventano latte
+              o.material.side = THREE.FrontSide;
+              o.material.opacity = 0.06;
+              o.material.roughness = 0.0;
+              o.material.depthWrite = false;
+              o.material.envMapIntensity = 1.6;
+              o.castShadow = false;
+              o.renderOrder = 6;
+            } else if (mName.includes('RampAcrylic')) {
+              o.material.depthWrite = false;
+              o.material.envMapIntensity = 1.2;
+              o.castShadow = false;
+              o.renderOrder = 4;
+            }
           }
         });
+
+        this._setupRampChasers(gltf.scene);
 
         // Collega i due nuovi Respingitori (Slingshot) arrotondati per rinculo e cambio colore dinamico
         for (const [idx, sl] of this.layout.slingshots.entries()) {
@@ -1151,6 +1197,11 @@ export class Scene2049 {
             curCol: new THREE.Color(initHex),
             targetCol: new THREE.Color(initHex),
             nextShiftT: 4.0 + idx * 2.1,
+            pool: this._makeLightPool(
+              (sl.pts[0][0] + sl.pts[1][0] + sl.pts[2][0]) / 3,
+              (sl.pts[0][1] + sl.pts[1][1] + sl.pts[2][1]) / 3,
+              0.15, 0.17, initHex,
+            ),
           });
         }
 
@@ -1162,7 +1213,7 @@ export class Scene2049 {
     );
 
     loader.load(
-      './assets/dynamic_toys_2049.glb?v=17',
+      './assets/dynamic_toys_2049.glb?v=18',
       gltf => {
         const byName = new Map();
         gltf.scene.traverse(o => {
@@ -1221,6 +1272,7 @@ export class Scene2049 {
               curCol: new THREE.Color(initHex),
               targetCol: new THREE.Color(initHex),
               nextShiftT: 3.6 + idx * 1.5,
+              pool: this._makeLightPool(bm.x, bm.z, 0.16, 0.16, initHex),
             });
           }
         });
@@ -1236,6 +1288,14 @@ export class Scene2049 {
             this.flipperMeshes.set(fl.id, inst);
             this._setupFlipperNeon(fl, inst);
           }
+        }
+
+        // Incrociatore sospeso sulla piazzola (pezzo mobile: galleggia e ha luci vive)
+        const carTpl = byName.get('Toy_HoverCruiser');
+        if (carTpl) {
+          const inst = carTpl.clone();
+          prep(inst);
+          this._setupCruiser(inst);
         }
 
         // 4 Drop Target BASELINE
@@ -1286,6 +1346,109 @@ export class Scene2049 {
     slot.light.position.set(x, 0.065, z);
     slot.peak = 1.45 * strength;
     slot.life = slot.maxLife;
+  }
+
+  // --- Inseguitore di luce sulle strisce LED delle rampe ---------------------
+  // Le strisce `RampLED*` hanno UV u = 0..1 lungo la rampa: una texture a impulsi ripetuta scorre su u.
+  _setupRampChasers(root) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 4;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, 256, 4);
+    // un impulso con la coda: testa piena, sfuma all'indietro
+    const g = ctx.createLinearGradient(0, 0, 256, 0);
+    g.addColorStop(0.00, 'rgba(255,255,255,0.10)');
+    g.addColorStop(0.55, 'rgba(255,255,255,0.25)');
+    g.addColorStop(0.90, 'rgba(255,255,255,1.0)');
+    g.addColorStop(0.97, 'rgba(255,255,255,1.0)');
+    g.addColorStop(1.00, 'rgba(255,255,255,0.12)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 4);
+    const base = new THREE.CanvasTexture(c);
+    base.colorSpace = THREE.SRGBColorSpace;
+    base.wrapS = THREE.RepeatWrapping;
+    base.wrapT = THREE.ClampToEdgeWrapping;
+
+    this.rampChasers = new Map();
+    const byMat = new Map();
+    root.traverse(o => {
+      if (!o.isMesh || !o.material?.name?.includes('RampLED')) return;
+      const key = o.material.name.includes('Amber') ? 'las_vegas' : 'rain_district';
+      if (!byMat.has(key)) {
+        const tex = base.clone();
+        tex.needsUpdate = true;
+        tex.repeat.set(5, 1);
+        const m = o.material.clone();
+        const col = m.emissive ? m.emissive.clone() : new THREE.Color(0xffffff);
+        m.emissiveMap = tex;
+        m.emissive = col;
+        m.color.setRGB(0.02, 0.02, 0.025);
+        m.toneMapped = false;
+        byMat.set(key, { mat: m, tex, speed: 0.35, boost: 0 });
+      }
+      o.material = byMat.get(key).mat;
+    });
+    this.rampChasers = byMat;
+  }
+
+  triggerRampChaser(id) {
+    const ch = this.rampChasers?.get(id);
+    if (ch) ch.boost = 1;
+  }
+
+  _updateRampChasers(dt) {
+    if (!this.rampChasers) return;
+    const lvl = Math.max(0.15, this._neonScale ?? 1);
+    for (const ch of this.rampChasers.values()) {
+      ch.boost = Math.max(0, ch.boost - dt * 0.55);
+      // verso: dall'imbocco (u = 0) all'uscita, come la pallina
+      ch.tex.offset.x -= dt * (ch.speed + ch.boost * 3.2);
+      ch.mat.emissiveIntensity = (1.1 + ch.boost * 2.8) * lvl;
+    }
+  }
+
+  // --- Pozze di luce dal vivo ------------------------------------------------
+  // La luce degli oggetti che cambiano colore non si può cuocere: la fa una macchia additiva
+  // sul piano, col colore e l'intensità del momento (bumper, slingshot; i flipper hanno la loro).
+  _poolTexture() {
+    if (this._poolTex) return this._poolTex;
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 63);
+    g.addColorStop(0.0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.22, 'rgba(255,255,255,0.62)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0.2)');
+    g.addColorStop(0.78, 'rgba(255,255,255,0.05)');
+    g.addColorStop(1.0, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    this._poolTex = new THREE.CanvasTexture(c);
+    this._poolTex.colorSpace = THREE.SRGBColorSpace;
+    return this._poolTex;
+  }
+
+  _makeLightPool(x, z, w, h, hex) {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({
+        map: this._poolTexture(),
+        color: new THREE.Color(hex),
+        transparent: true,
+        opacity: 0.2,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0.0014, z);
+    mesh.renderOrder = 2;
+    this.scene.add(mesh);
+    return mesh;
   }
 
   // --- Flipper neon -------------------------------------------------------
@@ -1410,13 +1573,25 @@ export class Scene2049 {
       hueIdx,
       curCol: new THREE.Color(hex),
       targetCol: new THREE.Color(hex),
-      nextShiftT: 6.0 + hueIdx * 2.7,
       phase: hueIdx * 1.9,
       pulse: 0,
-      wasPressed: false,
+      hitCooldown: 0,
       lagAngle: null,
       sweepEnergy: 0,
     });
+  }
+
+  // Chiamata da main.js sull'evento fisico `flipperHit`: lampo bianco-caldo e colore successivo.
+  // La fisica emette l'evento a ogni sotto-passo di contatto: il cooldown ne fa un colpo solo.
+  triggerFlipperHit(id) {
+    const st = this.flipperStates?.get(id);
+    if (!st || st.hitCooldown > 0) return null;
+    st.hitCooldown = 0.18;
+    st.pulse = 1;
+    st.hueIdx = (st.hueIdx + 1) % BUMPER_PALETTE.length;
+    st.targetCol.set(BUMPER_PALETTE[st.hueIdx]);
+    st.curCol.copy(st.targetCol).lerp(this._white || (this._white = new THREE.Color(0xffffff)), 0.6);
+    return BUMPER_PALETTE[st.hueIdx];
   }
 
   _updateFlippersNeon(dt, tSec, phys) {
@@ -1427,25 +1602,9 @@ export class Scene2049 {
     for (const fl of phys.flippers) {
       const st = this.flipperStates.get(fl.id);
       if (!st) continue;
-      const pressed = fl.id === 'left' ? phys.leftPressed : phys.rightPressed;
-
-      // Colpo: lampo bianco-caldo e passaggio al colore successivo della palette
-      if (pressed && !st.wasPressed) {
-        st.pulse = 1;
-        st.hueIdx = (st.hueIdx + 1) % BUMPER_PALETTE.length;
-        st.targetCol.set(BUMPER_PALETTE[st.hueIdx]);
-        st.curCol.copy(st.targetCol).lerp(white, 0.6);
-        st.nextShiftT = tSec + 7.5;
-      }
-      st.wasPressed = pressed;
-
-      // A riposo i colori scorrono piano, sfasati fra i due flipper
-      if (tSec >= st.nextShiftT) {
-        st.hueIdx = (st.hueIdx + 1) % BUMPER_PALETTE.length;
-        st.targetCol.set(BUMPER_PALETTE[st.hueIdx]);
-        st.nextShiftT = tSec + 5.5 + (st.hueIdx % 3) * 0.8;
-      }
-      st.curCol.lerp(st.targetCol, Math.min(1, dt * (st.pulse > 0.05 ? 7.0 : 2.2)));
+      // Il colore cambia solo quando il flipper colpisce davvero la pallina (triggerFlipperHit)
+      if (st.hitCooldown > 0) st.hitCooldown = Math.max(0, st.hitCooldown - dt);
+      st.curCol.lerp(st.targetCol, Math.min(1, dt * 7.0));
       st.pulse = Math.max(0, st.pulse - dt * 3.2);
 
       const dead = phys.tilted ? 0.18 : 1;
@@ -1500,6 +1659,76 @@ export class Scene2049 {
       colAttr.needsUpdate = true;
       st.sweep.visible = e > 0.002;
     }
+  }
+
+  // --- Incrociatore sospeso ----------------------------------------------
+  _setupCruiser(inst) {
+    const sp = this.layout.setpieces.spinnerCar;
+    const byMat = {};
+    inst.traverse(c => {
+      if (!c.isMesh) return;
+      const mats = Array.isArray(c.material) ? c.material : [c.material];
+      const cloned = mats.map(m => {
+        const nm = m?.name || '';
+        const key = ['CarBeaconA', 'CarBeaconB', 'CarNeon', 'CarThrust', 'CarCanopy', 'CarHeadlight', 'CarTail'].find(k => nm.includes(k));
+        if (!key) return m;
+        if (!byMat[key]) byMat[key] = m.clone();
+        return byMat[key];
+      });
+      c.material = Array.isArray(c.material) ? cloned : cloned[0];
+    });
+    inst.position.set(sp.x, sp.y, sp.z);
+    inst.rotation.y = -(sp.yaw || 0.48);
+    this.scene.add(inst);
+    this.cruiser = {
+      mesh: inst,
+      baseY: sp.y,
+      baseYaw: inst.rotation.y,
+      mats: byMat,
+      neonCol: new THREE.Color(BUMPER_PALETTE[1]),
+      neonTarget: new THREE.Color(BUMPER_PALETTE[1]),
+      hueIdx: 1,
+      nextShiftT: 4.0,
+    };
+  }
+
+  _updateCruiser(dt, tSec, wave) {
+    const cr = this.cruiser;
+    if (!cr) return;
+    const lvl = Math.max(0.15, this._neonScale ?? 1);
+
+    // Galleggiamento: su e giù, rollio e beccheggio lenti e sfasati
+    cr.mesh.position.y = cr.baseY + 0.0024 * Math.sin(tSec * 1.25) + 0.0008 * Math.sin(tSec * 3.1);
+    cr.mesh.rotation.x = 0.018 * Math.sin(tSec * 0.9 + 1.2);
+    cr.mesh.rotation.z = 0.022 * Math.sin(tSec * 1.1);
+    cr.mesh.rotation.y = cr.baseYaw + 0.02 * Math.sin(tSec * 0.37);
+
+    const m = cr.mats;
+    // Lampeggianti alternati a doppio colpo, come le barre luminose vere
+    const phase = (tSec * 1.6) % 1;
+    const dbl = t => (t < 0.08 || (t > 0.16 && t < 0.24) ? 1 : 0);
+    const a = dbl(phase);
+    const b = dbl((phase + 0.5) % 1);
+    if (m.CarBeaconA) m.CarBeaconA.emissiveIntensity = (0.25 + 4.2 * a) * lvl;
+    if (m.CarBeaconB) m.CarBeaconB.emissiveIntensity = (0.25 + 4.2 * b) * lvl;
+
+    // Strisce neon: stessa palette del tavolo, scorrono lente
+    if (tSec >= cr.nextShiftT) {
+      cr.hueIdx = (cr.hueIdx + 1) % BUMPER_PALETTE.length;
+      cr.neonTarget.set(BUMPER_PALETTE[cr.hueIdx]);
+      cr.nextShiftT = tSec + 6.5;
+    }
+    cr.neonCol.lerp(cr.neonTarget, Math.min(1, dt * 1.6));
+    if (m.CarNeon) {
+      m.CarNeon.color.copy(cr.neonCol);
+      m.CarNeon.emissive?.copy(cr.neonCol);
+      m.CarNeon.emissiveIntensity = 2.1 * lvl;
+    }
+    // Bocche delle ventole: pulsano col regime dei motori (più vive quando gira lo spinner)
+    if (m.CarThrust) m.CarThrust.emissiveIntensity = (2.0 + 0.5 * Math.abs(wave) + 0.25 * Math.sin(tSec * 23)) * lvl;
+    if (m.CarCanopy) m.CarCanopy.emissiveIntensity = (0.30 + 0.06 * Math.sin(tSec * 2.3)) * lvl;
+    if (m.CarHeadlight) m.CarHeadlight.emissiveIntensity = 3.2 * lvl;
+    if (m.CarTail) m.CarTail.emissiveIntensity = 1.8 * lvl;
   }
 
   triggerBumperPulse(id) {
@@ -1666,6 +1895,7 @@ export class Scene2049 {
       if (mesh) mesh.rotation.y = -fl.angle;
     }
     this._updateFlippersNeon(dt, tSec, phys);
+    this._updateRampChasers(dt);
 
     // Drop targets
     for (const dtObj of phys.dropTargets) {
@@ -1715,6 +1945,11 @@ export class Scene2049 {
           if (jm.emissive) jm.emissive.copy(st.curCol);
           jm.emissiveIntensity = 0.34 + pulse * 0.65;
         }
+        if (st.pool) {
+          st.pool.material.color.copy(st.curCol);
+          st.pool.material.opacity = (0.20 + pulse * 0.55) * Math.max(0.12, this._neonScale ?? 1);
+          st.pool.scale.setScalar(1 + pulse * 0.18);
+        }
       }
     }
 
@@ -1745,6 +1980,10 @@ export class Scene2049 {
         rm.color.copy(st.curCol).lerp(new THREE.Color(0xffffff), 0.18);
         if (rm.emissive) rm.emissive.copy(st.curCol);
         rm.emissiveIntensity = 0.52 + st.pulse * 0.90;
+      }
+      if (st.pool) {
+        st.pool.material.color.copy(st.curCol);
+        st.pool.material.opacity = (0.16 + st.pulse * 0.6) * Math.max(0.12, this._neonScale ?? 1);
       }
     }
 
@@ -1892,13 +2131,14 @@ export class Scene2049 {
       }
     }
 
-    // Lampeggianti Spinner Car
-    if (this.spinnerBeacons) {
+    // Incrociatore sospeso: lampeggianti (più veloci quando gira lo spinner dell'orbita), ventole, galleggiamento
+    {
       const rate = 4.2 + Math.min(20, Math.abs(phys.spinnerOmega) * 0.35);
       const wave = Math.sin(tSec * rate);
-      this.spinnerBeacons.matA.opacity = wave > 0 ? 0.95 : 0.18;
-      this.spinnerBeacons.matB.opacity = wave <= 0 ? 0.95 : 0.18;
-      this.spinnerBeacons.underMat.opacity = 0.18 + 0.10 * Math.abs(wave);
+      if (this.spinnerBeacons) {
+        this.spinnerBeacons.underMat.opacity = (0.16 + 0.08 * Math.abs(wave)) * Math.max(0.2, this._neonScale ?? 1);
+      }
+      this._updateCruiser(dt, tSec, wave);
     }
 
     // Parallasse morbido sulla palla + rinculo elastico camera
