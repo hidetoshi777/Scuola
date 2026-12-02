@@ -1162,7 +1162,7 @@ export class Scene2049 {
     );
 
     loader.load(
-      './assets/dynamic_toys_2049.glb?v=16',
+      './assets/dynamic_toys_2049.glb?v=17',
       gltf => {
         const byName = new Map();
         gltf.scene.traverse(o => {
@@ -1225,7 +1225,7 @@ export class Scene2049 {
           }
         });
 
-        // 2 Flipper
+        // 2 Flipper neon: materiali clonati per flipper, colore vivo + pozza di luce + scia dello scatto
         for (const fl of this.layout.flippers) {
           const tpl = byName.get(fl.id === 'left' ? 'Toy_Flipper_L' : 'Toy_Flipper_R');
           if (tpl) {
@@ -1234,6 +1234,7 @@ export class Scene2049 {
             prep(inst);
             this.scene.add(inst);
             this.flipperMeshes.set(fl.id, inst);
+            this._setupFlipperNeon(fl, inst);
           }
         }
 
@@ -1285,6 +1286,220 @@ export class Scene2049 {
     slot.light.position.set(x, 0.065, z);
     slot.peak = 1.45 * strength;
     slot.life = slot.maxLife;
+  }
+
+  // --- Flipper neon -------------------------------------------------------
+  // Ogni flipper ha: tubo/barra/iride `FlipperNeon`, gomma `FlipperSilicone`,
+  // una pozza di luce additiva sotto (figlia del flipper, ruota con lui) e una
+  // scia a ventaglio fra l'angolo di riposo e quello attivo, accesa solo durante lo scatto.
+  _flipperGlowTexture() {
+    if (this._flGlowTex) return this._flGlowTex;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 96;
+    const ctx = c.getContext('2d');
+    ctx.translate(128, 48);
+    ctx.scale(1, 0.375);
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 128);
+    g.addColorStop(0.0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+    g.addColorStop(0.7, 'rgba(255,255,255,0.14)');
+    g.addColorStop(1.0, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(-128, -128, 256, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this._flGlowTex = tex;
+    return tex;
+  }
+
+  _setupFlipperNeon(fl, inst) {
+    const neonMats = [];
+    const siliconeMats = [];
+    inst.traverse(c => {
+      if (!c.isMesh) return;
+      const mats = Array.isArray(c.material) ? c.material : [c.material];
+      const cloned = mats.map(m => {
+        if (!m) return m;
+        const nm = m.name || '';
+        if (nm.includes('FlipperNeon')) {
+          const cm = m.clone();
+          neonMats.push(cm);
+          return cm;
+        }
+        if (nm.includes('FlipperSilicone')) {
+          const cm = m.clone();
+          siliconeMats.push(cm);
+          return cm;
+        }
+        return m;
+      });
+      c.material = Array.isArray(c.material) ? cloned : cloned[0];
+    });
+
+    const len = fl.length;
+    const pool = new THREE.Mesh(
+      new THREE.PlaneGeometry(len + 0.075, 0.062),
+      new THREE.MeshBasicMaterial({
+        map: this._flipperGlowTexture(),
+        transparent: true,
+        opacity: 0.3,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    );
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(len * 0.45, 0.0016, 0);
+    pool.renderOrder = 3;
+    inst.add(pool);
+
+    // Scia a ventaglio: N spicchi fra angolo di riposo e attivo, intensità per vertice aggiornata ogni frame
+    const N = 28;
+    const a0 = THREE.MathUtils.degToRad(Math.min(fl.restAngleDeg, fl.activeAngleDeg));
+    const a1 = THREE.MathUtils.degToRad(Math.max(fl.restAngleDeg, fl.activeAngleDeg));
+    // Tre anelli (interno, picco verso la punta, esterno a zero) così la scia non ha bordi netti
+    const RADII = [fl.baseRadius * 0.9, len * 0.82, len + fl.tipRadius * 2.4];
+    const R = RADII.length;
+    const pos = new Float32Array((N + 1) * R * 3);
+    const col = new Float32Array((N + 1) * R * 3);
+    const angles = new Float32Array(N + 1);
+    const idx = [];
+    for (let i = 0; i <= N; i++) {
+      const a = a0 + (a1 - a0) * (i / N);
+      angles[i] = a;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      for (let r = 0; r < R; r++) pos.set([ca * RADII[r], 0, sa * RADII[r]], (i * R + r) * 3);
+      if (i < N) {
+        for (let r = 0; r < R - 1; r++) {
+          const k = i * R + r;
+          idx.push(k, k + R, k + 1, k + 1, k + R, k + R + 1);
+        }
+      }
+    }
+    const sweepGeo = new THREE.BufferGeometry();
+    sweepGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    sweepGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    sweepGeo.setIndex(idx);
+    const sweep = new THREE.Mesh(
+      sweepGeo,
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      }),
+    );
+    sweep.position.set(fl.pivotX, 0.0122, fl.pivotZ);
+    sweep.renderOrder = 5;
+    sweep.frustumCulled = false;
+    this.scene.add(sweep);
+
+    const hueIdx = fl.id === 'left' ? 0 : 1; // ambra a sinistra, ciano a destra come i lati del tavolo
+    const hex = BUMPER_PALETTE[hueIdx];
+    if (!this.flipperStates) this.flipperStates = new Map();
+    this.flipperStates.set(fl.id, {
+      neonMats,
+      siliconeMats,
+      pool,
+      sweep,
+      angles,
+      hueIdx,
+      curCol: new THREE.Color(hex),
+      targetCol: new THREE.Color(hex),
+      nextShiftT: 6.0 + hueIdx * 2.7,
+      phase: hueIdx * 1.9,
+      pulse: 0,
+      wasPressed: false,
+      lagAngle: null,
+      sweepEnergy: 0,
+    });
+  }
+
+  _updateFlippersNeon(dt, tSec, phys) {
+    if (!this.flipperStates) return;
+    const neonScale = this._neonScale ?? 1;
+    const white = this._white || (this._white = new THREE.Color(0xffffff));
+    const tmp = this._tmpCol || (this._tmpCol = new THREE.Color());
+    for (const fl of phys.flippers) {
+      const st = this.flipperStates.get(fl.id);
+      if (!st) continue;
+      const pressed = fl.id === 'left' ? phys.leftPressed : phys.rightPressed;
+
+      // Colpo: lampo bianco-caldo e passaggio al colore successivo della palette
+      if (pressed && !st.wasPressed) {
+        st.pulse = 1;
+        st.hueIdx = (st.hueIdx + 1) % BUMPER_PALETTE.length;
+        st.targetCol.set(BUMPER_PALETTE[st.hueIdx]);
+        st.curCol.copy(st.targetCol).lerp(white, 0.6);
+        st.nextShiftT = tSec + 7.5;
+      }
+      st.wasPressed = pressed;
+
+      // A riposo i colori scorrono piano, sfasati fra i due flipper
+      if (tSec >= st.nextShiftT) {
+        st.hueIdx = (st.hueIdx + 1) % BUMPER_PALETTE.length;
+        st.targetCol.set(BUMPER_PALETTE[st.hueIdx]);
+        st.nextShiftT = tSec + 5.5 + (st.hueIdx % 3) * 0.8;
+      }
+      st.curCol.lerp(st.targetCol, Math.min(1, dt * (st.pulse > 0.05 ? 7.0 : 2.2)));
+      st.pulse = Math.max(0, st.pulse - dt * 3.2);
+
+      const dead = phys.tilted ? 0.18 : 1;
+      const breathe = 0.5 + 0.5 * Math.sin(tSec * 1.7 + st.phase);
+      const lvl = Math.max(0.12, neonScale) * dead;
+      const hot = st.pulse * st.pulse;
+
+      tmp.copy(st.curCol).lerp(white, hot * 0.45);
+      for (const m of st.neonMats) {
+        m.color.copy(tmp);
+        if (m.emissive) m.emissive.copy(tmp);
+        m.emissiveIntensity = (1.75 + breathe * 0.35 + hot * 2.6) * lvl;
+      }
+      for (const m of st.siliconeMats) {
+        m.color.copy(st.curCol).multiplyScalar(0.42).lerp(white, 0.06);
+        if (m.emissive) m.emissive.copy(st.curCol);
+        m.emissiveIntensity = (0.26 + breathe * 0.07 + hot * 1.0) * lvl;
+      }
+      st.pool.material.color.copy(st.curCol);
+      st.pool.material.opacity = (0.26 + breathe * 0.06 + hot * 0.55) * lvl;
+
+      // Scia: illumina lo spicchio fra l'angolo attuale e un angolo «in ritardo» che lo insegue
+      if (st.lagAngle === null) st.lagAngle = fl.angle;
+      const swing = Math.abs(fl.omega);
+      if (swing > 4) st.sweepEnergy = Math.min(1, st.sweepEnergy + dt * 14);
+      else st.sweepEnergy = Math.max(0, st.sweepEnergy - dt * 5.5);
+      st.lagAngle += (fl.angle - st.lagAngle) * Math.min(1, dt * 9);
+      const lo = Math.min(fl.angle, st.lagAngle);
+      const hi = Math.max(fl.angle, st.lagAngle);
+      const span = Math.max(1e-3, hi - lo);
+      const colAttr = st.sweep.geometry.attributes.color;
+      const arr = colAttr.array;
+      const e = st.sweepEnergy * lvl;
+      const RING_GAIN = [0.06, 0.62, 0.0];
+      for (let i = 0; i < st.angles.length; i++) {
+        const a = st.angles[i];
+        let w = 0;
+        if (e > 0.002) {
+          // più luce sulla paletta, sfuma con dolcezza verso la coda della scia e oltre la paletta
+          const fromBlade = Math.abs(a - fl.angle);
+          const behind = (a - fl.angle) * (st.lagAngle - fl.angle) >= 0;
+          const reach = behind ? span + 0.05 : 0.05;
+          const t = Math.max(0, 1 - fromBlade / reach);
+          w = t * t * (3 - 2 * t) * e;
+        }
+        for (let r = 0; r < RING_GAIN.length; r++) {
+          const g = w * RING_GAIN[r];
+          const o = (i * RING_GAIN.length + r) * 3;
+          arr[o] = tmp.r * g; arr[o + 1] = tmp.g * g; arr[o + 2] = tmp.b * g;
+        }
+      }
+      colAttr.needsUpdate = true;
+      st.sweep.visible = e > 0.002;
+    }
   }
 
   triggerBumperPulse(id) {
@@ -1450,6 +1665,7 @@ export class Scene2049 {
       const mesh = this.flipperMeshes.get(fl.id);
       if (mesh) mesh.rotation.y = -fl.angle;
     }
+    this._updateFlippersNeon(dt, tSec, phys);
 
     // Drop targets
     for (const dtObj of phys.dropTargets) {
@@ -1568,6 +1784,7 @@ export class Scene2049 {
     this.neonAmber.intensity = 4.4 * neonScale;
     this.neonCyan.intensity = 4.4 * neonScale;
     this.neonTop.intensity = 2.8 * (0.55 + 0.45 * neonScale);
+    this._neonScale = neonScale;
     for (const nt of this.neonTubeMats) {
       nt.mat.emissiveIntensity = nt.base * Math.max(0.10, neonScale);
     }
