@@ -647,14 +647,24 @@ dialog::backdrop {
 
 /* Dissolve */
 .holo-clip.is-dissolving .holo-clip-img {
-  animation: holo-dissolve 0.65s ease-in forwards;
+  animation: holo-dissolve 0.72s ease-in forwards;
 }
 .holo-clip.is-dissolving .holo-clip-ghost-cyan,
 .holo-clip.is-dissolving .holo-clip-ghost-magenta {
-  animation: holo-dissolve-ghost 0.65s ease-in forwards;
+  animation: holo-dissolve-ghost 0.72s ease-in forwards;
+}
+.holo-clip.is-dissolving .holo-clip-tear {
+  opacity: 1;
+  animation: holo-tear-band 0.22s steps(2) infinite, holo-dissolve 0.72s ease-in forwards;
+}
+.holo-clip.is-dissolving .holo-clip-scan {
+  animation: holo-scan 0.55s linear infinite, holo-dissolve 0.72s ease-in forwards;
 }
 .holo-clip.is-dissolving .holo-clip-caption {
-  animation: holo-dissolve 0.5s ease-in forwards;
+  animation: holo-dissolve 0.55s ease-in forwards;
+}
+.holo-clip.is-dissolving .holo-clip-figure {
+  animation: holo-dissolve-figure 0.72s ease-in forwards;
 }
 
 @keyframes holo-form {
@@ -714,13 +724,21 @@ dialog::backdrop {
 }
 
 @keyframes holo-dissolve {
-  0% { opacity: 1; filter: blur(0.5px); transform: scale(1); }
-  100% { opacity: 0; filter: blur(22px) brightness(1.4); transform: scale(1.06); }
+  0% { opacity: 1; filter: blur(0.5px) saturate(1.2); transform: scale(1); clip-path: inset(0 0 0 0); }
+  35% { opacity: 0.75; filter: blur(4px) saturate(1.5) brightness(1.2); transform: scale(1.02) skewX(-1deg); }
+  70% { opacity: 0.35; filter: blur(12px) contrast(1.3) brightness(1.45); transform: scale(1.05); clip-path: inset(8% 0 12% 0); }
+  100% { opacity: 0; filter: blur(28px) brightness(1.7); transform: scale(1.1); clip-path: inset(22% 0 28% 0); }
 }
 
 @keyframes holo-dissolve-ghost {
-  0% { opacity: 0.45; }
-  100% { opacity: 0; transform: scale(1.1); }
+  0% { opacity: 0.55; transform: translateX(var(--ghost-x, -6px)); }
+  50% { opacity: 0.8; transform: translateX(calc(var(--ghost-x, -6px) * 2.4)) scale(1.04); }
+  100% { opacity: 0; transform: translateX(calc(var(--ghost-x, -6px) * 3.5)) scale(1.14); filter: blur(10px); }
+}
+
+@keyframes holo-dissolve-figure {
+  0% { opacity: 1; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--holo-accent) 55%, transparent)); }
+  100% { opacity: 0; filter: drop-shadow(0 0 40px transparent) blur(8px); transform: scale(1.04); }
 }
 
 @media (max-width: 1060px) {

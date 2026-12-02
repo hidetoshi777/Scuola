@@ -1,4 +1,4 @@
-/** Hologram clip overlays for NEON 2049 protocol unlocks. */
+/** Hologram flash overlays for NEON 2049 protocol unlocks. */
 
 export const CLIPS = {
   MEMORY_MAKER: {
@@ -6,32 +6,32 @@ export const CLIPS = {
     src: './assets/holo/joy.jpg',
     title: 'MEMORY MAKER',
     sub: 'Ana Stelline · ricordo materializzato',
-    durationMs: 4600,
-    duration: 4600,
+    durationMs: 1600,
+    duration: 1600,
   },
   LAS_VEGAS_DUST: {
     id: 'LAS_VEGAS_DUST',
     src: './assets/holo/vegas.jpg',
     title: 'LAS VEGAS 2049',
     sub: 'Deckard · polvere e neon',
-    durationMs: 4600,
-    duration: 4600,
+    durationMs: 1600,
+    duration: 1600,
   },
   SEA_WALL: {
     id: 'SEA_WALL',
     src: './assets/holo/sea-wall.jpg',
     title: 'SEA WALL',
     sub: 'Luv Chase · marea e inseguimento',
-    durationMs: 4600,
-    duration: 4600,
+    durationMs: 1600,
+    duration: 1600,
   },
   TRIAD_NEXUS: {
     id: 'TRIAD_NEXUS',
     src: './assets/holo/memory-orb.jpg',
     title: 'TRIADE NEXUS-9',
     sub: 'Tutti i protocolli · orbita di memoria',
-    durationMs: 5200,
-    duration: 5200,
+    durationMs: 1900,
+    duration: 1900,
   },
 };
 
@@ -42,8 +42,8 @@ export function protocolHasHolo(id) {
 }
 
 function clipDuration(clip) {
-  const ms = clip?.durationMs ?? clip?.duration ?? 4600;
-  return Math.max(1200, Number(ms) || 4600);
+  const ms = clip?.durationMs ?? clip?.duration ?? 1600;
+  return Math.max(900, Number(ms) || 1600);
 }
 
 function clearPhaseClasses(el) {
@@ -54,9 +54,11 @@ function clearPhaseClasses(el) {
 export class HoloClipPlayer {
   /**
    * @param {HTMLElement|null} root #holo-clip overlay
+   * @param {{ onLock?: (locked: boolean) => void }} [hooks]
    */
-  constructor(root) {
+  constructor(root, hooks = {}) {
     this.root = root;
+    this.onLock = typeof hooks.onLock === 'function' ? hooks.onLock : null;
     this.figure = root?.querySelector('.holo-clip-figure') || null;
     this.stack = root?.querySelector('.holo-clip-stack') || null;
     this.img = root?.querySelector('.holo-clip-img') || null;
@@ -66,6 +68,7 @@ export class HoloClipPlayer {
     this.subEl = root?.querySelector('.holo-clip-sub') || null;
     this.queue = [];
     this.playing = false;
+    this._locked = false;
     this._timers = [];
     this._prefetch = new Map();
     this._reduced = typeof matchMedia === 'function'
@@ -82,6 +85,12 @@ export class HoloClipPlayer {
     }
   }
 
+  _setLocked(locked) {
+    if (this._locked === locked) return;
+    this._locked = locked;
+    this.onLock?.(locked);
+  }
+
   /**
    * Enqueue one or more clip ids; starts drain if idle.
    * @param {...string} ids
@@ -96,6 +105,7 @@ export class HoloClipPlayer {
       queued += 1;
     }
     if (queued === 0) return false;
+    this._setLocked(true);
     if (!this.playing) this._drain();
     return true;
   }
@@ -110,6 +120,7 @@ export class HoloClipPlayer {
       this.root.hidden = true;
       this.root.setAttribute('aria-hidden', 'true');
     }
+    this._setLocked(false);
   }
 
   _clearTimers() {
@@ -138,7 +149,10 @@ export class HoloClipPlayer {
   _drain() {
     if (this.playing) return;
     const next = this.queue.shift();
-    if (!next) return;
+    if (!next) {
+      this._setLocked(false);
+      return;
+    }
     const clip = CLIPS[next];
     if (!clip) {
       this._drain();
@@ -150,6 +164,7 @@ export class HoloClipPlayer {
   _runClip(clip) {
     this.playing = true;
     this._clearTimers();
+    this._setLocked(true);
 
     if (this.img) {
       this.img.src = clip.src;
@@ -165,15 +180,18 @@ export class HoloClipPlayer {
     const total = clipDuration(clip);
     if (this._reduced) {
       this._setPhase('is-stable');
-      this._schedule(() => this._finish(), Math.min(1800, total));
+      this._schedule(() => {
+        this._setPhase('is-dissolving');
+        this._schedule(() => this._finish(), 280);
+      }, Math.min(700, total));
       return;
     }
 
-    // Phase budget: form → stable → tear → dissolve ≈ total
-    const formMs = Math.round(total * 0.15);
-    const tearMs = Math.round(total * 0.12);
-    const dissolveMs = Math.round(total * 0.14);
-    const stableMs = Math.max(400, total - formMs - tearMs - dissolveMs);
+    // Flash corto: form → breve hold → tear → dissolve dominante
+    const formMs = Math.round(total * 0.18);
+    const tearMs = Math.round(total * 0.22);
+    const dissolveMs = Math.round(total * 0.42);
+    const stableMs = Math.max(120, total - formMs - tearMs - dissolveMs);
 
     this._setPhase('is-forming');
     this._schedule(() => {

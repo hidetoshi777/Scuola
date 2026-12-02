@@ -2,7 +2,7 @@ import { PinballPhysics } from './physics.js?v=12';
 import { Rules2049, MODES } from './rules.js?v=12';
 import { Scene2049 } from './scene3d.js?v=29';
 import { Audio2049 } from './audio.js?v=13';
-import { HoloClipPlayer, protocolHasHolo } from './holo-clip.js?v=5';
+import { HoloClipPlayer, protocolHasHolo } from './holo-clip.js?v=6';
 
 const BEST_KEY = 'neon-2049-best:v1';
 
@@ -22,7 +22,19 @@ async function boot() {
 
   const scene = new Scene2049(canvas, layout);
   const audio = new Audio2049();
-  const holo = new HoloClipPlayer(document.getElementById('holo-clip'));
+  let holoFreeze = false;
+  const holo = new HoloClipPlayer(document.getElementById('holo-clip'), {
+    onLock: (locked) => {
+      holoFreeze = locked;
+      if (locked) {
+        leftHeld = false;
+        rightHeld = false;
+        launchCharging = false;
+        phys.setFlippers?.(false, false);
+        phys.plungerPull = 0;
+      }
+    },
+  });
   holo.prefetchAll();
 
   // DOM refs
@@ -84,6 +96,8 @@ async function boot() {
     dom.startDlg?.close();
     dom.gameoverDlg?.close();
     paused = false;
+    holo.stop();
+    holoFreeze = false;
     phys.resetTable();
     phys.spawnBallInLane();
     rules.startNewMatch();
@@ -92,6 +106,7 @@ async function boot() {
   }
 
   function triggerLaunch(strength = 0.90) {
+    if (holoFreeze) return;
     audio.unlock();
     if (rules.state === 'ATTRACT' || rules.state === 'GAMEOVER') {
       startMatch();
@@ -103,6 +118,12 @@ async function boot() {
   }
 
   function setFlipperState(side, down) {
+    if (holoFreeze) {
+      leftHeld = false;
+      rightHeld = false;
+      phys.setFlippers(false, false);
+      return;
+    }
     audio.unlock();
     if (side === 'left') {
       if (down && !leftHeld) {
@@ -280,6 +301,12 @@ async function boot() {
   window.addEventListener('keydown', e => {
     if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
+    if (holoFreeze && (e.code === 'KeyA' || e.code === 'ArrowLeft' || e.code === 'KeyZ'
+      || e.code === 'KeyD' || e.code === 'ArrowRight' || e.code === 'Slash'
+      || e.code === 'Space' || e.code === 'ArrowDown'
+      || e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight')) {
+      return;
+    }
     if (e.code === 'KeyA' || e.code === 'ArrowLeft' || e.code === 'KeyZ') setFlipperState('left', true);
     else if (e.code === 'KeyD' || e.code === 'ArrowRight' || e.code === 'Slash') setFlipperState('right', true);
     else if (e.code === 'Space' || e.code === 'ArrowDown') {
@@ -291,7 +318,7 @@ async function boot() {
         audio.playDropTarget();
       }
     } else if (e.code === 'KeyP') {
-      paused = !paused;
+      if (!holoFreeze) paused = !paused;
     } else if (e.code === 'KeyM') {
       toggleMute();
     } else if (e.code === 'KeyC') {
@@ -380,7 +407,7 @@ async function boot() {
   function frameBody(now) {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
     lastT = now;
-    if (!paused) {
+    if (!paused && !holoFreeze) {
       tSec += dt;
       if (launchCharging) {
         phys.plungerPull = Math.min(1, phys.plungerPull + dt * 1.45);
