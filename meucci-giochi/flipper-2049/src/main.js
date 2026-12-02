@@ -1,6 +1,6 @@
 import { PinballPhysics } from './physics.js?v=12';
 import { Rules2049, MODES } from './rules.js?v=12';
-import { Scene2049 } from './scene3d.js?v=18';
+import { Scene2049 } from './scene3d.js?v=22';
 import { Audio2049 } from './audio.js?v=13';
 
 const BEST_KEY = 'neon-2049-best:v1';
@@ -150,6 +150,7 @@ async function boot() {
       } else if (ev.type === 'rampMade') {
         scene.spawnImpactFX(ev.x, ev.z, ev.color, 14, true);
         scene.triggerHazePulse(ev.id === 'las_vegas' ? 'vegas' : 'rain');
+        scene.triggerRampChaser(ev.id);
         scene.setHologramText(ev.id === 'las_vegas' ? 'LAS VEGAS 2049' : 'SEA WALL', `COMBO ${rules.comboCount}×`);
         scene.triggerRecoil(0, -0.008, 0.010);
         audio.playRamp();
@@ -167,6 +168,9 @@ async function boot() {
       } else if (ev.type === 'spinner') {
         scene.spawnImpactFX(ev.x, ev.z, '#ffaa44', 3, false);
         audio.playSpinner();
+      } else if (ev.type === 'flipperHit') {
+        const hitCol = scene.triggerFlipperHit(ev.id);
+        if (hitCol) scene.spawnImpactFX(ev.x, ev.z, hitCol, 5, false);
       }
 
       if (cues.protocolUnlocked) {
