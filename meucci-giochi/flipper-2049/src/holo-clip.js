@@ -6,6 +6,7 @@ export const CLIPS = {
     src: './assets/holo/joy.jpg',
     title: 'MEMORY MAKER',
     sub: 'Ana Stelline · ricordo materializzato',
+    durationMs: 4600,
     duration: 4600,
   },
   LAS_VEGAS_DUST: {
@@ -13,6 +14,7 @@ export const CLIPS = {
     src: './assets/holo/vegas.jpg',
     title: 'LAS VEGAS 2049',
     sub: 'Deckard · polvere e neon',
+    durationMs: 4600,
     duration: 4600,
   },
   SEA_WALL: {
@@ -20,6 +22,7 @@ export const CLIPS = {
     src: './assets/holo/sea-wall.jpg',
     title: 'SEA WALL',
     sub: 'Luv Chase · marea e inseguimento',
+    durationMs: 4600,
     duration: 4600,
   },
   TRIAD_NEXUS: {
@@ -27,6 +30,7 @@ export const CLIPS = {
     src: './assets/holo/memory-orb.jpg',
     title: 'TRIADE NEXUS-9',
     sub: 'Tutti i protocolli · orbita di memoria',
+    durationMs: 5200,
     duration: 5200,
   },
 };
@@ -35,6 +39,11 @@ const PHASES = ['is-forming', 'is-stable', 'is-tearing', 'is-dissolving'];
 
 export function protocolHasHolo(id) {
   return Object.prototype.hasOwnProperty.call(CLIPS, id);
+}
+
+function clipDuration(clip) {
+  const ms = clip?.durationMs ?? clip?.duration ?? 4600;
+  return Math.max(1200, Number(ms) || 4600);
 }
 
 function clearPhaseClasses(el) {
@@ -73,10 +82,20 @@ export class HoloClipPlayer {
     }
   }
 
-  /** Enqueue a clip id (or play immediately if idle). */
-  play(id) {
-    if (!protocolHasHolo(id) || !this.root) return false;
-    this.queue.push(id);
+  /**
+   * Enqueue one or more clip ids; starts drain if idle.
+   * @param {...string} ids
+   */
+  play(id, ...moreIds) {
+    if (!this.root) return false;
+    const ids = [id, ...moreIds].filter(Boolean);
+    let queued = 0;
+    for (const clipId of ids) {
+      if (!protocolHasHolo(clipId)) continue;
+      this.queue.push(clipId);
+      queued += 1;
+    }
+    if (queued === 0) return false;
     if (!this.playing) this._drain();
     return true;
   }
@@ -143,7 +162,7 @@ export class HoloClipPlayer {
     this.root.hidden = false;
     this.root.setAttribute('aria-hidden', 'false');
 
-    const total = Math.max(1200, clip.duration || 4600);
+    const total = clipDuration(clip);
     if (this._reduced) {
       this._setPhase('is-stable');
       this._schedule(() => this._finish(), Math.min(1800, total));
@@ -151,9 +170,9 @@ export class HoloClipPlayer {
     }
 
     // Phase budget: form → stable → tear → dissolve ≈ total
-    const formMs = Math.round(total * 0.15);      // ~690 / 780
-    const tearMs = Math.round(total * 0.12);      // ~550 / 624
-    const dissolveMs = Math.round(total * 0.14);  // ~644 / 728
+    const formMs = Math.round(total * 0.15);
+    const tearMs = Math.round(total * 0.12);
+    const dissolveMs = Math.round(total * 0.14);
     const stableMs = Math.max(400, total - formMs - tearMs - dissolveMs);
 
     this._setPhase('is-forming');
