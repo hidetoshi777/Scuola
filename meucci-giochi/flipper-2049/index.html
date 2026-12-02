@@ -20,12 +20,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=12">
+  <link rel="stylesheet" href="./styles.css?v=17">
 </head>
 <body>
   <main class="cabinet-shell">
     <section class="stage" id="game-stage" aria-label="Tavolo 3D NEON 2049">
       <canvas id="pinball-canvas" aria-label="Campo da gioco 3D del flipper NEON 2049"></canvas>
+
+      <div id="holo-clip" class="holo-clip" hidden aria-live="polite" aria-hidden="true">
+        <figure class="holo-clip-figure">
+          <div class="holo-clip-stack">
+            <div class="holo-clip-ghost holo-clip-ghost-cyan" aria-hidden="true"></div>
+            <div class="holo-clip-ghost holo-clip-ghost-magenta" aria-hidden="true"></div>
+            <img class="holo-clip-img" id="holo-clip-img" alt="">
+            <div class="holo-clip-scan" aria-hidden="true"></div>
+            <div class="holo-clip-tear" aria-hidden="true"></div>
+          </div>
+          <figcaption class="holo-clip-caption">
+            <strong class="holo-clip-title" id="holo-clip-title"></strong>
+            <span class="holo-clip-sub" id="holo-clip-sub"></span>
+          </figcaption>
+        </figure>
+      </div>
 
       <!-- HUD Mobile compatto -->
       <div class="hud-mobile" aria-label="Stato partita mobile">
@@ -185,6 +201,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="./src/main.js?v=33"></script>
+  <script type="module" src="./src/main.js?v=35"></script>
 </body>
 </html>
