@@ -554,7 +554,7 @@ export class Scene2049 {
     if (this.ballCubeFrame % 2) return; // un aggiornamento ogni due fotogrammi basta all'occhio
     const ball = this.ballMeshes.find(m => m.visible);
     if (!ball) return;
-    const hide = [...this.ballMeshes, ...(this.ballGlints || []), ...this.trailMeshes.flat(), this.glassMesh].filter(Boolean);
+    const hide = [...this.ballMeshes, ...(this.ballGlints || []), ...(this.ballStreaks || []), ...this.trailMeshes.flat(), this.glassMesh].filter(Boolean);
     const vis = hide.map(o => o.visible);
     hide.forEach(o => { o.visible = false; });
     const r = this.renderer;
@@ -644,6 +644,39 @@ export class Scene2049 {
       ballMat.color.set(0xeef3fa);
       ballMat.metalness = 1.0;
       ballMat.roughness = 0.04;
+    }
+
+    // Scia della pallina veloce: striscia di luce allungata nella direzione del moto (testa piena, coda che sfuma)
+    const stc = document.createElement('canvas');
+    stc.width = 32;
+    stc.height = 256;
+    const stx = stc.getContext('2d');
+    const sg = stx.createLinearGradient(0, 256, 0, 0);
+    sg.addColorStop(0.0, 'rgba(255,255,255,0)');
+    sg.addColorStop(0.75, 'rgba(190,235,255,0.35)');
+    sg.addColorStop(1.0, 'rgba(255,255,255,0.9)');
+    stx.fillStyle = sg;
+    stx.fillRect(0, 0, 32, 256);
+    const sw = stx.createLinearGradient(0, 0, 32, 0);
+    sw.addColorStop(0, 'rgba(0,0,0,1)');
+    sw.addColorStop(0.5, 'rgba(0,0,0,0)');
+    sw.addColorStop(1, 'rgba(0,0,0,1)');
+    stx.globalCompositeOperation = 'destination-out';
+    stx.fillStyle = sw;
+    stx.fillRect(0, 0, 32, 256);
+    const streakTex = new THREE.CanvasTexture(stc);
+    streakTex.colorSpace = THREE.SRGBColorSpace;
+    this.ballStreaks = [];
+    for (let i = 0; i < MAX_BALLS; i++) {
+      const sm = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({ map: streakTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+      );
+      sm.rotation.order = 'YXZ';
+      sm.visible = false;
+      sm.renderOrder = 7;
+      this.scene.add(sm);
+      this.ballStreaks.push(sm);
     }
 
     const trailGeo = new THREE.SphereGeometry(r * 0.65, 12, 10);
@@ -985,6 +1018,50 @@ export class Scene2049 {
       mesh.receiveShadow = true;
       this.scene.add(mesh);
       this.insertLenses.set(ins.id, mesh);
+
+      // Targhetta nitida per le scritte lunghe (sul piano erano piccole e sfocate, e la lente le copriva in parte):
+      // fondo scuro che copre la scritta vecchia, filo del colore dell'inserto, testo grande e netto.
+      if (label && (label.length > 4 || kind === 'chevron' || kind === 'diamond')) {
+        const pc = document.createElement('canvas');
+        pc.width = 512;
+        pc.height = 112;
+        const p = pc.getContext('2d');
+        p.font = '800 70px "Bahnschrift", "Segoe UI", Arial, sans-serif';
+        const tw = Math.min(476, p.measureText(label).width + 44);
+        const x0 = (512 - tw) / 2;
+        p.fillStyle = 'rgba(7,8,11,0.92)';
+        p.beginPath();
+        p.roundRect(x0, 8, tw, 96, 18);
+        p.fill();
+        p.strokeStyle = rgb(1.0, 0.85);
+        p.lineWidth = 4;
+        p.stroke();
+        p.fillStyle = '#f6ead6';
+        p.textAlign = 'center';
+        p.textBaseline = 'middle';
+        p.fillText(label, 256, 60, 456);
+        const pt = new THREE.CanvasTexture(pc);
+        pt.colorSpace = THREE.SRGBColorSpace;
+        pt.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+        // centro della scritta stampata sul piano (genera_piano_2049.py), in pixel del piano sotto l'inserto
+        const offPx = kind === 'chevron' ? 46 : kind === 'diamond' ? 70 : 60;
+        const plateW = 0.052;
+        const plate = new THREE.Mesh(
+          new THREE.PlaneGeometry(plateW, plateW * (112 / 512)),
+          new THREE.MeshBasicMaterial({
+            map: pt,
+            transparent: true,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -2,
+            polygonOffsetUnits: -2,
+          }),
+        );
+        plate.rotation.x = -Math.PI / 2;
+        plate.position.set(ins.x, 0.0008, ins.z + offPx / PX_M);
+        plate.renderOrder = 2;
+        this.scene.add(plate);
+      }
     }
   }
 
@@ -1183,11 +1260,32 @@ export class Scene2049 {
   }
 
   _buildFlasherPool() {
+    // Fumo «mirato»: un cono di luce fumosa sopra ogni flasher, visibile solo mentre il flasher è acceso
+    const smoke = this._makeSmokeTexture();
+    smoke.wrapS = smoke.wrapT = THREE.RepeatWrapping;
     for (let i = 0; i < 4; i++) {
       const pl = new THREE.PointLight(0xffffff, 0, 0.42, 1.4);
       pl.position.set(0, 0.06, 0);
       this.scene.add(pl);
-      this.flashers.push({ light: pl, life: 0, maxLife: 0.22, peak: 1.0 });
+      const tex = smoke.clone();
+      tex.needsUpdate = true;
+      tex.repeat.set(1.5, 1);
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.05, 0.16, 28, 1, true),
+        new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          toneMapped: false,
+        }),
+      );
+      shaft.visible = false;
+      shaft.renderOrder = 6;
+      this.scene.add(shaft);
+      this.flashers.push({ light: pl, life: 0, maxLife: 0.22, peak: 1.0, shaft, tex });
     }
   }
 
@@ -1227,11 +1325,11 @@ export class Scene2049 {
       [0.155, 0.024, 0.04, 0.28, 0x28d8ff, 0.075, 'cyan', -0.20],
       [0.135, 0.022, 0.30, 0.26, 0xff48a8, 0.065, 'cyan', 0.19],
       // Foschia leggera attorno allo Scoop e in basso
-      [-0.010, 0.026, -0.19, 0.28, 0x86c8e8, 0.062, 'cyan', 0.14],
+      [-0.010, 0.026, -0.19, 0.28, 0x86c8e8, 0.026, 'cyan', 0.14],
       [-0.020, 0.020, 0.41, 0.30, 0xff9438, 0.068, 'amber', -0.16],
       // Fumi esterni di cornice
-      [-0.40, 0.12, -0.18, 0.88, 0xff8630, 0.085, 'amber', 0.15],
-      [0.40, 0.12, -0.18, 0.88, 0x24c8ff, 0.085, 'cyan', -0.15],
+      [-0.40, 0.12, -0.18, 0.88, 0xff8630, 0.045, 'amber', 0.15],
+      [0.40, 0.12, -0.18, 0.88, 0x24c8ff, 0.045, 'cyan', -0.15],
     ];
     for (const [x, y, z, sz, col, baseOp, side, speed] of hazeSpecs) {
       const mat = new THREE.MeshBasicMaterial({
@@ -1343,91 +1441,174 @@ export class Scene2049 {
     this.scene.add(m);
   }
 
+  // --- Disco olografico piatto sul tavolo ----------------------------------------
+  // Proiezione a filo del piano nella zona libera fra LOCK e i moltiplicatori: anello esterno = 3 protocolli,
+  // anello di mezzo = bersagli C-E-L-S, tacche = LOCK, al centro la scritta del momento.
+  // Si accende man mano che si avanza; un braccio di scansione gira sopra e a ogni progresso c'è un lampo.
   _buildHologramFX() {
-    const wm = this.layout.setpieces.wallaceMonolith;
+    const cx = -0.021;
+    const cz = 0.052;
+    const R = 0.047;
     this.holoGroup = new THREE.Group();
-    // Quota compatta appena sopra il Monolite Wallace così non impalla le corsie K-D-6 dalla camera di gioco
-    this.holoGroup.position.set(wm.x, 0.086, wm.z + 0.034);
+    this.holoGroup.position.set(cx, 0.0019, cz);
     this.scene.add(this.holoGroup);
 
-    // Cono di proiezione leggero dal Monolite Wallace
-    const cone = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.048, 0.012, 0.038, 24, 1, true),
-      new THREE.MeshBasicMaterial({
-        color: 0x3ae2ff,
-        transparent: true,
-        opacity: 0.08,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-      }),
-    );
-    cone.position.y = -0.006;
-    this.holoGroup.add(cone);
-
-    this.holoRingA = new THREE.Mesh(
-      new THREE.TorusGeometry(0.044, 0.0011, 6, 36),
-      new THREE.MeshBasicMaterial({ color: 0xff9f44, transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending }),
-    );
-    this.holoRingA.rotation.x = Math.PI / 2 - 0.25;
-    this.holoGroup.add(this.holoRingA);
-
-    this.holoRingB = new THREE.Mesh(
-      new THREE.TorusGeometry(0.036, 0.0009, 6, 36),
-      new THREE.MeshBasicMaterial({ color: 0x28d8ff, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }),
-    );
-    this.holoRingB.rotation.x = Math.PI / 2 + 0.22;
-    this.holoGroup.add(this.holoRingB);
-
     const hc = document.createElement('canvas');
-    hc.width = 256;
-    hc.height = 112;
+    hc.width = 512;
+    hc.height = 512;
     this.holoCtx = hc.getContext('2d');
     this.holoTex = new THREE.CanvasTexture(hc);
     this.holoTex.colorSpace = THREE.SRGBColorSpace;
-    const panel = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.118, 0.050),
+    this.holoTex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    this.holoDisc = new THREE.Mesh(
+      new THREE.PlaneGeometry(R * 2, R * 2),
       new THREE.MeshBasicMaterial({
         map: this.holoTex,
         transparent: true,
-        opacity: 0.62,
+        opacity: 0.9,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
+        toneMapped: false,
       }),
     );
-    panel.position.y = 0.015;
-    panel.rotation.x = -0.34;
-    this.holoGroup.add(panel);
-    this.setHologramText('6 · 10 · 21', 'CELLS · INTERLINKED');
+    this.holoDisc.rotation.x = -Math.PI / 2;
+    this.holoDisc.renderOrder = 5;
+    this.holoGroup.add(this.holoDisc);
+
+    // Braccio di scansione: spicchio a sfumare che ruota sopra il disco
+    const sc = document.createElement('canvas');
+    sc.width = 256;
+    sc.height = 256;
+    const sctx = sc.getContext('2d');
+    for (let i = 0; i < 40; i++) {
+      const a0 = -Math.PI / 2 - (i / 40) * 0.9;
+      sctx.beginPath();
+      sctx.moveTo(128, 128);
+      sctx.arc(128, 128, 124, a0 - 0.03, a0);
+      sctx.closePath();
+      sctx.fillStyle = `rgba(120,236,255,${0.22 * (1 - i / 40)})`;
+      sctx.fill();
+    }
+    const scanTex = new THREE.CanvasTexture(sc);
+    scanTex.colorSpace = THREE.SRGBColorSpace;
+    this.holoScan = new THREE.Mesh(
+      new THREE.PlaneGeometry(R * 2, R * 2),
+      new THREE.MeshBasicMaterial({ map: scanTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+    );
+    this.holoScan.rotation.x = -Math.PI / 2;
+    this.holoScan.position.y = 0.0002;
+    this.holoScan.renderOrder = 6;
+    this.holoGroup.add(this.holoScan);
+
+    this.holoState = { protocols: [], baseline: [], locks: 0, lockLit: false, multiball: false, flash: 0 };
+    this.holoLabel = 'NEON 2049';
+    this.holoSub = 'SETTORE 7';
+    this._drawHoloDisc();
   }
 
-  setHologramText(title, sub = 'BASELINE // SECTOR 7') {
-    this.holoLabel = title;
-    this.holoSub = sub;
-    const sig = `${title}|${sub}`;
-    if (!this.holoCtx || !this.holoTex || sig === this.holoSig) return;
-    this.holoSig = sig;
+  // Chiamata da main.js a ogni sincronizzazione: ridisegna solo se qualcosa è cambiato
+  setHoloProgress(completedProtocols, baselineRemaining, locks, lockLit, multiball) {
+    const protocols = ['MEMORY_MAKER', 'LAS_VEGAS_DUST', 'SEA_WALL'].map(id => completedProtocols.has(id));
+    const baseline = ['C', 'E', 'L', 'S'].map(k => !baselineRemaining.has(k));
+    const st = this.holoState;
+    if (!st) return;
+    const gained =
+      protocols.some((v, i) => v && !st.protocols[i]) ||
+      baseline.some((v, i) => v && !st.baseline[i]) ||
+      locks > st.locks || (multiball && !st.multiball);
+    if (gained) st.flash = 1;
+    const changed =
+      protocols.join() !== st.protocols.join() || baseline.join() !== st.baseline.join() ||
+      locks !== st.locks || lockLit !== st.lockLit || multiball !== st.multiball;
+    Object.assign(st, { protocols, baseline, locks, lockLit, multiball });
+    if (changed) this._drawHoloDisc();
+  }
+
+  setHologramText(title, sub = 'SETTORE 7') {
+    this.holoLabel = String(title);
+    this.holoSub = String(sub);
+    this._drawHoloDisc();
+  }
+
+  _drawHoloDisc() {
     const ctx = this.holoCtx;
-    ctx.clearRect(0, 0, 256, 112);
-
-    ctx.strokeStyle = 'rgba(40, 216, 255, 0.48)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(8, 10, 240, 92);
-    for (let y = 14; y < 100; y += 6) {
-      ctx.fillStyle = 'rgba(40, 216, 255, 0.08)';
-      ctx.fillRect(10, y, 236, 2);
+    if (!ctx || !this.holoTex) return;
+    const st = this.holoState || { protocols: [], baseline: [], locks: 0 };
+    const sig = JSON.stringify([st.protocols, st.baseline, st.locks, st.lockLit, st.multiball, this.holoLabel, this.holoSub]);
+    if (sig === this.holoSig) return;
+    this.holoSig = sig;
+    const W = 512, C = 256;
+    ctx.clearRect(0, 0, W, W);
+    const arc = (r, a0, a1, color, width, glow) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(C, C, r, a0, a1);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      if (glow) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = glow;
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+    // cornice sottile e tacche di misura
+    arc(250, 0, Math.PI * 2, 'rgba(110,230,255,0.55)', 3, 8);
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
+      const r0 = i % 6 === 0 ? 236 : 242;
+      ctx.strokeStyle = 'rgba(110,230,255,0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(C + Math.cos(a) * r0, C + Math.sin(a) * r0);
+      ctx.lineTo(C + Math.cos(a) * 248, C + Math.sin(a) * 248);
+      ctx.stroke();
     }
-
+    // anello esterno: 3 protocolli (spenti = traccia sottile, completati = arco pieno luminoso)
+    const PCOL = ['#ffd166', '#ff9338', '#28d8ff'];
+    for (let i = 0; i < 3; i++) {
+      const a0 = -Math.PI / 2 + i * (Math.PI * 2 / 3) + 0.10;
+      const a1 = a0 + Math.PI * 2 / 3 - 0.20;
+      if (st.protocols[i]) arc(212, a0, a1, PCOL[i], 18, 22);
+      else arc(212, a0, a1, 'rgba(255,190,110,0.34)', 7, 0);
+    }
+    // anello di mezzo: bersagli C-E-L-S
+    const letters = ['C', 'E', 'L', 'S'];
+    ctx.font = '800 30px "Bahnschrift", "Segoe UI", Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffbe66';
-    ctx.font = '700 22px "Orbitron", "Segoe UI", sans-serif';
-    ctx.fillText(String(title).slice(0, 18), 128, 50);
-
-    ctx.fillStyle = '#62ecff';
-    ctx.font = '600 13px "JetBrains Mono", Consolas, monospace';
-    ctx.fillText(String(sub).slice(0, 24), 128, 80);
-
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < 4; i++) {
+      const a0 = -Math.PI * 0.75 + i * (Math.PI / 2) + 0.12;
+      const a1 = a0 + Math.PI / 2 - 0.24;
+      const on = st.baseline[i];
+      if (on) arc(168, a0, a1, '#ff9338', 14, 18);
+      else arc(168, a0, a1, 'rgba(255,147,56,0.34)', 6, 0);
+      const am = (a0 + a1) / 2;
+      ctx.fillStyle = on ? '#fff0d8' : 'rgba(255,200,150,0.45)';
+      ctx.fillText(letters[i], C + Math.cos(am) * 136, C + Math.sin(am) * 136);
+    }
+    // tacche LOCK (due) + anello pieno in multiball
+    for (let i = 0; i < 2; i++) {
+      const lx = C + (i ? 26 : -26);
+      const ly = C + 96;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 13, 0, Math.PI * 2);
+      const lit = st.multiball || i < st.locks;
+      ctx.fillStyle = lit ? '#ff3fa4' : st.lockLit && i === st.locks ? 'rgba(255,63,164,0.55)' : 'rgba(255,63,164,0.16)';
+      ctx.save();
+      if (lit) { ctx.shadowColor = '#ff3fa4'; ctx.shadowBlur = 16; }
+      ctx.fill();
+      ctx.restore();
+    }
+    if (st.multiball) arc(118, 0, Math.PI * 2, '#28d8ff', 6, 20);
+    // scritta del momento, leggibile dal giocatore (alto del canvas = lato lontano del tavolo)
+    ctx.fillStyle = '#ffd9a0';
+    ctx.font = '800 50px "Bahnschrift", "Segoe UI", Arial, sans-serif';
+    ctx.fillText(String(this.holoLabel).slice(0, 14), C, C - 20, 220);
+    ctx.fillStyle = '#7eeeff';
+    ctx.font = '700 32px "Bahnschrift", "Segoe UI", Arial, sans-serif';
+    ctx.fillText(String(this.holoSub).slice(0, 18), C, C + 30, 220);
     this.holoTex.needsUpdate = true;
   }
 
@@ -1839,6 +2020,11 @@ export class Scene2049 {
     if (!slot) slot = this.flashers[0];
     slot.light.color.set(colorHex);
     slot.light.position.set(x, 0.065, z);
+    if (slot.shaft) {
+      slot.shaft.material.color.set(colorHex);
+      slot.shaft.position.set(x, 0.08, z);
+      slot.shaft.rotation.y = Math.random() * Math.PI * 2;
+    }
     slot.peak = 1.45 * strength;
     slot.life = slot.maxLife;
   }
@@ -2354,6 +2540,7 @@ export class Scene2049 {
         if (glint) glint.visible = false;
         this.trailHistory[i].length = 0;
         for (const tm of this.trailMeshes[i]) tm.visible = false;
+        if (this.ballStreaks?.[i]) this.ballStreaks[i].visible = false;
         continue;
       }
       m.visible = true;
@@ -2368,7 +2555,22 @@ export class Scene2049 {
       const hist = this.trailHistory[i];
       hist.unshift({ x: b.x, y: b.y, z: b.z });
       if (hist.length > 7) hist.pop();
-      const showTrail = spd > 1.25 || b.onRamp;
+      // Scia luminosa sopra 1,5 m/s: si allunga con la velocità, sul piano (in rampa restano le perle)
+      const streak = this.ballStreaks?.[i];
+      const fast = !b.onRamp && spd > 1.5;
+      if (streak) {
+        streak.visible = fast;
+        if (fast) {
+          const k = Math.min(1, (spd - 1.5) / 1.6);
+          const len = 0.018 + k * 0.075;
+          const r = this.layout.table.ballRadius;
+          streak.scale.set(r * 2.1, len, 1);
+          streak.rotation.set(-Math.PI / 2, Math.atan2(-b.vx, -b.vz), 0);
+          streak.position.set(b.x - (b.vx / spd) * len * 0.5, b.y, b.z - (b.vz / spd) * len * 0.5);
+          streak.material.opacity = 0.45 + 0.55 * k;
+        }
+      }
+      const showTrail = b.onRamp;
       for (let s = 0; s < this.trailMeshes[i].length; s++) {
         const tm = this.trailMeshes[i][s];
         const hp = hist[s + 1];
@@ -2561,8 +2763,15 @@ export class Scene2049 {
         f.life = Math.max(0, f.life - dt);
         const k = f.life / f.maxLife;
         f.light.intensity = f.peak * k * k;
+        if (f.shaft) {
+          f.shaft.visible = true;
+          f.shaft.material.opacity = Math.min(0.32, 0.20 * f.peak) * k;
+          f.tex.offset.y -= dt * 0.9;
+          f.tex.offset.x += dt * 0.15;
+        }
       } else {
         f.light.intensity = 0;
+        if (f.shaft) f.shaft.visible = false;
       }
     }
 
@@ -2647,16 +2856,17 @@ export class Scene2049 {
       this.causticsMat.uniforms.uBoost.value = (0.20 + this.causticsBoost * 0.42) * Math.max(0.25, neonScale);
     }
 
-    // Ologramma 6.10.21 / INTERLINKED fluttuante sopra il Monolite (sotto le corsie K-D-6)
+    // Disco olografico piatto: scansione che gira, tremolio da proiezione, lampo sui progressi
     if (this.holoGroup) {
-      this.holoGroup.position.y = 0.086 + Math.sin(tSec * 2.1) * 0.004;
-      this.holoRingA.rotation.z = tSec * 0.75;
-      this.holoRingB.rotation.z = -tSec * 1.05;
-      const flicker = Math.sin(tSec * 37) > 0.94 ? 0.45 : 1.0;
-      this.holoGroup.visible = neonScale > 0.22;
-      if (this.holoGroup.children[3]) {
-        this.holoGroup.children[3].material.opacity = 0.60 * flicker;
-      }
+      const hs = this.holoState;
+      if (hs && hs.flash > 0) hs.flash = Math.max(0, hs.flash - dt * 1.6);
+      const fl = hs ? hs.flash : 0;
+      this.holoScan.rotation.z = -tSec * 1.6;
+      const flicker = Math.sin(tSec * 37) > 0.95 ? 0.55 : 1.0;
+      const lvl = Math.max(0.15, neonScale);
+      this.holoDisc.material.opacity = (0.95 + 0.08 * Math.sin(tSec * 5.3) + fl * 0.6) * flicker * lvl;
+      this.holoScan.material.opacity = (0.8 + fl) * lvl;
+      this.holoGroup.scale.setScalar(1 + fl * 0.05);
     }
 
     // Incrociatore sospeso: lampeggianti (più veloci quando gira lo spinner dell'orbita), ventole, galleggiamento
