@@ -390,7 +390,7 @@ export class Scene2049 {
 
     // Light map cotta in Cycles (_blender/bake_luce_piano_2049.py): luce di neon, lampadine e plastiche
     // con rimbalzi e ombre morbide. Codificata sRGB normalizzata: la scala vera sta nel JSON accanto.
-    const lightMap = loader.load('./assets/playfield_2049_light.webp?v=3', tex => {
+    const lightMap = loader.load('./assets/playfield_2049_light.webp?v=4', tex => {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = maxAniso;
       tex.needsUpdate = true;
@@ -398,7 +398,7 @@ export class Scene2049 {
     lightMap.colorSpace = THREE.SRGBColorSpace;
     this.pfMat.lightMap = lightMap;
     this.pfMat.lightMapIntensity = 0;
-    fetch('./assets/playfield_2049_light.json?v=3')
+    fetch('./assets/playfield_2049_light.json?v=4')
       .then(r => (r.ok ? r.json() : null))
       .then(j => {
         this.pfLightScale = j?.scale ?? 0.168;
@@ -1792,7 +1792,7 @@ export class Scene2049 {
     );
 
     loader.load(
-      './assets/table_hardware_2049.glb?v=19',
+      './assets/table_hardware_2049.glb?v=20',
       gltf => {
         gltf.scene.traverse(o => {
           if (o.isMesh) {

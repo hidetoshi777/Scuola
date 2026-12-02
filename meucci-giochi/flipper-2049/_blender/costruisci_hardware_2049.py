@@ -842,15 +842,10 @@ def build_table_hardware(mats: dict[str, bpy.types.Material]) -> list[bpy.types.
         led = mats["ramp_led_amber"] if vegas else mats["ramp_led_cyan"]
         objs.extend(build_wireform_ramp(f"Ramp_{rmp['id']}", rmp["pts"], mats["chrome"], mats["brass"], accent, acrylic, led))
 
-    # 5. Monolite Wallace sopra lo scoop
-    wm = LAYOUT["setpieces"]["wallaceMonolith"]
-    wpos = to_bl(wm["x"], wm["y"], wm["z"])
-    mono_parts: list[bpy.types.Object] = []
-    for ox in (-0.032, 0.032):
-        mono_parts.append(add_box(f"MonoPillar_{ox}", (wpos.x + ox, wpos.y, 0.044), (0.014, 0.028, 0.088), mats["gold_monolith"], bevel=0.002))
-    mono_parts.append(add_box("MonoBeam", (wpos.x, wpos.y, 0.086), (0.084, 0.030, 0.020), mats["gold_monolith"], bevel=0.0025))
-    mono_parts.append(add_box("MonoInnerGlow", (wpos.x, wpos.y - 0.013, 0.072), (0.046, 0.005, 0.007), mats["neon_amber"], bevel=0.0005))
-    objs.append(join_objects(mono_parts, "Setpiece_WallaceMonolith"))
+    # 5. Porta bassa dell'archivio dietro lo scoop (disegno originale, alta 4 cm: non copre i bumper).
+    #    Le colonnine stanno ESATTAMENTE sui paletti della fisica (post_mono_l/r); la trave curva passa a 3,3 cm,
+    #    sopra la pallina (Ø 2,44 cm), quindi fra i paletti si passa come prima.
+    objs.append(build_archive_gate(mats))
 
     # 6. Auto Spinner 2049 + Cavallino di Legno 6.10.21 + Origami Unicorno di Gaff (Passo 2)
     objs.append(build_spinner_car(mats, LAYOUT["setpieces"]["spinnerCar"]))
@@ -923,6 +918,49 @@ def skin_sculpture(name: str, verts: list[tuple[float, float, float]], radii: li
         poly.use_smooth = False  # faccette nette: legno intagliato
     obj.data.materials.append(mat)
     return obj
+
+
+def build_archive_gate(mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
+    """Porta bassa dell'archivio: due colonnine ottagonali sui paletti della fisica, trave curva dietro lo scoop
+    con striscia di luce sul lato interno e chiave di volta a rombo luminosa."""
+    posts = {p["id"]: p for p in LAYOUT["posts"]}
+    pl, pr = posts["post_mono_l"], posts["post_mono_r"]
+    sc = LAYOUT["scoop"]
+    parts: list[bpy.types.Object] = []
+    col_h = 0.036
+    for p in (pl, pr):
+        c = to_bl(p["x"], 0.0, p["z"])
+        parts.append(add_cyl(f"GateBase_{p['id']}", (c.x, c.y, 0.0022), p["r"] + 0.0035, 0.0044, mats["gunmetal"], verts=8, bevel=0.0010))
+        parts.append(add_cyl(f"GateColumn_{p['id']}", (c.x, c.y, col_h * 0.5), p["r"] + 0.0006, col_h, mats["gold_monolith"], verts=8, bevel=0.0012))
+        parts.append(add_cyl(f"GateBand_{p['id']}", (c.x, c.y, col_h * 0.55), p["r"] + 0.0012, 0.0028, mats["neon_amber"], verts=8, bevel=0.0004))
+        parts.append(add_cyl(f"GateCap_{p['id']}", (c.x, c.y, col_h + 0.0018), p["r"] + 0.0022, 0.0036, mats["gunmetal"], verts=8, bevel=0.0010))
+
+    # Trave curva: arco di cerchio centrato sullo scoop che passa per i due paletti, dal lato dei bumper
+    cx, cz = sc["x"], sc["z"]
+    R = math.hypot(pl["x"] - cx, pl["z"] - cz)
+    a_l = math.atan2(pl["z"] - cz, pl["x"] - cx)
+    a_r = math.atan2(pr["z"] - cz, pr["x"] - cx)
+    n = 24
+    z0, z1 = 0.0330, 0.0395
+    beam_secs, glow_secs = [], []
+    for i in range(n + 1):
+        a = a_l + (a_r - a_l) * (i / n)
+        c = to_bl(cx + R * math.cos(a), 0.0, cz + R * math.sin(a))
+        rad = Vector((math.cos(a), -math.sin(a), 0.0))  # verso l'esterno, in coordinate Blender
+        def ring(w_in: float, w_out: float, zb: float, zt: float, ch: float):
+            yz = [(-w_in + ch, zb), (w_out - ch, zb), (w_out, zb + ch), (w_out, zt - ch), (w_out - ch, zt), (-w_in + ch, zt), (-w_in, zt - ch), (-w_in, zb + ch)]
+            return [tuple(c + rad * u + Vector((0.0, 0.0, zz))) for u, zz in yz]
+        beam_secs.append(ring(0.0038, 0.0038, z0, z1, 0.0012))
+        glow_secs.append(ring(0.0046, -0.0036, z0 + 0.0012, z1 - 0.0016, 0.0003))
+    parts.append(loft("GateBeam", beam_secs, mats["gold_monolith"], bevel=0.0, smooth_deg=40.0))
+    parts.append(loft("GateBeamGlow", glow_secs, mats["neon_amber"], bevel=0.0, smooth_deg=60.0))
+
+    # Chiave di volta a rombo luminosa al centro della trave
+    am = (a_l + a_r) * 0.5
+    kc = to_bl(cx + R * math.cos(am), 0.0, cz + R * math.sin(am))
+    parts.append(add_box("GateKeystone", (kc.x, kc.y, z1 + 0.0032), (0.0072, 0.0072, 0.0050), mats["gold_monolith"], rot=(0.0, 0.0, math.radians(45) - am), bevel=0.0012))
+    parts.append(add_box("GateKeyGlow", (kc.x, kc.y, z1 + 0.0060), (0.0042, 0.0042, 0.0012), mats["neon_amber"], rot=(0.0, 0.0, math.radians(45) - am), bevel=0.0003))
+    return join_objects(parts, "Setpiece_ArchiveGate")
 
 
 def build_wooden_horse(mats: dict[str, bpy.types.Material], loc_three: tuple[float, float, float], yaw: float) -> bpy.types.Object:

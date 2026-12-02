@@ -1,6 +1,6 @@
 import { PinballPhysics } from './physics.js?v=12';
 import { Rules2049, MODES } from './rules.js?v=12';
-import { Scene2049 } from './scene3d.js?v=32';
+import { Scene2049 } from './scene3d.js?v=33';
 import { Audio2049 } from './audio.js?v=13';
 import { HoloClipPlayer, protocolHasHolo } from './holo-clip.js?v=7';
 
