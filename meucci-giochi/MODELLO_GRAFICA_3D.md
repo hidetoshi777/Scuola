@@ -94,6 +94,10 @@ lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
   progressi: protocolli, bersagli, LOCK; scritta del momento al centro; braccio di scansione; lampo a ogni progresso).
   Il canvas si ridisegna solo quando cambia lo stato (`setHoloProgress` chiamata da `syncUI`). Testo almeno 50 px su
   un canvas da 512 per un disco da 9 cm, sennò dalla camera di gioco non si legge.
+- **Niente sculture alte davanti ai bersagli**: dalla camera di gioco un oggetto alto copre tutto ciò che sta dietro
+  (l'arco di 9 cm sopra lo scoop tagliava il bumper magenta). Tenere i pezzi decorativi bassi (≤ 4 cm) vicino ai
+  bersagli, e far coincidere le parti solide con la fisica: dove la pallina passa, il pezzo deve lasciarla passare
+  (la porta dell'archivio ha le colonnine sui paletti della fisica e la trave a 3,3 cm, sopra la pallina).
 - **Scritte lunghe degli inserti come targhette**: le scritte stampate nell'immagine del piano erano piccole e
   sfocate; targhetta scura con filo colorato e testo grande, posata sopra la scritta vecchia per coprirla.
 - **Scia della pallina veloce**: lama di luce additiva (testa piena, coda che sfuma) allineata alla velocità, sopra
