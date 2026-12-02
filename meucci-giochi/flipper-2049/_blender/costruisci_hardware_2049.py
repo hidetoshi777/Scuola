@@ -422,6 +422,10 @@ def make_materials() -> dict[str, bpy.types.Material]:
         "wood_dark": make_mat("CarvedWoodDark", (0.14, 0.075, 0.035), roughness=0.52, metalness=0.02),
         "origami_chrome": make_mat("OrigamiFoilChrome", (0.82, 0.95, 1.0), roughness=0.22, metalness=0.76, clearcoat=0.85, emission=(0.16, 0.78, 1.0), emission_strength=0.20),
         "gi_warm": make_mat("GIBulbWarm", (1.0, 0.78, 0.44), roughness=0.15, emission=(1.0, 0.72, 0.36), emission_strength=1.40),
+        # Flipper: colori di partenza ambra; nel gioco scene3d.js li clona e li fa scorrere sulla palette
+        "fl_neon": make_mat("FlipperNeon", (1.0, 0.56, 0.20), roughness=0.12, emission=(1.0, 0.52, 0.16), emission_strength=2.2),
+        "fl_silicone": make_mat("FlipperSilicone", (0.92, 0.50, 0.18), roughness=0.30, clearcoat=0.7, emission=(1.0, 0.46, 0.12), emission_strength=0.55),
+        "fl_smoke": make_mat("FlipperSmoke", (0.030, 0.034, 0.042), roughness=0.07, metalness=0.25, clearcoat=1.0),
     }
 
 
@@ -996,24 +1000,97 @@ def build_bumper(name: str, glass_mat: bpy.types.Material, neon_mat: bpy.types.M
     return join_objects(parts, name, apply_loc=False)
 
 
-def build_flipper(name: str, mats: dict[str, bpy.types.Material], accent_mat: bpy.types.Material) -> bpy.types.Object:
-    """Costruito con pivot a (0,0,0) esteso lungo +X secondo layout.json."""
-    fl_len = LAYOUT["flippers"][0]["length"]
-    rb, rt = 0.0112, 0.0066
-    pts: list[tuple[float, float]] = []
-    for k in range(9):
-        a = math.pi * 0.5 + math.pi * (k / 8.0)
-        pts.append((rb * math.cos(a), rb * math.sin(a)))
-    for k in range(9):
-        a = -math.pi * 0.5 + math.pi * (k / 8.0)
-        pts.append((fl_len + rt * math.cos(a), rt * math.sin(a)))
+def flipper_profile(rb: float, rt: float, length: float, n_base: int = 28, n_tip: int = 18) -> list[tuple[float, float]]:
+    """Contorno a goccia di due cerchi (perno r=rb in 0, punta r=rt in length) uniti dalle tangenti esterne vere.
 
-    rubber = add_prism("FlRubber", pts, 0.003, 0.022, mats["rubber_dark"], bevel=0.0015)
-    pts_in = [(x * 0.90 + 0.003, y * 0.72) for x, y in pts]
-    body = add_prism("FlBody", pts_in, 0.002, 0.025, mats["gunmetal"], bevel=0.0012)
-    spine = add_box("FlSpine", (fl_len * 0.48, 0.0, 0.0265), (fl_len * 0.76, 0.0045, 0.0025), mats["brass"], bevel=0.0005)
-    glow = add_box("FlGlow", (fl_len * 0.48, 0.0, 0.014), (fl_len * 0.65, 0.0145, 0.0035), accent_mat, bevel=0.0004)
-    return join_objects([rubber, body, spine, glow], name, apply_loc=False)
+    Ordine antiorario, simmetrico rispetto all'asse X: lo stesso mesh serve al flipper sinistro e al destro.
+    """
+    phi = math.asin(max(-0.99, min(0.99, (rb - rt) / length)))
+    a_top = math.pi * 0.5 - phi  # direzione della normale della tangente superiore
+    pts: list[tuple[float, float]] = []
+    for k in range(n_tip + 1):  # punta: da -a_top a +a_top passando per 0
+        a = -a_top + (2.0 * a_top) * (k / n_tip)
+        pts.append((length + rt * math.cos(a), rt * math.sin(a)))
+    for k in range(1, n_base):  # perno: da a_top a 2π - a_top passando per π
+        a = a_top + (2.0 * math.pi - 2.0 * a_top) * (k / n_base)
+        pts.append((rb * math.cos(a), rb * math.sin(a)))
+    return pts
+
+
+def shade_by_angle(obj: bpy.types.Object, deg: float = 38.0) -> None:
+    """Smooth sui raccordi, spigoli vivi sulle facce piane (niente ombre a ventaglio sul piatto superiore)."""
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    try:
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(deg))
+    except Exception:
+        set_smooth(obj)
+
+
+def build_flipper(name: str, mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
+    """Flipper NEON 2049: pivot in (0,0,0), esteso lungo +X, contorno identico alla fisica di layout.json.
+
+    Strati (Z = su, quote in metri sopra il piano):
+      - corpo canna di fucile (anima del flipper) con labbri sopra e sotto la gomma;
+      - gomma in silicone traslucido luminoso (`FlipperSilicone`) alla quota di contatto della pallina;
+      - piastra in acrilico fumé (`FlipperSmoke`) con tubo neon (`FlipperNeon`) lungo il bordo;
+      - barra di luce a segmenti rastremata (`FlipperNeon`) divisa da costole cromate;
+      - perno: cupola cromata, ghiera d'ottone, iride luminosa (`FlipperNeon`).
+    I materiali `Flipper*` vengono clonati e colorati dal vivo in scene3d.js.
+    """
+    fl = LAYOUT["flippers"][0]
+    L = float(fl["length"])
+    rb, rt = float(fl["baseRadius"]), float(fl["tipRadius"])
+    parts: list[bpy.types.Object] = []
+
+    # 1. Gomma: contorno esatto della collisione, centrata sulla quota del centro pallina
+    outer = flipper_profile(rb, rt, L)
+    rubber = add_prism("FlSilicone", outer, BALL_R - 0.0062, BALL_R + 0.0062, mats["fl_silicone"], bevel=0.0019)
+    parts.append(rubber)
+
+    # 2. Anima in metallo: più stretta della gomma, sporge sopra e sotto come i labbri del flipper vero
+    core = flipper_profile(rb - 0.0026, rt - 0.0022, L)
+    parts.append(add_prism("FlCore", core, 0.0014, BALL_R + 0.0084, mats["gunmetal"], bevel=0.0011))
+    lip = flipper_profile(rb - 0.0010, rt - 0.0010, L)
+    parts.append(add_prism("FlLipLow", lip, 0.0010, 0.0046, mats["gunmetal"], bevel=0.0009))
+
+    # 3. Piastra superiore in acrilico fumé lucido
+    z_top0 = BALL_R + 0.0074
+    z_top1 = z_top0 + 0.0030
+    plate = flipper_profile(rb - 0.0006, rt - 0.0006, L)
+    parts.append(add_prism("FlSmokePlate", plate, z_top0, z_top1, mats["fl_smoke"], bevel=0.0010))
+
+    # 4. Tubo neon che corre su tutto il bordo della piastra
+    edge = flipper_profile(rb - 0.0020, rt - 0.0018, L, n_base=40, n_tip=24)
+    parts.append(make_closed_tube("FlNeonEdge", edge, z_top1 + 0.0002, 0.00085, mats["fl_neon"]))
+
+    # 5. Barra di luce centrale rastremata, in rilievo sulla piastra
+    x0, x1 = rb * 0.95, L - rt * 0.55
+    w0, w1 = 0.0034, 0.0015
+    bar = [(x0, -w0), (x1, -w1), (x1 + w1, 0.0), (x1, w1), (x0, w0), (x0 - w0 * 0.6, 0.0)]
+    parts.append(add_prism("FlNeonBar", bar, z_top1 - 0.0004, z_top1 + 0.0011, mats["fl_neon"], bevel=0.0004))
+
+    # 6. Costole cromate che dividono la barra in segmenti (scansione «Voight-Kampff»)
+    n_ribs = 6
+    for k in range(n_ribs):
+        t = (k + 1) / (n_ribs + 1)
+        rx = x0 + (x1 - x0) * t
+        half_w = (w0 + (w1 - w0) * t) + 0.0011
+        parts.append(add_box(f"FlRib_{k}", (rx, 0.0, z_top1 + 0.0010), (0.0007, half_w * 2.0, 0.0012), mats["chrome"], bevel=0.0002))
+
+    # 7. Perno: ghiera d'ottone, cupola cromata, iride luminosa
+    z_cap = z_top1
+    parts.append(add_torus("FlPivotRing", (0.0, 0.0, z_cap + 0.0004), rb * 0.66, 0.0011, mats["brass"], maj_seg=36, min_seg=10))
+    parts.append(add_cyl("FlPivotDome", (0.0, 0.0, z_cap + 0.0018), rb * 0.56, 0.0034, mats["chrome"], verts=36, bevel=0.0014))
+    parts.append(add_cyl("FlPivotIris", (0.0, 0.0, z_cap + 0.0037), rb * 0.26, 0.0008, mats["fl_neon"], verts=28, bevel=0.0003))
+
+    # 8. Dado cieco sulla punta per chiudere la linea di luce
+    parts.append(add_cyl("FlTipStud", (L - rt * 0.15, 0.0, z_top1 + 0.0004), 0.0016, 0.0012, mats["chrome"], verts=18, bevel=0.0005))
+
+    flipper = join_objects(parts, name, apply_loc=False)
+    shade_by_angle(flipper)
+    return flipper
 
 
 def build_dynamic_toys(mats: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
@@ -1021,8 +1098,8 @@ def build_dynamic_toys(mats: dict[str, bpy.types.Material]) -> list[bpy.types.Ob
         build_bumper("Toy_Bumper_Amber", mats["glass_amber"], mats["neon_amber"], mats),
         build_bumper("Toy_Bumper_Cyan", mats["glass_cyan"], mats["neon_cyan"], mats),
         build_bumper("Toy_Bumper_Magenta", mats["glass_magenta"], mats["neon_magenta"], mats),
-        build_flipper("Toy_Flipper_L", mats, mats["neon_amber"]),
-        build_flipper("Toy_Flipper_R", mats, mats["neon_cyan"]),
+        build_flipper("Toy_Flipper_L", mats),
+        build_flipper("Toy_Flipper_R", mats),
     ]
 
     # Drop Target laminato acrilico ambra
