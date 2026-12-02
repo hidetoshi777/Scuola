@@ -1,0 +1,105 @@
+# Modello per i giochi 3D — metodo e tecniche (dal flipper NEON 2049)
+
+Questo è il riferimento per i prossimi giochi in three.js + Blender del repository.
+Il gioco di riferimento è `flipper-2049/`: ogni tecnica qui sotto è usata lì e si può copiare da lì.
+**Va aggiornato ogni volta che introduciamo una tecnica nuova o scopriamo una trappola.**
+
+## 1. Catena di produzione
+
+| Pezzo | Dove nasce | Cosa diventa |
+|---|---|---|
+| Geometria (mobile, hardware, pezzi mobili) | `_blender/costruisci_hardware_2049.py`, da `src/layout.json` | `assets/*.glb` |
+| Arte del piano (albedo, normal, roughness, emissive) | `_blender/genera_piano_2049.py` | `assets/playfield_*.webp` |
+| Luce cotta sul piano | `_blender/bake_luce_piano_2049.py` (Cycles GPU, ~30 s) | `assets/playfield_2049_light.webp` + `.json` (scala) |
+| Plastiche serigrafate, marquee | `_blender/crea_plastiche_2049.py`, `crea_marquee_2049.py` | atlanti PNG incorporati nei glb |
+| Suoni | `_strumenti/genera_sfx_2049.py` (ElevenLabs) | `assets/sfx/*.mp3` |
+
+Regole:
+- **Una sola fonte di verità**: le misure stanno in `layout.json`; Blender e la fisica leggono lo stesso file.
+  Quello che si vede deve coincidere con quello che collide (i flipper hanno lo stesso profilo dei raggi della fisica).
+- Blender sempre da riga di comando e **sempre su GPU** (OptiX):
+  `"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b -P _blender/<script>.py`
+- Il builder rigenera **tutti** i glb. Dopo la build, rimettere com'erano (`git checkout -- <file>`) quelli che non
+  dovevano cambiare, e confrontare i nodi/vertici di quelli cambiati con la versione in git.
+- Dopo ogni modifica all'hardware: **ricuocere la luce** (`bake_luce_piano_2049.py`), perché cambiano ombre e riflessi colorati.
+- I PNG intermedi stanno in `_blender/.gitignore`; in git vanno gli script e gli asset finali (webp, glb, json).
+
+## 2. Convenzioni Blender → three.js
+
+- Nomi degli oggetti: `Toy_*` = pezzi mobili (in `dynamic_toys`, all'origine; li posiziona e anima il JS),
+  `Hardware_*` / `Setpiece_*` = fissi (in `table_hardware`, già al loro posto).
+- **I materiali da animare hanno un nome riconoscibile** e il JS li trova per nome e li **clona per istanza**:
+  `FlipperNeon`, `FlipperSilicone`, `CarBeaconA/B`, `CarNeon`, `RampLEDAmber/Cyan`, `DisplayGlass`, `RampAcrylic*`…
+  Mai cercare i nodi shader per nome: i nomi dei nodi in Blender sono **localizzati** (italiano), cercare per `type`.
+- Coordinate: Three `(x, y, z)` → Blender `(x, -z, y)` (funzione `to_bl`); rotazione Blender Z di θ = three `rotation.y` di θ.
+- Forme organiche: **modificatore Skin** su uno scheletro + Subsurf, faccette piatte = intaglio (cavallino).
+  Forme piegate: un poligono di profilo «a tenda» + Solidify sottile (origami). Canali e tubi: «loft» di sezioni.
+- Strisce luminose animate: dare **UV lungo la lunghezza** (u = 0..1) e far scorrere una texture a impulsi in JS (rampe).
+- Disegni **originali**: niente copie di veicoli, personaggi o oggetti riconoscibili di film o giochi (il gioco è pubblico).
+
+## 3. Luci (in ordine di importanza)
+
+1. **Luce cotta in Cycles** come `lightMap` del piano: irradianza (diretta + rimbalzi, senza colore del piano), codificata
+   sRGB normalizzata, scala nel JSON accanto, `lightMapIntensity = scala × guadagno`.
+   Nella cottura gli oggetti **che cambiano colore** restano ostacoli ma **non emettono** (sennò la luce cotta contraddice il colore vivo).
+2. **Pozze di luce dal vivo** per ciò che cambia colore: piano additivo con gradiente radiale sotto bumper, slingshot,
+   flipper, auto; colore e opacità seguono il colore e l'impulso del momento. Costano quasi niente, anche sui telefoni.
+3. **Tone mapping `NeutralToneMapping`**, esposizione 1,0. Provati sullo stesso tavolo: ACES vira al bronzo,
+   AgX di three.js desatura troppo lo stile neon. Per regolare senza toccare il codice: `?tm=neutral|agx|aces&exp=1.0&lm=3`.
+4. RectAreaLight per i tubi neon (riflessi lineari su cromo e lacca), flasher a pool, «voltage sag» sui colpi forti.
+5. Bloom selettivo: soglia sopra 1, solo neon, inserti e flasher.
+
+## 3b. Riflessi e pallina (qualità alta, solo computer)
+
+- **Riflesso planare del piano**: seconda vista della scena dalla camera specchiata sotto `y = 0`, a metà risoluzione,
+  in `HalfFloat` (i neon oltre 1 restano luminosi). Il materiale del piano la campiona in proiezione
+  (`onBeforeCompile`, matrice bias × proiezione × vista specchiata), la deforma con la normal map, la sfoca con la
+  rugosità e la pesa con Fresnel. Nel passaggio di riflesso: piano di taglio globale a `y = 0,0026` (fuori piano,
+  decalcomanie e pozze), ombre ferme, e nascosti vetro, sfondo, foschia e **la testata** (la scritta capovolta a metà
+  tavolo distrae). Forza: `PF_REFLECTION_STRENGTH`, prova da URL `?refl=3`.
+- **Pallina a specchio vero**: `CubeCamera` a 128 px che segue la pallina, aggiornata ogni due fotogrammi, palline e
+  scie nascoste durante la cattura. Come «cielo» del cubo si mette l'ambiente chiaro dipinto: sopra la pallina c'è il
+  vetro illuminato, non il buio (altrimenti la pallina diventa una biglia nera).
+- **Livelli di qualità**: `high` sui computer, `low` su touch o schermi sotto 600 px (niente riflesso planare né cubo);
+  forzabile con `?q=low|high`. Verificato: 60 fotogrammi al secondo stabili in alta sulla RTX 4060 Ti.
+
+## 3c. Inserti come plastica vera
+
+Lenti a filo della lacca sopra il disegno del piano, ~30% più grandi, texture disegnata su canvas per forma
+(cerchio, anello, esagono, rombo, freccia): centro caldo quasi bianco → colore → bordo scuro (incasso), raggiera del
+diffusore, filo di luce sul bordo, scritta corta in inchiostro scuro con contorno chiaro. Materiale con clearcoat.
+Spento = plastica colorata non illuminata (abbastanza chiara da leggere la scritta), acceso = emissiva dal centro,
+lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
+
+## 4. Texture
+
+- **Filtro anisotropico al massimo su tutte le texture** a caricamento finito (`_applyMaxAnisotropy`): il tavolo è visto
+  di sbieco, senza filtro le scritte e le plastiche si sgranano (lo slot dei glb non lo imposta da solo).
+- Vetro: una faccia sola (`FrontSide`), opacità ~0,06, `depthWrite` spento; fronte+retro sommati diventano latte.
+- Cache: ogni modifica a un file servito alza il suo `?v=` (glb in `scene3d.js`, moduli in `main.js`, `main.js` in `index.html`).
+
+## 5. Codice di gioco: trappole già pagate
+
+- **Il ciclo dei fotogrammi non deve mai morire**: `requestAnimationFrame` si prenota per primo e il corpo è in `try/catch`.
+  Un'eccezione nell'audio aveva bloccato il gioco dopo 5 secondi mentre i tasti suonavano ancora.
+- WebAudio: `src.stop(t)` va chiamato **dopo** `src.start(t)`, altrimenti InvalidStateError.
+- Gli eventi fisici a ogni sotto-passo (es. `flipperHit`) vanno ridotti a un colpo con un cooldown.
+- PowerShell 5.1 `Set-Content -Encoding utf8` aggiunge il BOM all'HTML: usare sed/Python o l'editor.
+- I file del repo hanno a capo misti (LF/CRLF): le sostituzioni da script vanno fatte rispettando quello del file.
+
+## 6. Verifica (ogni modifica grafica)
+
+- Screenshot in **Edge headless con la GPU vera** (`channel="msedge"`, `--use-angle=d3d11`): SwiftShader va a 1 fps e non dice nulla.
+- **Prima/dopo affiancati** e ritagli ingranditi dei pezzi toccati; per le scelte di stile, griglia di 3-4 varianti in un colpo.
+- **Test di gioco di 75 s** (rampe, scoop, bersagli, multiball, tilt) controllando che il punteggio salga e zero errori in console.
+- Fisica: `node _strumenti/simula_2049.mjs 500 42` → zero incastri.
+
+## 7. Cosa manca ancora al modello (lista di lavoro)
+
+1. ~~Riflesso planare del piano~~ (fatto). Resta la mappa d'ambiente vera ad alta risoluzione per i cromati.
+2. ~~Pallina a specchio vero~~ (fatto). Resta la scia quando è molto veloce.
+3. ~~Inserti come plastica~~ (fatto).
+4. Mobile: pareti laterali con grafica (side blades), grembiule con cartoline.
+5. Attract mode e vita a riposo (pioggia sulle vetrate, sfarfallio, fumo nei fasci).
+6. Figura olografica (shader fresnel + scansione + disturbi): l'utente la prepara con Grok, va integrata; figura originale.
+7. Rifinitura cinematografica leggera (grana, vignettatura). Versione ridotta automatica per i telefoni.

@@ -11,6 +11,8 @@ const MAX_BALLS = 3;
 const BUMPER_PALETTE = ['#ff8f32', '#28d8ff', '#ff3fa4', '#ffd166', '#9d5cff', '#3df5b8'];
 // Quanto pesa sul piano la luce cotta in Blender (moltiplica la scala fisica del JSON)
 const PF_LIGHTMAP_GAIN = 3.0;
+// Quanto pesa il riflesso planare sulla lacca del piano (già moltiplicato per Fresnel)
+const PF_REFLECTION_STRENGTH = 3.0;
 
 function modeLevel(mode, t) {
   if (mode === 'on') return 1.25;
@@ -56,7 +58,12 @@ export class Scene2049 {
       else if (tm === 'agx') this.renderer.toneMapping = THREE.AgXToneMapping;
       if (q.get('exp')) this.renderer.toneMappingExposure = Number(q.get('exp'));
       if (q.get('lm')) this.qaLight.lmGain = Number(q.get('lm'));
+      if (q.get('refl')) this.qaLight.refl = Number(q.get('refl'));
+      if (q.get('q') === 'low' || q.get('q') === 'high') this.qaLight.quality = q.get('q');
     } catch { /* ignore */ }
+    // Qualità: «high» (riflesso planare + pallina a specchio vero) sui computer, «low» su telefoni e tablet
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    this.quality = this.qaLight.quality || (coarse || Math.min(window.innerWidth, window.innerHeight) < 600 ? 'low' : 'high');
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -123,6 +130,7 @@ export class Scene2049 {
     this._buildPlayfieldAndGlass();
     this._buildBallsAndTrails();
     this._buildInsertHalos();
+    this._buildInsertLenses();
     this._buildProtocolRelicInserts();
     this._buildFlasherPool();
     this._buildAtmosphereFX();
@@ -353,6 +361,8 @@ export class Scene2049 {
     pf.rotation.x = -Math.PI / 2;
     pf.receiveShadow = true;
     this.scene.add(pf);
+    this.pfMesh = pf;
+    this._setupPlanarReflection();
 
     // Vetro protettivo ottico inclinato con leggero riflesso diagonale
     const gc = document.createElement('canvas');
@@ -385,6 +395,124 @@ export class Scene2049 {
     glass.position.y = 0.076;
     glass.renderOrder = 8;
     this.scene.add(glass);
+    this.glassMesh = glass;
+  }
+
+  // --- Riflesso planare del piano laccato ------------------------------------
+  // Una seconda vista della scena dalla camera specchiata sotto il piano (y = 0), a metà risoluzione
+  // e in HDR; il materiale del piano la campiona in proiezione, la deforma con la normal map, la sfoca
+  // dove la lacca è più ruvida e la pesa con Fresnel. Solo in qualità alta.
+  _setupPlanarReflection() {
+    if (this.quality !== 'high') return;
+    this.reflRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true });
+    this.reflRT.texture.generateMipmaps = false;
+    this.reflCam = new THREE.PerspectiveCamera();
+    this.reflCam.layers.mask = this.camera.layers.mask;
+    this.reflMatrix = new THREE.Matrix4();
+    this.reflClip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.0026)]; // via piano, decalcomanie e pozze
+    const uniforms = {
+      tReflect: { value: this.reflRT.texture },
+      uReflMatrix: { value: this.reflMatrix },
+      uReflStrength: { value: this.qaLight?.refl ?? PF_REFLECTION_STRENGTH },
+      uReflTexel: { value: new THREE.Vector2(1 / 512, 1 / 512) },
+    };
+    this.reflUniforms = uniforms;
+    const mat = this.pfMat;
+    mat.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform mat4 uReflMatrix;\nvarying vec4 vReflCoord;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvReflCoord = uReflMatrix * modelMatrix * vec4( transformed, 1.0 );');
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nuniform sampler2D tReflect;\nuniform float uReflStrength;\nuniform vec2 uReflTexel;\nvarying vec4 vReflCoord;',
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `{
+            float ndv = clamp( dot( normalize( nonPerturbedNormal ), geometryViewDir ), 0.0, 1.0 );
+            float fres = 0.04 + 0.96 * pow( 1.0 - ndv, 5.0 );
+            vec4 rc = vReflCoord;
+            rc.xy += ( normal.xy - nonPerturbedNormal.xy ) * 0.035 * rc.w;
+            vec2 ruv = rc.xy / rc.w;
+            float rgh = clamp( roughnessFactor, 0.0, 1.0 );
+            vec2 o = uReflTexel * ( 1.5 + rgh * 7.0 );
+            vec3 refl = texture2D( tReflect, ruv ).rgb * 0.36
+              + texture2D( tReflect, ruv + vec2( o.x, 0.0 ) ).rgb * 0.16
+              + texture2D( tReflect, ruv - vec2( o.x, 0.0 ) ).rgb * 0.16
+              + texture2D( tReflect, ruv + vec2( 0.0, o.y ) ).rgb * 0.16
+              + texture2D( tReflect, ruv - vec2( 0.0, o.y ) ).rgb * 0.16;
+            float inside = step( 0.0, ruv.x ) * step( ruv.x, 1.0 ) * step( 0.0, ruv.y ) * step( ruv.y, 1.0 );
+            outgoingLight += refl * fres * uReflStrength * ( 1.0 - rgh * 0.65 ) * inside;
+          }
+          #include <opaque_fragment>`,
+        );
+    };
+    mat.customProgramCacheKey = () => 'pf-planar-reflection-v1';
+    mat.needsUpdate = true;
+  }
+
+  _renderPlanarReflection() {
+    if (!this.reflRT || !this.pfMesh) return;
+    const cam = this.camera;
+    const rc = this.reflCam;
+    cam.updateMatrixWorld();
+    // posizione e direzione specchiate rispetto al piano y = 0
+    rc.position.set(cam.position.x, -cam.position.y, cam.position.z);
+    const dir = new THREE.Vector3();
+    cam.getWorldDirection(dir);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+    rc.up.set(up.x, -up.y, up.z);
+    rc.lookAt(cam.position.x + dir.x, -(cam.position.y + dir.y), cam.position.z + dir.z);
+    rc.fov = cam.fov;
+    rc.aspect = cam.aspect;
+    rc.near = cam.near;
+    rc.far = cam.far;
+    rc.updateProjectionMatrix();
+    rc.updateMatrixWorld();
+    this.reflMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+    this.reflMatrix.multiply(rc.projectionMatrix).multiply(rc.matrixWorldInverse);
+
+    const hidden = [this.pfMesh, this.glassMesh, this.backdropMesh, ...(this.hazePlanes || []).map(h => h.mesh), ...(this.reflHide || [])].filter(Boolean);
+    const wasVisible = hidden.map(o => o.visible);
+    hidden.forEach(o => { o.visible = false; });
+    const r = this.renderer;
+    const prevTarget = r.getRenderTarget();
+    const prevClip = r.clippingPlanes;
+    const prevShadow = r.shadowMap.autoUpdate;
+    r.shadowMap.autoUpdate = false;
+    r.clippingPlanes = this.reflClip;
+    r.setRenderTarget(this.reflRT);
+    r.clear();
+    r.render(this.scene, rc);
+    r.setRenderTarget(prevTarget);
+    r.clippingPlanes = prevClip;
+    r.shadowMap.autoUpdate = prevShadow;
+    hidden.forEach((o, i) => { o.visible = wasVisible[i]; });
+  }
+
+  // --- Pallina come specchio vero: cube camera che la segue -------------------
+  _renderBallCube() {
+    if (!this.ballCube) return;
+    this.ballCubeFrame = (this.ballCubeFrame || 0) + 1;
+    if (this.ballCubeFrame % 2) return; // un aggiornamento ogni due fotogrammi basta all'occhio
+    const ball = this.ballMeshes.find(m => m.visible);
+    if (!ball) return;
+    const hide = [...this.ballMeshes, ...(this.ballGlints || []), ...this.trailMeshes.flat(), this.glassMesh].filter(Boolean);
+    const vis = hide.map(o => o.visible);
+    hide.forEach(o => { o.visible = false; });
+    const r = this.renderer;
+    const prevShadow = r.shadowMap.autoUpdate;
+    r.shadowMap.autoUpdate = false;
+    // Sopra la pallina c'è il vetro illuminato, non il buio: come «cielo» del cubo l'ambiente chiaro dipinto
+    const prevBg = this.scene.background;
+    if (this.ballEnvTex) this.scene.background = this.ballEnvTex;
+    this.ballCube.position.copy(ball.position);
+    this.ballCube.update(r, this.scene);
+    this.scene.background = prevBg;
+    r.shadowMap.autoUpdate = prevShadow;
+    hide.forEach((o, i) => { o.visible = vis[i]; });
   }
 
   _buildBallsAndTrails() {
@@ -445,6 +573,23 @@ export class Scene2049 {
     glintTex.colorSpace = THREE.SRGBColorSpace;
     const glintGeo = new THREE.PlaneGeometry(r * 2.15, r * 2.15);
     this.ballGlints = [];
+
+    this.ballMat = ballMat;
+    if (this.quality === 'high') {
+      // La pallina riflette il tavolo vero intorno a sé (aggiornata ogni due fotogrammi)
+      const cubeRT = new THREE.WebGLCubeRenderTarget(128, {
+        type: THREE.HalfFloatType,
+        generateMipmaps: true,
+        minFilter: THREE.LinearMipmapLinearFilter,
+      });
+      this.ballCube = new THREE.CubeCamera(0.004, 4, cubeRT);
+      this.scene.add(this.ballCube);
+      ballMat.envMap = cubeRT.texture;
+      ballMat.envMapIntensity = 1.0;
+      ballMat.color.set(0xeef3fa);
+      ballMat.metalness = 1.0;
+      ballMat.roughness = 0.04;
+    }
 
     const trailGeo = new THREE.SphereGeometry(r * 0.65, 12, 10);
     for (let i = 0; i < MAX_BALLS; i++) {
@@ -519,6 +664,139 @@ export class Scene2049 {
       mesh.renderOrder = 3;
       this.scene.add(mesh);
       this.insertHalos.set(ins.id, mesh);
+    }
+  }
+
+  // --- Inserti come plastica vera ------------------------------------------------
+  // Lenti a filo della lacca sopra il disegno del piano, ~30% più grandi: centro caldo della lampadina,
+  // bordo scuro di incasso, raggiera delle plastiche, filo di luce sul bordo, scritta in inchiostro scuro.
+  _buildInsertLenses() {
+    this.insertLenses = new Map();
+    const PX_M = 1600 / this.layout.table.width; // pixel del piano per metro (genera_piano_2049.py)
+    const S = 256;
+    for (const ins of this.layout.inserts) {
+      if (ins.kind === 'emblem') continue;
+      const kind = ins.kind;
+      const grow = kind === 'chevron' ? 1.15 : 1.3;
+      // estensione del disegno originale in pixel del piano (metà lato del quadrato che lo contiene)
+      const halfPx = kind === 'chevron' ? 70 : kind === 'diamond' ? 50 : kind === 'ring' ? 39 : 36;
+      const sizeM = (halfPx * 2 * grow) / PX_M;
+      const k = S / (halfPx * 2); // dai pixel del piano ai pixel della texture
+
+      const c = document.createElement('canvas');
+      c.width = S;
+      c.height = S;
+      const ctx = c.getContext('2d');
+      const col = new THREE.Color(ins.color);
+      const rgb = (f, a = 1, w = 0) => {
+        const r = Math.round(255 * Math.min(1, col.r * f + w));
+        const g = Math.round(255 * Math.min(1, col.g * f + w));
+        const b = Math.round(255 * Math.min(1, col.b * f + w));
+        return `rgba(${r},${g},${b},${a})`;
+      };
+      const path = () => {
+        ctx.beginPath();
+        if (kind === 'chevron') {
+          const p = [[0, -68], [44, 28], [0, 8], [-44, 28]];
+          p.forEach(([x, y], i) => (i ? ctx.lineTo(x * k, y * k) : ctx.moveTo(x * k, y * k)));
+        } else if (kind === 'diamond') {
+          const p = [[0, -48], [42, 0], [0, 48], [-42, 0]];
+          p.forEach(([x, y], i) => (i ? ctx.lineTo(x * k, y * k) : ctx.moveTo(x * k, y * k)));
+        } else if (kind === 'hex') {
+          for (let i = 0; i < 6; i++) {
+            const a = Math.PI / 6 + (i * Math.PI) / 3;
+            const x = 34 * Math.cos(a) * k;
+            const y = 34 * Math.sin(a) * k;
+            if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+          }
+        } else {
+          ctx.arc(0, 0, (kind === 'ring' ? 38 : 34) * k, 0, Math.PI * 2);
+        }
+        ctx.closePath();
+      };
+
+      ctx.save();
+      ctx.translate(S / 2, S / 2);
+      if (kind !== 'hex') ctx.rotate(ins.angle || 0);
+      // 1. corpo: centro caldo quasi bianco → colore pieno → bordo scuro (incasso)
+      path();
+      ctx.save();
+      ctx.clip();
+      const R = S * 0.5;
+      const body = ctx.createRadialGradient(0, kind === 'chevron' ? -10 * k : 0, 2, 0, 0, R * 0.9);
+      body.addColorStop(0.0, rgb(1.0, 1, 0.55));
+      body.addColorStop(0.28, rgb(1.0, 1, 0.18));
+      body.addColorStop(0.62, rgb(0.85, 1));
+      body.addColorStop(1.0, rgb(0.32, 1));
+      ctx.fillStyle = body;
+      ctx.fillRect(-R, -R, S, S);
+      // 2. raggiera delle plastiche (prismi del diffusore)
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 36; i++) {
+        const a = (i / 36) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * R * 0.12, Math.sin(a) * R * 0.12);
+        ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+        ctx.stroke();
+      }
+      // 3. ombra d'incasso lungo il bordo interno
+      path();
+      ctx.lineWidth = 22;
+      ctx.strokeStyle = 'rgba(0,0,0,0.42)';
+      ctx.filter = 'blur(6px)';
+      ctx.stroke();
+      ctx.filter = 'none';
+      ctx.restore();
+      // 4. filo di luce sul bordo (lo spigolo della plastica sotto la lacca)
+      path();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = rgb(1.0, 0.9, 0.35);
+      ctx.stroke();
+      ctx.restore();
+
+      // 5. scritta stampata in inchiostro scuro (solo le corte, le lunghe restano sul piano)
+      const label = ins.label || '';
+      if (label && label.length <= 4 && kind !== 'chevron' && kind !== 'diamond') {
+        ctx.save();
+        ctx.translate(S / 2, S / 2);
+        const fs = label.length <= 2 ? 92 : 58;
+        ctx.font = `800 ${fs}px "Bahnschrift", "Segoe UI", Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(255,248,236,0.62)';
+        ctx.strokeText(label, 0, 4);
+        ctx.fillStyle = 'rgba(14,10,8,0.88)';
+        ctx.fillText(label, 0, 4);
+        ctx.restore();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      const mat = new THREE.MeshPhysicalMaterial({
+        map: tex,
+        emissiveMap: tex,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: 0.05,
+        transparent: true,
+        roughness: 0.18,
+        metalness: 0.0,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sizeM, sizeM), mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(ins.x, 0.0007, ins.z);
+      mesh.renderOrder = 2;
+      mesh.receiveShadow = true;
+      this.scene.add(mesh);
+      this.insertLenses.set(ins.id, mesh);
     }
   }
 
@@ -1103,6 +1381,10 @@ export class Scene2049 {
           if (o.isMesh) {
             o.receiveShadow = true;
             o.castShadow = true;
+            // La testata non deve specchiarsi a metà piano (la scritta capovolta distrae)
+            if (o.name.startsWith('Backbox') || o.name.startsWith('Speaker')) {
+              (this.reflHide || (this.reflHide = [])).push(o);
+            }
             if (o.name === 'Backbox_Marquee_Face' && o.material) {
               o.material.emissiveIntensity = 1.65;
             }
@@ -2001,6 +2283,14 @@ export class Scene2049 {
       halo.material.opacity = Math.min(0.88, 0.08 + level * 0.32);
       const sc = 0.92 + level * 0.14;
       halo.scale.setScalar(sc);
+      const lens = this.insertLenses?.get(id);
+      if (lens) {
+        const lv = Math.min(2.2, level);
+        const on = Math.min(1, lv / 1.25);
+        // spento = plastica colorata non illuminata; acceso = si accende dal centro
+        lens.material.color.setScalar(0.46 + 0.34 * on);
+        lens.material.emissiveIntensity = (0.10 + lv * 1.0) * Math.max(0.12, this._neonScale ?? 1);
+      }
     }
 
     // Flasher decay, Voltage Sag & vero Blackout EMP
@@ -2195,6 +2485,8 @@ export class Scene2049 {
       this.backdropMesh.scale.set(sx, sy, 1);
     }
 
+    this._renderBallCube();
+    this._renderPlanarReflection();
     if (this.composer) {
       this.composer.render();
     } else {
@@ -2212,5 +2504,12 @@ export class Scene2049 {
     this.renderer.setSize(w, h, false);
     if (this.composer) this.composer.setSize(w, h);
     if (this.bloomPass) this.bloomPass.setSize(w, h);
+    if (this.reflRT) {
+      const pr = this.renderer.getPixelRatio();
+      const rw = Math.max(4, Math.floor(w * pr * 0.5));
+      const rh = Math.max(4, Math.floor(h * pr * 0.5));
+      this.reflRT.setSize(rw, rh);
+      this.reflUniforms.uReflTexel.value.set(1 / rw, 1 / rh);
+    }
   }
 }
