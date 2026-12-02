@@ -176,6 +176,7 @@ export class HoloClipPlayer {
 
     const accent = clip.accent || '#28d8ff';
     this.root.style.setProperty('--holo-accent', accent);
+    this.root.dataset.theme = clip.id || '';
 
     if (this.img) {
       this.img.src = clip.src;
