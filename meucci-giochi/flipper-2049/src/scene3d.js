@@ -5,6 +5,7 @@ import { EffectComposer } from '../vendor/EffectComposer.js';
 import { RenderPass } from '../vendor/RenderPass.js';
 import { UnrealBloomPass } from '../vendor/UnrealBloomPass.js';
 import { OutputPass } from '../vendor/OutputPass.js';
+import { ShaderPass } from '../vendor/ShaderPass.js';
 import { RectAreaLightUniformsLib } from '../vendor/RectAreaLightUniformsLib.js';
 
 const MAX_BALLS = 3;
@@ -131,6 +132,7 @@ export class Scene2049 {
     this._buildBallsAndTrails();
     this._buildInsertHalos();
     this._buildInsertLenses();
+    this._buildCabinetArt();
     this._buildProtocolRelicInserts();
     this._buildFlasherPool();
     this._buildAtmosphereFX();
@@ -180,7 +182,7 @@ export class Scene2049 {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     pmrem.compileEquirectangularShader();
     new THREE.TextureLoader().load(
-      './assets/env_2049.webp?v=1',
+      './assets/env_stanza_2049.webp?v=1',
       tex => {
         tex.mapping = THREE.EquirectangularReflectionMapping;
         tex.colorSpace = THREE.SRGBColorSpace;
@@ -268,6 +270,59 @@ export class Scene2049 {
       depthWrite: false,
       side: THREE.DoubleSide,
     });
+    // Pioggia vera sulle vetrate dello sfondo: gocce ferme e gocce che scivolano lasciando la scia,
+    // fatte deviando la lettura dell'immagine; pesano di più dove lo sfondo è chiaro (le vetrate).
+    this.rainUniforms = { uTime: { value: 0 } };
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.uTime = this.rainUniforms.uTime;
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          uniform float uTime;
+          float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
+          vec2 rainOffset( vec2 uv, float t ) {
+            vec2 off = vec2( 0.0 );
+            // gocce ferme sparse
+            vec2 g = uv * vec2( 110.0, 62.0 );
+            vec2 id = floor( g );
+            vec2 f = fract( g ) - 0.5;
+            float r = h21( id );
+            if ( r > 0.78 ) {
+              vec2 c = ( vec2( h21( id + 3.1 ), h21( id + 7.7 ) ) - 0.5 ) * 0.5;
+              vec2 d = f - c;
+              float s = 0.16 + 0.16 * h21( id + 1.3 );
+              off += d * smoothstep( s, s * 0.35, length( d ) ) * 0.012;
+            }
+            // gocce che scivolano in colonne, con la scia sopra
+            float cols = 46.0;
+            float cx = floor( uv.x * cols );
+            if ( h21( vec2( cx, 4.0 ) ) > 0.45 ) {
+              float sp = 0.035 + 0.06 * h21( vec2( cx, 9.0 ) );
+              float yPos = 1.0 - fract( t * sp + h21( vec2( cx, 2.0 ) ) );
+              float wob = sin( uv.y * 40.0 + cx ) * 0.08;
+              float dx = ( fract( uv.x * cols ) - 0.5 - wob ) / cols;
+              float dy = uv.y - yPos;
+              vec2 dd = vec2( dx * 1.8, dy );
+              off += vec2( dx, dy ) * smoothstep( 0.010, 0.003, length( dd ) ) * 0.9;
+              float trail = smoothstep( 0.0035, 0.0, abs( dx ) ) * step( 0.0, dy ) * ( 1.0 - smoothstep( 0.0, 0.16, dy ) );
+              off.x += sign( dx ) * trail * 0.0012;
+            }
+            return off;
+          }`,
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#ifdef USE_MAP
+            vec3 base0 = texture2D( map, vMapUv ).rgb;
+            float lum = dot( base0, vec3( 0.299, 0.587, 0.114 ) );
+            vec2 ro = rainOffset( vMapUv, uTime );
+            vec4 sampledDiffuseColor = texture2D( map, vMapUv + ro * ( 0.25 + 2.2 * lum ) );
+            sampledDiffuseColor.rgb += clamp( length( ro ) * 55.0, 0.0, 1.0 ) * ( 0.02 + 0.10 * lum );
+            diffuseColor *= sampledDiffuseColor;
+          #endif`,
+        );
+    };
     this.backdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
     this.backdropMesh.renderOrder = -20;
     this.scene.add(this.backdropMesh);
@@ -664,6 +719,139 @@ export class Scene2049 {
       mesh.renderOrder = 3;
       this.scene.add(mesh);
       this.insertHalos.set(ins.id, mesh);
+    }
+  }
+
+  // --- Mobile: pareti laterali con grafica e cartoline del grembiule ------------
+  // Tutto disegnato a codice (arte originale): skyline notturno con finestre accese e pioggia, linea neon;
+  // cartoline con le regole vere del gioco. Le finestre e la linea neon sono emissive.
+  _buildCabinetArt() {
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    const mkBlade = (hex, seed) => {
+      const W = 2048, H = 160;
+      const ca = document.createElement('canvas');
+      const ce = document.createElement('canvas');
+      ca.width = ce.width = W;
+      ca.height = ce.height = H;
+      const a = ca.getContext('2d');
+      const e = ce.getContext('2d');
+      let s = seed;
+      const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+      // fondo metallo spazzolato scuro con sfumatura del colore del lato
+      const bg = a.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#0b0d12');
+      bg.addColorStop(0.7, '#141821');
+      bg.addColorStop(1, '#07080b');
+      a.fillStyle = bg;
+      a.fillRect(0, 0, W, H);
+      for (let i = 0; i < 260; i++) {
+        a.fillStyle = `rgba(255,255,255,${0.012 + rnd() * 0.02})`;
+        a.fillRect(0, rnd() * H, W, 1);
+      }
+      e.fillStyle = '#000';
+      e.fillRect(0, 0, W, H);
+      // skyline: palazzi di altezze diverse con finestre accese
+      let x = 0;
+      while (x < W) {
+        const bw = 26 + rnd() * 70;
+        const bh = 40 + rnd() * 95;
+        a.fillStyle = `rgba(${18 + rnd() * 10},${20 + rnd() * 10},${28 + rnd() * 12},1)`;
+        a.fillRect(x, H - bh, bw - 3, bh);
+        for (let wy = H - bh + 6; wy < H - 6; wy += 7) {
+          for (let wx = x + 4; wx < x + bw - 8; wx += 6) {
+            if (rnd() < 0.18) {
+              const warm = rnd() < 0.55;
+              e.fillStyle = warm ? 'rgba(255,176,90,0.95)' : hex;
+              e.fillRect(wx, wy, 3, 3);
+              a.fillStyle = warm ? '#ffcf96' : '#cfefff';
+              a.fillRect(wx, wy, 3, 3);
+            }
+          }
+        }
+        x += bw;
+      }
+      // pioggia obliqua sottile
+      a.strokeStyle = 'rgba(200,220,255,0.06)';
+      a.lineWidth = 1;
+      for (let i = 0; i < 420; i++) {
+        const rx = rnd() * W, ry = rnd() * H;
+        a.beginPath();
+        a.moveTo(rx, ry);
+        a.lineTo(rx - 6, ry + 18);
+        a.stroke();
+      }
+      // linea neon in alto (lungo il bordo della sponda)
+      e.fillStyle = hex;
+      e.fillRect(0, 8, W, 3);
+      a.fillStyle = hex;
+      a.fillRect(0, 8, W, 3);
+      const ta = new THREE.CanvasTexture(ca);
+      const te = new THREE.CanvasTexture(ce);
+      ta.colorSpace = te.colorSpace = THREE.SRGBColorSpace;
+      ta.anisotropy = te.anisotropy = maxAniso;
+      return new THREE.MeshPhysicalMaterial({
+        map: ta,
+        emissiveMap: te,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: 0.9,
+        roughness: 0.32,
+        metalness: 0.35,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
+      });
+    };
+    const len = 1.0;
+    const h = 0.066;
+    for (const [sx, hex, seed] of [[-0.2795, '#ff9338', 2049], [0.2795, '#28d8ff', 6101]]) {
+      const blade = new THREE.Mesh(new THREE.PlaneGeometry(len, h), mkBlade(hex, seed));
+      blade.rotation.y = sx < 0 ? Math.PI / 2 : -Math.PI / 2;
+      blade.position.set(sx, h * 0.5, -0.06);
+      blade.receiveShadow = true;
+      this.scene.add(blade);
+      (this.cabinetArt || (this.cabinetArt = [])).push(blade);
+    }
+
+    // Cartoline del grembiule
+    const mkCard = (title, lines, hex) => {
+      const W = 640, H = 240;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const x = c.getContext('2d');
+      x.fillStyle = '#efe6d4';
+      x.fillRect(0, 0, W, H);
+      x.strokeStyle = hex;
+      x.lineWidth = 10;
+      x.strokeRect(8, 8, W - 16, H - 16);
+      x.fillStyle = '#16120e';
+      x.font = '800 34px "Bahnschrift", "Segoe UI", Arial, sans-serif';
+      x.textAlign = 'center';
+      x.fillText(title, W / 2, 50);
+      x.font = '600 22px "Bahnschrift", "Segoe UI", Arial, sans-serif';
+      x.textAlign = 'left';
+      lines.forEach((l, i) => x.fillText(l, 28, 90 + i * 30));
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = maxAniso;
+      return new THREE.MeshPhysicalMaterial({ map: t, color: 0xcfc6b8, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.2 });
+    };
+    const cards = [
+      {
+        x: -0.222, z: 0.522, hex: '#ff9338', title: 'COME SI GIOCA',
+        lines: ['Molla: Spazio  ·  Flipper: A / D', 'Bersagli C-E-L-S: LOCK allo Scoop', '2 LOCK = MULTIBALL 3 palline', 'Corsie K-D-6: moltiplicatore'],
+      },
+      {
+        x: 0.165, z: 0.522, hex: '#28d8ff', title: 'PUNTEGGI',
+        lines: ['Rampa 15.000 × combo', 'Jackpot in multiball 50.000', 'Skill shot 25.000 + molt.', '3 protocolli: +100.000'],
+      },
+    ];
+    for (const cd of cards) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.084, 0.0315), mkCard(cd.title, cd.lines, cd.hex));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(cd.x, 0.0335, cd.z);
+      m.receiveShadow = true;
+      this.scene.add(m);
+      this.cabinetArt.push(m);
     }
   }
 
@@ -1365,6 +1553,31 @@ export class Scene2049 {
       this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.28, 0.34, 1.12);
       this.composer.addPass(this.bloomPass);
       this.composer.addPass(new OutputPass());
+      // Rifinitura cinematografica leggera (dopo il tone mapping): vignettatura, grana, aberrazione ai bordi
+      this.filmPass = new ShaderPass({
+        uniforms: {
+          tDiffuse: { value: null },
+          uTime: { value: 0 },
+          uGrain: { value: 0.028 },
+          uVignette: { value: 0.32 },
+          uAberr: { value: 0.0008 },
+        },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+        fragmentShader: `
+          uniform sampler2D tDiffuse; uniform float uTime, uGrain, uVignette, uAberr; varying vec2 vUv;
+          float rnd( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+          void main() {
+            vec2 d = vUv - 0.5;
+            float r2 = dot( d, d );
+            vec2 off = d * r2 * uAberr * 8.0;
+            vec3 col = vec3( texture2D( tDiffuse, vUv + off ).r, texture2D( tDiffuse, vUv ).g, texture2D( tDiffuse, vUv - off ).b );
+            col *= 1.0 - uVignette * smoothstep( 0.18, 0.62, r2 * 1.6 );
+            float g = rnd( vUv * 997.0 + fract( uTime * 7.31 ) * 61.0 ) - 0.5;
+            col += g * uGrain * ( 0.35 + 0.65 * ( 1.0 - dot( col, vec3( 0.333 ) ) ) );
+            gl_FragColor = vec4( col, 1.0 );
+          }`,
+      });
+      this.composer.addPass(this.filmPass);
     } catch {
       this.composer = null;
       this.bloomPass = null;
@@ -2274,9 +2487,19 @@ export class Scene2049 {
       this.lightShow.t += dt;
       if (this.lightShow.t >= this.lightShow.dur) this.lightShow = null;
     }
+    // Attract mode (in attesa o a fine partita): giochi di luce sugli inserti che cambiano ogni 7 secondi
+    const attractPat = this.attract ? Math.floor(tSec / 7) % 3 : -1;
     for (const [id, halo] of this.insertHalos.entries()) {
       const mode = lightsMap?.[id] || 'off';
       let level = modeLevel(mode, tSec);
+      if (attractPat >= 0) {
+        const px = halo.position.x, pz = halo.position.z;
+        let w;
+        if (attractPat === 0) w = 0.5 + 0.5 * Math.sin(tSec * 4.2 + pz * 16); // onda che sale dal fondo
+        else if (attractPat === 1) w = 0.5 + 0.5 * Math.sin(tSec * 3.4 - px * 22); // da sinistra a destra
+        else w = Math.sin(tSec * 9 + (px * 97 + pz * 61) * 13) > 0.55 ? 1 : 0.1; // scintille casuali
+        level = 0.08 + 1.9 * w * w;
+      }
       if (this.lightShow) {
         level = Math.max(level, 0.8 + 0.9 * (0.5 + 0.5 * Math.sin(this.lightShow.t * 28 + halo.position.z * 9)));
       }
@@ -2314,9 +2537,24 @@ export class Scene2049 {
     this.neonCyan.intensity = 4.4 * neonScale;
     this.neonTop.intensity = 2.8 * (0.55 + 0.45 * neonScale);
     this._neonScale = neonScale;
-    for (const nt of this.neonTubeMats) {
-      nt.mat.emissiveIntensity = nt.base * Math.max(0.10, neonScale);
+    // Sfarfallio dei tubi neon: ogni tanto uno balbetta per un attimo, come un neon vero che invecchia
+    const fl = this.neonFlicker || (this.neonFlicker = { next: tSec + 7, idx: 0, start: -1, dur: 0 });
+    if (tSec >= fl.next && this.neonTubeMats.length) {
+      fl.idx = Math.floor(Math.random() * this.neonTubeMats.length);
+      fl.start = tSec;
+      fl.dur = 0.25 + Math.random() * 0.45;
+      fl.next = tSec + 9 + Math.random() * 14;
     }
+    this.neonTubeMats.forEach((nt, i) => {
+      let k = 1;
+      if (i === fl.idx && tSec - fl.start < fl.dur) {
+        const u = (tSec - fl.start) * 37;
+        k = Math.sin(u) * Math.sin(u * 2.3) > 0.1 ? 1 : 0.18;
+      }
+      nt.mat.emissiveIntensity = nt.base * Math.max(0.10, neonScale) * k;
+    });
+    if (this.rainUniforms) this.rainUniforms.uTime.value = tSec;
+    if (this.filmPass) this.filmPass.uniforms.uTime.value = tSec;
 
     for (const f of this.flashers) {
       if (f.life > 0) {

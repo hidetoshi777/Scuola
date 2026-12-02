@@ -1,6 +1,6 @@
 import { PinballPhysics } from './physics.js?v=12';
 import { Rules2049, MODES } from './rules.js?v=12';
-import { Scene2049 } from './scene3d.js?v=27';
+import { Scene2049 } from './scene3d.js?v=29';
 import { Audio2049 } from './audio.js?v=13';
 
 const BEST_KEY = 'neon-2049-best:v1';
@@ -395,6 +395,7 @@ async function boot() {
       audio.updateRoll(maxSpd, anyOnTable);
       syncUI();
     }
+    scene.attract = rules.state === 'ATTRACT' || rules.state === 'GAMEOVER';
     scene.update(dt, tSec, phys, rules.getLightsState());
   }
   requestAnimationFrame(frame);
