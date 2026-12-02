@@ -459,62 +459,79 @@ dialog::backdrop {
   font-size: 0.72rem;
 }
 
-/* —— Hologram protocol clips —— */
+/* —— Hologram protocol clips (projection, not card) —— */
 .holo-clip {
+  --holo-accent: #28d8ff;
   position: absolute;
   inset: 0;
   z-index: 12;
   display: grid;
   place-items: center;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 42%, rgba(6, 18, 28, 0.55), rgba(2, 4, 8, 0.72) 70%);
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    color-mix(in srgb, var(--holo-accent) 14%, transparent),
+    rgba(2, 4, 8, 0.55) 58%,
+    rgba(2, 4, 8, 0.78) 100%
+  );
   opacity: 0;
-  transition: opacity 0.28s ease;
+  transition: opacity 0.22s ease;
 }
 
 .holo-clip[hidden] { display: none !important; }
 .holo-clip.is-active { opacity: 1; }
 
+.holo-clip-glow {
+  position: absolute;
+  inset: 18% 22% 22%;
+  background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--holo-accent) 34%, transparent), transparent 70%);
+  filter: blur(18px);
+  pointer-events: none;
+  opacity: 0.85;
+}
+
 .holo-clip-figure {
+  position: relative;
   margin: 0;
-  width: min(360px, 72vw);
+  width: min(300px, 64vw);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  filter: drop-shadow(0 0 28px rgba(40, 216, 255, 0.28));
+  gap: 8px;
+  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--holo-accent) 48%, transparent));
 }
 
 .holo-clip-stack {
   position: relative;
   width: 100%;
   aspect-ratio: 3 / 4;
-  max-height: min(72vh, 640px);
+  max-height: min(68vh, 560px);
   overflow: hidden;
-  border-radius: 4px;
-  border: 1px solid rgba(40, 216, 255, 0.35);
-  box-shadow:
-    0 0 0 1px rgba(255, 63, 164, 0.18),
-    0 18px 48px rgba(0, 0, 0, 0.55);
-  background: #04070c;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   isolation: isolate;
+  -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
 }
 
 .holo-clip-img,
-.holo-clip-ghost {
+.holo-clip-ghost,
+.holo-clip-strip {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   background-size: cover;
-  background-position: center;
+  background-position: center top;
 }
 
 .holo-clip-img {
   z-index: 2;
   opacity: 0;
-  filter: blur(14px) saturate(1.35) brightness(1.15);
+  mix-blend-mode: screen;
+  filter: blur(14px) contrast(1.15) saturate(1.35) brightness(1.12);
   transform: scale(1.08);
 }
 
@@ -526,15 +543,15 @@ dialog::backdrop {
 }
 
 .holo-clip-ghost-cyan {
-  transform: translate(-3px, 0);
-  mix-blend-mode: screen;
-  /* RGB split: cyan channel bias via CSS filters */
-  filter: brightness(1.15) contrast(1.1) sepia(0.4) hue-rotate(140deg) saturate(3.2);
+  --ghost-x: -4px;
+  transform: translateX(var(--ghost-x));
+  filter: brightness(1.15) contrast(1.1) sepia(0.45) hue-rotate(140deg) saturate(3.3);
 }
 
 .holo-clip-ghost-magenta {
-  filter: brightness(1.1) contrast(1.05) sepia(0.55) hue-rotate(295deg) saturate(3.4);
-  transform: translate(3px, 0);
+  --ghost-x: 4px;
+  transform: translateX(var(--ghost-x));
+  filter: brightness(1.1) contrast(1.05) sepia(0.55) hue-rotate(295deg) saturate(3.5);
 }
 
 .holo-clip-scan {
@@ -545,20 +562,20 @@ dialog::backdrop {
   background:
     repeating-linear-gradient(
       to bottom,
-      rgba(255, 255, 255, 0.045) 0 1px,
+      rgba(255, 255, 255, 0.05) 0 1px,
       transparent 1px 3px
     ),
     linear-gradient(
       180deg,
       transparent 0%,
-      rgba(40, 216, 255, 0.18) 48%,
-      transparent 52%
+      color-mix(in srgb, var(--holo-accent) 32%, transparent) 48%,
+      transparent 56%
     );
-  background-size: 100% 100%, 100% 28%;
+  background-size: 100% 100%, 100% 30%;
   background-repeat: repeat, no-repeat;
   background-position: 0 0, 0 -40%;
-  opacity: 0.55;
-  mix-blend-mode: soft-light;
+  opacity: 0.62;
+  mix-blend-mode: screen;
 }
 
 .holo-clip-tear {
@@ -568,131 +585,180 @@ dialog::backdrop {
   pointer-events: none;
   opacity: 0;
   background:
-    linear-gradient(90deg, transparent 0 38%, rgba(255, 255, 255, 0.55) 39%, transparent 40% 58%, rgba(40, 216, 255, 0.4) 59%, transparent 60%),
-    linear-gradient(0deg, transparent 0 44%, rgba(255, 63, 164, 0.35) 45%, transparent 46%);
-  clip-path: inset(0 0 0 0);
+    linear-gradient(90deg, transparent 0 36%, rgba(255, 255, 255, 0.55) 37%, transparent 38% 58%, color-mix(in srgb, var(--holo-accent) 70%, transparent) 59%, transparent 60%),
+    linear-gradient(0deg, transparent 0 44%, color-mix(in srgb, var(--holo-accent) 45%, transparent) 45%, transparent 46%);
   mix-blend-mode: screen;
+}
+
+.holo-clip-strip {
+  z-index: 5;
+  height: 9%;
+  top: var(--strip-y, 40%);
+  bottom: auto;
+  inset-inline: 0;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  filter: contrast(1.2) saturate(1.3) brightness(1.15);
+  background-position: center var(--strip-y, 40%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--holo-accent) 40%, transparent);
 }
 
 .holo-clip-caption {
   text-align: center;
-  max-width: 92%;
+  max-width: 96%;
+  margin-top: -4px;
 }
 
 .holo-clip-title {
   display: block;
-  font-family: var(--font-display);
-  font-size: clamp(0.95rem, 2.4vw, 1.25rem);
-  letter-spacing: 0.14em;
-  color: var(--cyan);
-  text-shadow: 0 0 14px rgba(40, 216, 255, 0.55);
+  font-family: var(--font-mono);
+  font-size: clamp(0.68rem, 1.8vw, 0.82rem);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--holo-accent);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--holo-accent) 55%, transparent);
 }
 
 .holo-clip-sub {
   display: block;
   margin-top: 4px;
-  font-size: 0.82rem;
+  font-size: 0.72rem;
   color: var(--text);
-  opacity: 0.88;
+  opacity: 0.8;
 }
+.holo-clip-sub[hidden] { display: none !important; }
 
 /* Materialize */
 .holo-clip.is-forming .holo-clip-img {
-  animation: holo-form 0.7s ease-out forwards;
+  animation: holo-form 0.55s ease-out forwards;
 }
 .holo-clip.is-forming .holo-clip-ghost-cyan,
 .holo-clip.is-forming .holo-clip-ghost-magenta {
-  animation: holo-ghost-in 0.7s ease-out forwards;
+  animation: holo-ghost-in 0.55s ease-out forwards;
 }
 .holo-clip.is-forming .holo-clip-scan {
-  animation: holo-scan-sweep 0.9s linear infinite;
+  animation: holo-scan-sweep 0.75s linear infinite;
+}
+.holo-clip.is-forming .holo-clip-caption {
+  animation: holo-caption-in 0.45s ease 0.12s both;
 }
 
 /* Stable lock */
 .holo-clip.is-stable .holo-clip-img {
-  opacity: 1;
-  filter: blur(0.4px) saturate(1.2) brightness(1.05);
+  opacity: 0.96;
+  filter: contrast(1.12) saturate(1.28) brightness(1.06);
+  mix-blend-mode: screen;
   transform: scale(1);
-  animation: holo-flicker 2.4s ease-in-out infinite;
+  animation: holo-flicker 1.8s ease-in-out infinite;
 }
 .holo-clip.is-stable .holo-clip-ghost-cyan {
-  opacity: 0.42;
-  animation: holo-ghost-cyan 1.8s ease-in-out infinite;
+  opacity: 0.34;
+  animation: holo-ghost-cyan 1.5s ease-in-out infinite;
 }
 .holo-clip.is-stable .holo-clip-ghost-magenta {
-  opacity: 0.38;
-  animation: holo-ghost-magenta 1.8s ease-in-out infinite;
+  opacity: 0.3;
+  animation: holo-ghost-magenta 1.5s ease-in-out infinite;
 }
 .holo-clip.is-stable .holo-clip-scan {
-  animation: holo-scan-sweep 1.6s linear infinite;
+  animation: holo-scan-sweep 1.35s linear infinite;
 }
+.holo-clip.is-stable .holo-clip-caption { opacity: 1; }
 
 /* Tear / slice */
 .holo-clip.is-tearing .holo-clip-img {
   opacity: 1;
-  animation: holo-tear-img 0.55s steps(6, end) forwards;
+  animation: holo-tear-img 0.42s steps(5, end) forwards;
 }
 .holo-clip.is-tearing .holo-clip-ghost-cyan {
-  opacity: 0.7;
-  animation: holo-tear-cyan 0.55s ease-in forwards;
+  opacity: 0.72;
+  animation: holo-tear-cyan 0.42s ease-in forwards;
 }
 .holo-clip.is-tearing .holo-clip-ghost-magenta {
-  opacity: 0.7;
-  animation: holo-tear-magenta 0.55s ease-in forwards;
+  opacity: 0.72;
+  animation: holo-tear-magenta 0.42s ease-in forwards;
 }
 .holo-clip.is-tearing .holo-clip-tear {
   opacity: 1;
-  animation: holo-tear-slice 0.55s steps(5, end) forwards;
+  animation: holo-tear-slice 0.42s steps(4, end) forwards;
 }
+.holo-clip.is-tearing .holo-clip-strip {
+  animation: holo-strip-tear 0.42s steps(3, end) forwards;
+}
+.holo-clip.is-tearing .holo-clip-strip:nth-child(6) { animation-delay: 0.04s; }
+.holo-clip.is-tearing .holo-clip-strip:nth-child(7) { animation-delay: 0.08s; }
 
-/* Dissolve */
+/* Dissolve — physical breakup */
 .holo-clip.is-dissolving .holo-clip-img {
-  animation: holo-dissolve 0.72s ease-in forwards;
+  animation: holo-dissolve 0.78s ease-in forwards;
 }
 .holo-clip.is-dissolving .holo-clip-ghost-cyan,
 .holo-clip.is-dissolving .holo-clip-ghost-magenta {
-  animation: holo-dissolve-ghost 0.72s ease-in forwards;
+  animation: holo-dissolve-ghost 0.78s ease-in forwards;
 }
 .holo-clip.is-dissolving .holo-clip-tear {
   opacity: 1;
-  animation: holo-tear-slice 0.28s steps(2) infinite, holo-dissolve 0.72s ease-in forwards;
+  animation: holo-tear-slice 0.22s steps(2) infinite, holo-dissolve 0.78s ease-in forwards;
 }
 .holo-clip.is-dissolving .holo-clip-scan {
-  animation: holo-scan-sweep 0.55s linear infinite, holo-dissolve 0.72s ease-in forwards;
+  animation: holo-scan-sweep 0.4s linear infinite, holo-dissolve 0.78s ease-in forwards;
+}
+.holo-clip.is-dissolving .holo-clip-strip {
+  animation: holo-strip-fly 0.78s ease-in forwards;
+}
+.holo-clip.is-dissolving .holo-clip-strip:nth-child(6) {
+  animation-name: holo-strip-fly-alt;
+}
+.holo-clip.is-dissolving .holo-clip-strip:nth-child(7) {
+  animation-delay: 0.05s;
 }
 .holo-clip.is-dissolving .holo-clip-caption {
-  animation: holo-dissolve 0.55s ease-in forwards;
+  animation: holo-caption-out 0.45s ease-in forwards;
 }
 .holo-clip.is-dissolving .holo-clip-figure {
-  animation: holo-dissolve-figure 0.72s ease-in forwards;
+  animation: holo-dissolve-figure 0.78s ease-in forwards;
+}
+.holo-clip.is-dissolving .holo-clip-glow {
+  animation: holo-glow-out 0.78s ease-in forwards;
 }
 
 @keyframes holo-form {
-  0% { opacity: 0; filter: blur(18px) saturate(1.6) brightness(1.4); transform: scale(1.12); }
-  55% { opacity: 0.85; filter: blur(4px) saturate(1.3) brightness(1.15); transform: scale(1.03); }
-  100% { opacity: 1; filter: blur(0.5px) saturate(1.2) brightness(1.06); transform: scale(1); }
+  0% { opacity: 0; filter: blur(16px) contrast(1.4) saturate(1.6) brightness(1.45); transform: scale(1.1); }
+  55% { opacity: 0.85; filter: blur(3px) contrast(1.2) saturate(1.35) brightness(1.15); transform: scale(1.02); }
+  100% { opacity: 0.96; filter: contrast(1.12) saturate(1.28) brightness(1.06); transform: scale(1); }
 }
 
 @keyframes holo-ghost-in {
-  0% { opacity: 0; }
-  100% { opacity: 0.45; }
+  0% { opacity: 0; transform: translateX(calc(var(--ghost-x, -4px) * 2.5)); filter: blur(6px); }
+  100% { opacity: 0.36; transform: translateX(var(--ghost-x, -4px)); }
+}
+
+@keyframes holo-caption-in {
+  from { opacity: 0; letter-spacing: 0.34em; filter: blur(4px); }
+  to { opacity: 1; letter-spacing: 0.2em; filter: none; }
+}
+
+@keyframes holo-caption-out {
+  to { opacity: 0; letter-spacing: 0.32em; filter: blur(5px); transform: translateY(6px); }
 }
 
 @keyframes holo-flicker {
-  0%, 100% { opacity: 1; filter: blur(0.35px) saturate(1.18) brightness(1.05); }
-  48% { opacity: 0.92; filter: blur(0.6px) saturate(1.25) brightness(1.12); }
-  52% { opacity: 1; }
-  78% { opacity: 0.96; }
+  0%, 100% { opacity: 0.96; }
+  46% { opacity: 0.88; }
+  49% { opacity: 0.45; transform: translateX(-2px); }
+  51% { opacity: 0.96; transform: none; }
+  74% { opacity: 0.8; }
+  76% { opacity: 0.96; }
 }
 
 @keyframes holo-ghost-cyan {
-  0%, 100% { transform: translate(-2px, 0); opacity: 0.4; }
-  50% { transform: translate(-5px, 1px); opacity: 0.55; }
+  0%, 100% { transform: translateX(-3px); opacity: 0.32; }
+  50% { transform: translateX(-6px); opacity: 0.48; }
 }
 
 @keyframes holo-ghost-magenta {
-  0%, 100% { transform: translate(2px, 0); opacity: 0.36; }
-  50% { transform: translate(5px, -1px); opacity: 0.5; }
+  0%, 100% { transform: translateX(3px); opacity: 0.28; }
+  50% { transform: translateX(6px); opacity: 0.44; }
 }
 
 @keyframes holo-scan-sweep {
@@ -701,50 +767,70 @@ dialog::backdrop {
 }
 
 @keyframes holo-tear-img {
-  0% { transform: translate(0, 0); clip-path: inset(0 0 0 0); filter: blur(0.4px) hue-rotate(0deg); }
-  30% { transform: translate(-6px, 2px); clip-path: inset(8% 0 12% 0); filter: blur(1px) hue-rotate(20deg); }
-  55% { transform: translate(8px, -3px); clip-path: inset(0 6% 18% 4%); }
-  100% { transform: translate(-4px, 4px); clip-path: inset(14% 2% 6% 8%); filter: blur(2px) hue-rotate(-15deg); }
+  0% { transform: translate(0, 0); clip-path: inset(0 0 0 0); }
+  25% { transform: translate(-7px, 2px); clip-path: inset(10% 0 48% 0); }
+  50% { transform: translate(9px, -3px); clip-path: inset(42% 0 12% 0); }
+  75% { transform: translate(-5px, 3px); clip-path: inset(8% 0 62% 0); }
+  100% { transform: translate(4px, -2px); clip-path: inset(55% 0 8% 0); filter: contrast(1.25) saturate(1.4) brightness(1.15); }
 }
 
 @keyframes holo-tear-cyan {
-  0% { transform: translate(-3px, 0); }
-  100% { transform: translate(-14px, 4px); opacity: 0.15; }
+  0% { transform: translateX(-4px); }
+  100% { transform: translateX(-16px) skewY(1deg); opacity: 0.2; }
 }
 
 @keyframes holo-tear-magenta {
-  0% { transform: translate(3px, 0); }
-  100% { transform: translate(14px, -4px); opacity: 0.15; }
+  0% { transform: translateX(4px); }
+  100% { transform: translateX(16px) skewY(-1deg); opacity: 0.2; }
 }
 
 @keyframes holo-tear-slice {
-  0% { opacity: 0; transform: translateX(-8%); }
-  20% { opacity: 1; }
-  100% { opacity: 0.35; transform: translateX(12%); }
+  0% { opacity: 0; transform: translateX(-10%); }
+  25% { opacity: 1; }
+  100% { opacity: 0.4; transform: translateX(14%); }
+}
+
+@keyframes holo-strip-tear {
+  0% { opacity: 0; transform: translateX(0); }
+  20% { opacity: 0.95; }
+  100% { opacity: 0.55; transform: translateX(18px); }
+}
+
+@keyframes holo-strip-fly {
+  0% { opacity: 0.9; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(46px) translateY(-8px); filter: blur(6px); }
+}
+
+@keyframes holo-strip-fly-alt {
+  0% { opacity: 0.9; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(-42px) translateY(10px); filter: blur(6px); }
 }
 
 @keyframes holo-dissolve {
-  0% { opacity: 1; filter: blur(0.5px) saturate(1.2); transform: scale(1); clip-path: inset(0 0 0 0); }
-  35% { opacity: 0.75; filter: blur(4px) saturate(1.5) brightness(1.2); transform: scale(1.02) skewX(-1deg); }
-  70% { opacity: 0.35; filter: blur(12px) contrast(1.3) brightness(1.45); transform: scale(1.05); clip-path: inset(8% 0 12% 0); }
-  100% { opacity: 0; filter: blur(28px) brightness(1.7); transform: scale(1.1); clip-path: inset(22% 0 28% 0); }
+  0% { opacity: 0.96; filter: contrast(1.12) saturate(1.28) brightness(1.06); transform: scale(1); clip-path: inset(0); }
+  30% { opacity: 0.72; filter: blur(3px) contrast(1.25) saturate(1.45) brightness(1.2); transform: scale(1.02) skewX(-1.5deg); clip-path: inset(4% 0 6% 0); }
+  65% { opacity: 0.28; filter: blur(12px) contrast(1.35) brightness(1.5); transform: scale(1.06); clip-path: inset(14% 0 18% 0); }
+  100% { opacity: 0; filter: blur(26px) brightness(1.75); transform: scale(1.12); clip-path: inset(28% 0 34% 0); }
 }
 
 @keyframes holo-dissolve-ghost {
   0% { opacity: 0.55; transform: translateX(var(--ghost-x, -6px)); }
-  50% { opacity: 0.8; transform: translateX(calc(var(--ghost-x, -6px) * 2.4)) scale(1.04); }
-  100% { opacity: 0; transform: translateX(calc(var(--ghost-x, -6px) * 3.5)) scale(1.14); filter: blur(10px); }
+  45% { opacity: 0.85; transform: translateX(calc(var(--ghost-x, -6px) * 2.6)) scale(1.05); }
+  100% { opacity: 0; transform: translateX(calc(var(--ghost-x, -6px) * 4)) scale(1.16); filter: blur(10px); }
 }
 
 @keyframes holo-dissolve-figure {
-  0% { opacity: 1; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--holo-accent) 55%, transparent)); }
-  100% { opacity: 0; filter: drop-shadow(0 0 40px transparent) blur(8px); transform: scale(1.04); }
+  0% { opacity: 1; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--holo-accent) 50%, transparent)); }
+  100% { opacity: 0; filter: drop-shadow(0 0 0 transparent) blur(10px); transform: scale(1.05); }
+}
+
+@keyframes holo-glow-out {
+  to { opacity: 0; transform: scale(1.2); }
 }
 
 @media (max-width: 1060px) {
-  .holo-clip-figure { width: min(300px, 78vw); }
-  .holo-clip-stack { max-height: min(62vh, 520px); }
-  .holo-clip { background: radial-gradient(ellipse at 50% 38%, rgba(6, 18, 28, 0.62), rgba(2, 4, 8, 0.78) 72%); }
+  .holo-clip-figure { width: min(250px, 70vw); }
+  .holo-clip-stack { max-height: min(58vh, 480px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -763,17 +849,23 @@ dialog::backdrop {
   .holo-clip.is-forming .holo-clip-scan,
   .holo-clip.is-stable .holo-clip-scan,
   .holo-clip.is-tearing .holo-clip-tear,
-  .holo-clip.is-dissolving .holo-clip-caption {
+  .holo-clip.is-tearing .holo-clip-strip,
+  .holo-clip.is-dissolving .holo-clip-strip,
+  .holo-clip.is-dissolving .holo-clip-caption,
+  .holo-clip.is-dissolving .holo-clip-figure,
+  .holo-clip.is-dissolving .holo-clip-glow {
     animation: none !important;
   }
   .holo-clip.is-active .holo-clip-img {
-    opacity: 1;
-    filter: none;
+    opacity: 0.95;
+    filter: contrast(1.1) saturate(1.2);
+    mix-blend-mode: screen;
     transform: none;
   }
   .holo-clip.is-active .holo-clip-ghost-cyan,
   .holo-clip.is-active .holo-clip-ghost-magenta {
-    opacity: 0.25;
+    opacity: 0.22;
   }
-  .holo-clip.is-active .holo-clip-tear { opacity: 0; }
+  .holo-clip.is-active .holo-clip-tear,
+  .holo-clip.is-active .holo-clip-strip { opacity: 0; }
 }
