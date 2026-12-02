@@ -655,10 +655,10 @@ dialog::backdrop {
 }
 .holo-clip.is-dissolving .holo-clip-tear {
   opacity: 1;
-  animation: holo-tear-band 0.22s steps(2) infinite, holo-dissolve 0.72s ease-in forwards;
+  animation: holo-tear-slice 0.28s steps(2) infinite, holo-dissolve 0.72s ease-in forwards;
 }
 .holo-clip.is-dissolving .holo-clip-scan {
-  animation: holo-scan 0.55s linear infinite, holo-dissolve 0.72s ease-in forwards;
+  animation: holo-scan-sweep 0.55s linear infinite, holo-dissolve 0.72s ease-in forwards;
 }
 .holo-clip.is-dissolving .holo-clip-caption {
   animation: holo-dissolve 0.55s ease-in forwards;
