@@ -137,3 +137,41 @@ lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
 5. ~~Attract mode, pioggia sulle vetrate, sfarfallio, fumo nei fasci~~ (fatti).
 6. Figura olografica (shader fresnel + scansione + disturbi): l'utente la prepara con Grok, va integrata; figura originale.
 7. ~~Rifinitura cinematografica~~ e ~~qualità automatica per i telefoni~~ (fatte).
+
+## 8. Lezioni dal diorama di Acireale (scena grande, telefoni)
+
+Il secondo gioco 3D del repo, `acireale-natale/`, è una città intera con passanti, traffico e luci. Il sorgente non sta
+in questo repo: è in `progetti_personali/acireale-diorama/` nel repo trading, con un `README.md` che contiene
+comandi, parametri d'indirizzo, script di collaudo e pubblicazione. Qui le lezioni valide anche per i prossimi giochi:
+
+- **Unire i pezzi fermi e disegnare i ripetuti a istanze**: toglie draw call (-25% coi veicoli) senza perdere
+  risoluzione, perché triangoli e texture restano gli stessi. Trappole:
+  - l'unione butta gli attributi extra, quindi `uv1` della lightMap va aggiunto dopo;
+  - le parti animate vanno escluse dall'unione;
+  - i pezzi uniti condividono il materiale, quindi i lampeggi passano dal colore del materiale.
+- **Luce cotta su una scena con molte luci sovrapposte**: in Cycles esce piatta. Alzare il guadagno satura, e cuocere
+  solo la luce diretta non aiuta. Funziona così:
+  - luci forti in cottura;
+  - curva di contrasto (^2,6) nella codifica;
+  - le pozze di luce finte tenute accanto, un po' attenuate.
+  La lightMap si stende con UV calcolate dalle coordinate del mondo (vista dall'alto) su tutto il suolo
+  (1024 px per ~32 m di diorama). Per confrontare tenere `?luce=0`.
+- **Tone mapping: dipende dalla scena.** Qui resta ACES (la notte di Natale vuole calore), dove nel flipper vince
+  Neutral. Decidere sempre con la griglia delle varianti sulla scena vera.
+- **Rifinitura cinematografica come interruttore**: vignettatura 0,26 e grana 0,022, accese di default, pulsante 🎬
+  Cinema e `?fin=0` per spegnerle. Gli effetti di stile vanno resi **disattivabili**, non tolti.
+- **MSAA dentro l'EffectComposer**: l'`antialias` del renderer non vale, va chiesto al render target
+  (`samples: 4` sul computer, 0 sui telefoni).
+- **Telefoni**: si riconoscono da schermo piccolo o tocco e partono in modalità leggera (risoluzione 1,5x, ombre ogni
+  3 fotogrammi, bloom a metà, meno luci minori, meno passanti), con gradini automatici se gli fps scendono sotto ~38.
+  Le luci di notte restano accese: spegnerle toglie il senso della scena.
+- **Stoffa vera (NeDO Web Sim)** solo dove c'è WebGPU (computer); sul telefono un ondeggiamento finto animato. Il
+  motore in un file a parte, scaricato solo da chi lo usa: va pubblicato insieme all'HTML.
+- **Pezzi tipici modellati in Blender da codice** (bmesh), con texture CC0 di Poly Haven. Per contenere il peso del
+  glb: niente UV sui pezzi a tinta unita e sfere con pochi segmenti.
+- **Collaudo**:
+  - in headless Chrome gli fps si fermano a ~57, quindi il costo di un cambio si legge su draw call e triangoli;
+  - con un pulsante nuovo misurare l'ingombro dei comandi su due telefoni (390 e 360 px): andando a capo
+    coprivano la scritta di aiuto.
+- **GitHub Pages**: se il deploy fallisce con «No artifacts named github-pages» è un errore passeggero, basta
+  rilanciare il run.
