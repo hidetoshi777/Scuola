@@ -175,3 +175,58 @@ comandi, parametri d'indirizzo, script di collaudo e pubblicazione. Qui le lezio
     coprivano la scritta di aiuto.
 - **GitHub Pages**: se il deploy fallisce con «No artifacts named github-pages» è un errore passeggero, basta
   rilanciare il run.
+
+## 8b. Lezioni dal piano grafico in 11 tappe (diorama di Acireale, 11/12/2026)
+
+Tilt-shift, ombre di contatto, pioggia, dissolvenza fra atmosfere, campane, fili di lampadine al vento, stoffe NeDO,
+mare vivo, fumo dai comignoli, pose nuove con zampognari, albero e presepe più ricchi. Dettagli e parametri nel
+`README.md` del progetto; qui ciò che vale per i prossimi diorama.
+
+**Metodo**
+- Un piano a tappe va bene, ma **pubblicare a blocchi di 4-5 tappe**: una PR per tappa stanca chi prova.
+- **Effetti discreti per default.** Tilt-shift e pioggia sono stati alleggeriti su richiesta («distoglie dal diorama»).
+  Partire dal valore più basso che si vede, non da quello che fa effetto nello screenshot.
+- Ogni effetto nuovo è acceso con un `?x=0` per spegnerlo (`?tilt`, `?ao`, `?bagnato`, `?stoffe`, `?scia`, `?fumo`,
+  `?festoni`…). Serve sia al confronto prima/dopo sia a chi ha un telefono debole.
+- **Pozze o asfalto bagnato solo insieme alla pioggia che cade**: da sole sembrano macchie scure.
+- **Prima di mettere un dettaglio, guardare da dove lo vede la camera.** Il diorama parte da +x +z e ha
+  `minDistance = 24`: le facciate rivolte a −z (le botteghe del Corso) non si vedono mai, e le inquadrature troppo
+  vicine vengono respinte dentro i tetti. Le tende sono finite sulla trattoria della Timpa, l'unica faccia libera
+  e visibile. Controllare con `inquadrature.py` PRIMA di rifinire il pezzo.
+
+**Tecnica**
+- **Stoffe NeDO: un solo mondo per tutte** (`nedo_mondo.js`, promessa memorizzata): un caricamento di
+  `nedo-cloth.js`, un `createWorld`, un `addCloth` e un flusso di lettura per pezzo, `world.advance` una volta per
+  fotogramma dal ciclo principale (mai da ogni modulo). Tutte le stoffe in un'unica geometria con un atlante di
+  canvas, `alphaTest`, `DoubleSide`: 1 draw call. Tetto ai vertici totali (1.600).
+- **Forze della stoffa**: con i valori dello striscione le bandiere si arrotolavano verso l'alto e i panni stavano
+  orizzontali, come in una burrasca. Per le bandiere tessuto pesante (`denim`), forza bassa, vento senza componente
+  verticale. Niente collisori sull'asta: i vertici fissati ci finirebbero dentro.
+- **Leggere le posizioni dei marcatori (comignoli) PRIMA di `mergeStaticGroups`**: dopo l'unione i pezzi non esistono
+  più. Le parti che non vanno unite si marcano con `userData.noMerge` (vale anche sugli antenati).
+- **Un `ShaderPass` clona le uniform**: la texture del render target va riassegnata dopo averlo costruito, sennò legge
+  quella vecchia. È così che funziona la dissolvenza fra atmosfere: si cattura il fotogramma e si sfuma, invece di
+  interpolare decine di parametri.
+- **Mare senza mesh in più**: scia (bracci di Kelvin + onda di prua + scia centrale), schiuma a merletto sul molo e
+  scintille della luna stanno nello shader dell'acqua, con uniform per la barca e per l'atmosfera. Le scintille
+  vanno pesate con la notte (`uNight`: mattina 0, tramonto 0,45, notte 1): a piena forza il mare diventava d'argento.
+  Una barca che naviga orienta la prua con `atan2(vx, vz)` secondo l'asse del modello.
+- **Fumo a `Points` con shader proprio**: dimensione dai pixel del drawing buffer e dal fov, con un tetto (64 px), e
+  dissolvenza vicino alla camera, sennò gli sbuffi diventano macchie bianche enormi a tutto schermo.
+- **Oggetti piccoli in mano ai passanti** (zampogna, telefono): chiari, contro cappotti scuri spariscono.
+  Si costruiscono in JS e si agganciano alla matrice del passante (`matrixAutoUpdate = false`, matrice =
+  radice × locale): niente glb da rigenerare.
+- **Palline, regali, lampadine, campanelle a istanze** (`InstancedMesh`), con le matrici ricalcolate ogni fotogramma
+  per dondolare col vento condiviso (`vento.js`), così striscione, festoni e palline si muovono insieme.
+- **Pendolo a mano, non NeDORigid**, per campane e palline: la differenza non si vede e va anche sul telefono.
+- **Suoni**: effetti brevi da ElevenLabs (`tools/generate_sfx.py`), con volume legato alla distanza della camera.
+
+**Collaudo**
+- `npm run verify:clearance` controlla i passanti contro ostacoli e veicoli, **non i passanti fra loro**: chi
+  segue un altro (bimbo sulle spalle) va guardato a occhio.
+- Le prove in `file://` non caricano `nedo-cloth.js` (errore innocuo, parte la finta). Per la stoffa vera serve un
+  server http locale e Chrome con `--enable-unsafe-webgpu`.
+- `misura_fps.py` ignora i parametri d'indirizzo: per misurare un effetto spento serve un'altra via.
+- Blender MCP: se l'addon risulta vecchio va reinstallato (`uvx mcp-for-blender install-addon`) e Blender va aperto.
+  Senza, i pezzi si fanno procedurali in JS (l'albero e il presepe della tappa 11).
+- Pages: con «Found 0 artifacts» non basta rilanciare il job, serve `gh run rerun` del run intero.
