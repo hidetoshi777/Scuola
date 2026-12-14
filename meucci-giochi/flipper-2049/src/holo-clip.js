@@ -3,7 +3,7 @@
 export const CLIPS = {
   MEMORY_MAKER: {
     id: 'MEMORY_MAKER',
-    src: './assets/holo/joy.jpg',
+    src: './assets/holo/joy.png',
     title: 'JOY // MEMORY LINK',
     sub: '',
     accent: '#ff3fa4',
@@ -194,6 +194,7 @@ export class HoloClipPlayer {
 
     const accent = clip.accent || '#28d8ff';
     this.root.style.setProperty('--holo-accent', accent);
+    this.root.dataset.theme = clip.id || '';
 
     if (this.img) {
       this.img.src = clip.src;

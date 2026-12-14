@@ -642,6 +642,17 @@ dialog::backdrop {
   display: none !important;
 }
 
+/* Joy cutout (joy.png trasparente): contenimento pulito senza filter/blend pesanti */
+.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-stack {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-img {
+  object-fit: contain;
+  object-position: center bottom;
+}
+
 .holo-clip-scan {
   position: absolute;
   inset: 0;

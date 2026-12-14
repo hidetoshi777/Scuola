@@ -37,6 +37,13 @@ async function boot() {
   });
   holo.prefetchAll();
 
+  try {
+    const previewId = new URLSearchParams(location.search).get('holo');
+    if (previewId && protocolHasHolo(previewId)) {
+      setTimeout(() => holo.play(previewId), 700);
+    }
+  } catch { /* ignore */ }
+
   // DOM refs
   const el = id => document.getElementById(id);
   const dom = {
