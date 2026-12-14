@@ -119,13 +119,23 @@ def main() -> None:
         ao_norm = np.asarray(ao_img, dtype=np.float32) / 255.0
         ao_mult = 0.24 + 0.76 * ao_norm
         art_np = np.clip(art_np * ao_mult[..., None], 0.0, 255.0)
-        rough_arr = np.clip(24.0 + (1.0 - ao_norm) * 28.0, 0.0, 255.0).astype(np.uint8)
-        rough_arr[sy0:H, sx0:W] = 72
-        rough_arr[ay0:H, 0:sx0] = 54
-        rough = Image.fromarray(rough_arr, mode="L")
-        print(f"Integrata mappa Cycles AO: {AO_PATH.name}")
+        rough_arr = 26.0 + (1.0 - ao_norm) * 26.0
     else:
-        rough = Image.new("L", (W, H), 26)
+        rough_arr = np.full((H, W), 28.0, dtype=np.float32)
+
+    # Usura di gioco realistica: scie leggermente più opache dove la pallina passa di continuo
+    wear_flippers = np.exp(-(((xn - 0.48) / 0.14) ** 2 + ((yn - 0.80) / 0.08) ** 2))
+    wear_inlane_l = np.exp(-(((xn - 0.18) / 0.05) ** 2 + ((yn - 0.74) / 0.10) ** 2))
+    wear_inlane_r = np.exp(-(((xn - 0.77) / 0.05) ** 2 + ((yn - 0.74) / 0.10) ** 2))
+    wear_orbits = np.exp(-(((xn - 0.48) / 0.22) ** 2 + ((yn - 0.24) / 0.09) ** 2))
+    wear_arch = np.exp(-(((xn - 0.56) / 0.26) ** 2 + ((yn - 0.13) / 0.05) ** 2))
+    play_wear = np.clip(wear_flippers + wear_inlane_l + wear_inlane_r + 0.8 * wear_orbits + 0.7 * wear_arch, 0.0, 1.0)
+    rough_arr = np.clip(rough_arr + play_wear * 24.0, 12.0, 110.0)
+    rough_arr[sy0:H, sx0:W] = 72.0
+    rough_arr[ay0:H, 0:sx0] = 54.0
+    rough = Image.fromarray(rough_arr.astype(np.uint8), mode="L")
+    if AO_PATH.exists():
+        print(f"Integrata mappa Cycles AO + usura gioco: {AO_PATH.name}")
 
     albedo = Image.fromarray(art_np.astype(np.uint8), mode="RGB").convert("RGBA")
     em_rgba = np.concatenate(
@@ -134,12 +144,14 @@ def main() -> None:
     )
     emissive = Image.fromarray(em_rgba, mode="RGBA")
     mask = Image.new("L", (W, H), 0)
-    height = np.zeros((H, W), dtype=np.float32)
 
-    # Micro-grana leggera per il piano laccato / acciaio spazzolato
-    rng = np.random.default_rng(2049)
-    grain = rng.normal(0.0, 0.04, (H, W)).astype(np.float32)
-    height += grain
+    # Onda morbida della lacca + lieve venatura verticale del legno (zero rumore bianco ad alta frequenza)
+    lacquer_wave = (
+        np.sin(xn * 18.0 + yn * 9.0) * 0.008
+        + np.cos(xn * 42.0 - yn * 24.0) * 0.005
+    ).astype(np.float32)
+    wood_vein = (np.sin(xn * 165.0 + np.sin(yn * 14.0) * 1.4) * 0.004).astype(np.float32)
+    height = (lacquer_wave + wood_vein).astype(np.float32)
 
     ad = ImageDraw.Draw(albedo)
     ed = ImageDraw.Draw(emissive)
@@ -260,13 +272,12 @@ def main() -> None:
     em_soft = emissive.filter(ImageFilter.GaussianBlur(7))
     emissive = Image.blend(emissive, em_soft, 0.38)
 
-    # Normal map dai rilievi
-    h_arr = np.asarray(h_layer.filter(ImageFilter.GaussianBlur(1.4)), dtype=np.float32) / 255.0 + height
-    # Aggiunge micro-graffi longitudinali sulla corsia di lancio
+    # Normal map dai rilievi smussati (zero rumore granulare -> compressione WebP pulita e riflessi fluidi)
+    h_arr = np.asarray(h_layer.filter(ImageFilter.GaussianBlur(1.8)), dtype=np.float32) / 255.0 + height
     lane_x = int(p2px(0.228, 0.0)[0])
-    streak = rng.normal(0.0, 0.03, (1, W - lane_x)).astype(np.float32)
-    h_arr[:, lane_x:] += streak
-    normal_img = build_height_to_normal(h_arr, strength=1.8)
+    lane_u = np.linspace(0.0, 1.0, W - lane_x, dtype=np.float32)[None, :]
+    h_arr[:, lane_x:] += np.sin(lane_u * 48.0 * math.pi) * 0.006
+    normal_img = build_height_to_normal(h_arr, strength=2.2)
 
     ASSETS.mkdir(parents=True, exist_ok=True)
     albedo.convert("RGB").save(ASSETS / "playfield_2049_albedo.webp", "WEBP", quality=90)

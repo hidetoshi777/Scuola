@@ -11,3 +11,5 @@ __pycache__/
 *_tmp.png
 playfield_light_bake.png
 env_stanza_2049_tmp.png
+tex_pbr/
+marquee_art_banana.png

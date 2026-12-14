@@ -1,6 +1,6 @@
 import { PinballPhysics } from './physics.js?v=12';
 import { Rules2049, MODES } from './rules.js?v=12';
-import { Scene2049 } from './scene3d.js?v=34';
+import { Scene2049 } from './scene3d.js?v=35';
 import { Audio2049 } from './audio.js?v=13';
 import { HoloClipPlayer, protocolHasHolo } from './holo-clip.js?v=7';
 
@@ -80,6 +80,8 @@ async function boot() {
   let acc = 0;
   let lastT = performance.now();
   let tSec = 0;
+  let shownScore = 0;
+  let scorePopUntil = 0;
 
   function formatScore(v) {
     return String(Math.floor(v || 0)).padStart(6, '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -101,6 +103,8 @@ async function boot() {
     phys.resetTable();
     phys.spawnBallInLane();
     rules.startNewMatch();
+    shownScore = 0;
+    scorePopUntil = 0;
     scene.syncUnlockedProtocols(rules.completedProtocols);
     syncUI();
   }
@@ -242,11 +246,19 @@ async function boot() {
   }
 
   function syncUI() {
-    const sc = formatScore(rules.score);
+    const dispScore = Math.round(shownScore);
+    const sc = formatScore(dispScore);
     const bst = formatScore(rules.best);
     const dots = '●'.repeat(Math.max(0, rules.ballsRemaining)) + '○'.repeat(Math.max(0, 3 - rules.ballsRemaining));
-    if (dom.deskScore) dom.deskScore.textContent = sc;
-    if (dom.mobScore) dom.mobScore.textContent = sc;
+    const popActive = performance.now() < scorePopUntil;
+    if (dom.deskScore) {
+      dom.deskScore.textContent = sc;
+      dom.deskScore.classList.toggle('score-pop', popActive);
+    }
+    if (dom.mobScore) {
+      dom.mobScore.textContent = sc;
+      dom.mobScore.classList.toggle('score-pop', popActive);
+    }
     if (dom.deskBest) dom.deskBest.textContent = bst;
     if (dom.deskMult) dom.deskMult.textContent = `${rules.multiplier}×`;
     if (dom.mobMult) dom.mobMult.textContent = `${rules.multiplier}×`;
@@ -294,7 +306,7 @@ async function boot() {
       }
     }
 
-    scene.updateDMD(rules.score, rules.callout.title, rules.callout.sub, rules.multiplier, rules.ballNumber);
+    scene.updateDMD(dispScore, rules.callout.title, rules.callout.sub, rules.multiplier, rules.ballNumber);
     scene.setHoloProgress(rules.completedProtocols, rules.baselineRemaining, rules.locks, rules.lockLit, rules.multiballActive);
   }
 
@@ -430,6 +442,16 @@ async function boot() {
         }
       }
       audio.updateRoll(maxSpd, anyOnTable);
+      if (shownScore !== rules.score) {
+        if (rules.score < shownScore) {
+          shownScore = rules.score;
+        } else {
+          const diff = rules.score - shownScore;
+          const step = Math.max(1, Math.ceil(diff * Math.min(1, dt * 16)));
+          shownScore = Math.min(rules.score, shownScore + step);
+          scorePopUntil = now + 180;
+        }
+      }
       syncUI();
     }
     scene.attract = rules.state === 'ATTRACT' || rules.state === 'GAMEOVER';

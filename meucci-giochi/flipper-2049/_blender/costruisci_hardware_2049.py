@@ -28,6 +28,7 @@ MARQUEE_ALBEDO = QUI / "marquee_2049_albedo.png"
 MARQUEE_EMISSIVE = QUI / "marquee_2049_emissive.png"
 PLASTICS_ALBEDO = QUI / "plastics_2049_albedo.png"
 PLASTICS_EMISSIVE = QUI / "plastics_2049_emissive.png"
+TEX_PBR = QUI / "tex_pbr"
 BALL_R = float(LAYOUT["table"]["ballRadius"])
 
 
@@ -96,6 +97,54 @@ def make_mat(
     if emission is not None and "Emission Color" in bsdf.inputs:
         bsdf.inputs["Emission Color"].default_value = (*emission, 1.0)
         bsdf.inputs["Emission Strength"].default_value = emission_strength
+    return mat
+
+
+def make_pbr_mat(
+    name: str,
+    prefix: str,
+    metalness: float = 0.1,
+    clearcoat: float = 0.0,
+    normal_strength: float = 0.45,
+) -> bpy.types.Material:
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    assert nt is not None
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        nt.nodes.clear()
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    bsdf.inputs["Metallic"].default_value = metalness
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = clearcoat
+
+    p_alb = TEX_PBR / f"{prefix}_albedo.png"
+    p_rgh = TEX_PBR / f"{prefix}_rough.png"
+    p_nor = TEX_PBR / f"{prefix}_nor.png"
+    if p_alb.exists():
+        tex_a = nt.nodes.new("ShaderNodeTexImage")
+        img_a = bpy.data.images.load(str(p_alb), check_existing=True)
+        img_a.colorspace_settings.name = "sRGB"
+        tex_a.image = img_a
+        nt.links.new(tex_a.outputs["Color"], bsdf.inputs["Base Color"])
+    if p_rgh.exists():
+        tex_r = nt.nodes.new("ShaderNodeTexImage")
+        img_r = bpy.data.images.load(str(p_rgh), check_existing=True)
+        img_r.colorspace_settings.name = "Non-Color"
+        tex_r.image = img_r
+        nt.links.new(tex_r.outputs["Color"], bsdf.inputs["Roughness"])
+    if p_nor.exists():
+        tex_n = nt.nodes.new("ShaderNodeTexImage")
+        img_n = bpy.data.images.load(str(p_nor), check_existing=True)
+        img_n.colorspace_settings.name = "Non-Color"
+        tex_n.image = img_n
+        nmap = nt.nodes.new("ShaderNodeNormalMap")
+        nmap.inputs["Strength"].default_value = normal_strength
+        nt.links.new(tex_n.outputs["Color"], nmap.inputs["Color"])
+        nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
 
@@ -382,6 +431,8 @@ def add_torus(
 def join_objects(objs: list[bpy.types.Object], name: str, apply_loc: bool = True) -> bpy.types.Object:
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
+        if o.type == "MESH" and len(o.data.uv_layers) > 0:
+            o.data.uv_layers[0].name = "UVMap"
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
     if len(objs) > 1:
@@ -395,12 +446,12 @@ def join_objects(objs: list[bpy.types.Object], name: str, apply_loc: bool = True
 
 def make_materials() -> dict[str, bpy.types.Material]:
     return {
-        "slate": make_mat("SlateBrutalist", (0.055, 0.062, 0.072), roughness=0.46, metalness=0.14),
-        "slate_dark": make_mat("SlateDark", (0.026, 0.030, 0.036), roughness=0.52, metalness=0.10),
-        "gunmetal": make_mat("Gunmetal", (0.14, 0.16, 0.19), roughness=0.28, metalness=0.86),
+        "slate": make_pbr_mat("SlateBrutalist", "slate", metalness=0.14, normal_strength=0.45),
+        "slate_dark": make_pbr_mat("SlateDark", "slate", metalness=0.10, normal_strength=0.35),
+        "gunmetal": make_pbr_mat("Gunmetal", "gunmetal", metalness=0.86, normal_strength=0.38),
         "chrome": make_mat("ChromeBright", (0.86, 0.90, 0.95), roughness=0.10, metalness=0.96),
-        "brass": make_mat("OxidizedBrass", (0.68, 0.49, 0.22), roughness=0.26, metalness=0.88),
-        "gold_monolith": make_mat("WallaceGold", (0.84, 0.62, 0.24), roughness=0.22, metalness=0.90),
+        "brass": make_pbr_mat("OxidizedBrass", "brass", metalness=0.88, normal_strength=0.36),
+        "gold_monolith": make_pbr_mat("WallaceGold", "brass", metalness=0.90, clearcoat=0.25, normal_strength=0.30),
         "rubber_dark": make_mat("RubberSlate", (0.06, 0.065, 0.075), roughness=0.68, metalness=0.02),
         "rubber_amber": make_mat("RubberAmber", (0.88, 0.40, 0.10), roughness=0.52, metalness=0.02, emission=(1.0, 0.42, 0.10), emission_strength=0.18),
         "rubber_cyan": make_mat("RubberCyan", (0.10, 0.66, 0.88), roughness=0.52, metalness=0.02, emission=(0.10, 0.72, 1.0), emission_strength=0.18),
@@ -418,7 +469,7 @@ def make_materials() -> dict[str, bpy.types.Material]:
         "sling_neon_r": make_mat("SlingNeonR", (0.10, 0.78, 1.0), roughness=0.16, clearcoat=0.9, emission=(0.10, 0.76, 1.0), emission_strength=1.35),
         "sling_rubber_l": make_mat("SlingSiliconeL", (0.95, 0.48, 0.16), roughness=0.32, clearcoat=0.6, emission=(1.0, 0.44, 0.10), emission_strength=0.55),
         "sling_rubber_r": make_mat("SlingSiliconeR", (0.14, 0.78, 0.98), roughness=0.32, clearcoat=0.6, emission=(0.10, 0.76, 1.0), emission_strength=0.55),
-        "wood_carved": make_mat("CarvedMapleWood", (0.31, 0.165, 0.072), roughness=0.44, metalness=0.02, clearcoat=0.25),
+        "wood_carved": make_pbr_mat("CarvedMapleWood", "wood", metalness=0.02, clearcoat=0.25, normal_strength=0.42),
         "wood_dark": make_mat("CarvedWoodDark", (0.14, 0.075, 0.035), roughness=0.52, metalness=0.02),
         "origami_chrome": make_mat("OrigamiFoilChrome", (0.82, 0.95, 1.0), roughness=0.22, metalness=0.76, clearcoat=0.85, emission=(0.16, 0.78, 1.0), emission_strength=0.20),
         "gi_warm": make_mat("GIBulbWarm", (1.0, 0.78, 0.44), roughness=0.15, emission=(1.0, 0.72, 0.36), emission_strength=1.40),
@@ -446,18 +497,60 @@ def make_materials() -> dict[str, bpy.types.Material]:
     }
 
 
+def ensure_box_uvs(obj: bpy.types.Object, scale: float = 2.5) -> None:
+    if obj.type != "MESH" or not obj.data:
+        return
+    mat_names = [m.name for m in obj.data.materials if m]
+    if any(k in mn for mn in mat_names for k in ("Marquee2049", "SilkscreenPlastics", "RampLED")):
+        if len(obj.data.uv_layers) > 0:
+            obj.data.uv_layers[0].name = "UVMap"
+        return
+
+    me = obj.data
+    while len(me.uv_layers) > 0:
+        me.uv_layers.remove(me.uv_layers[0])
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    for face in bm.faces:
+        n = face.normal
+        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        for loop in face.loops:
+            co = loop.vert.co
+            if az >= ax and az >= ay:
+                loop[uv_layer].uv = (co.x * scale, co.y * scale)
+            elif ax >= ay and ax >= az:
+                loop[uv_layer].uv = (co.y * scale, co.z * scale)
+            else:
+                loop[uv_layer].uv = (co.x * scale, co.z * scale)
+    bm.to_mesh(me)
+    bm.free()
+
+
 def export_clean_glb(objs: list[bpy.types.Object], filepath: Path) -> None:
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
+        ensure_box_uvs(o, scale=2.5)
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.export_scene.gltf(
-        filepath=str(filepath),
-        export_format="GLB",
-        use_selection=True,
-        export_apply=True,
-        export_materials="EXPORT",
-    )
+    try:
+        bpy.ops.export_scene.gltf(
+            filepath=str(filepath),
+            export_format="GLB",
+            use_selection=True,
+            export_apply=True,
+            export_materials="EXPORT",
+            export_image_format="WEBP",
+            export_image_quality=85,
+        )
+    except (TypeError, ValueError):
+        bpy.ops.export_scene.gltf(
+            filepath=str(filepath),
+            export_format="GLB",
+            use_selection=True,
+            export_apply=True,
+            export_materials="EXPORT",
+        )
     print(f"EXPORTED: {filepath} ({filepath.stat().st_size} bytes)")
 
 

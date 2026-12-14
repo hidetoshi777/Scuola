@@ -391,17 +391,17 @@ export class Scene2049 {
     const loader = new THREE.TextureLoader();
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
 
-    const albedo = loader.load('./assets/playfield_2049_albedo.webp?v=9', onPart, undefined, onPart);
+    const albedo = loader.load('./assets/playfield_2049_albedo.webp?v=10', onPart, undefined, onPart);
     albedo.colorSpace = THREE.SRGBColorSpace;
     albedo.anisotropy = maxAniso;
 
-    const normal = loader.load('./assets/playfield_2049_normal.webp?v=9', onPart, undefined, onPart);
+    const normal = loader.load('./assets/playfield_2049_normal.webp?v=10', onPart, undefined, onPart);
     normal.anisotropy = maxAniso;
 
-    const rough = loader.load('./assets/playfield_2049_roughness.webp?v=9');
+    const rough = loader.load('./assets/playfield_2049_roughness.webp?v=10');
     rough.anisotropy = maxAniso;
 
-    const emissive = loader.load('./assets/playfield_2049_emissive.webp?v=9', onPart, undefined, onPart);
+    const emissive = loader.load('./assets/playfield_2049_emissive.webp?v=10', onPart, undefined, onPart);
     emissive.colorSpace = THREE.SRGBColorSpace;
     emissive.anisotropy = maxAniso;
 
@@ -2003,7 +2003,7 @@ export class Scene2049 {
     const loader = new GLTFLoader();
 
     loader.load(
-      './assets/cabinet_2049.glb?v=9',
+      './assets/cabinet_2049.glb?v=10',
       gltf => {
         gltf.scene.traverse(o => {
           if (o.isMesh) {
@@ -2026,7 +2026,7 @@ export class Scene2049 {
     );
 
     loader.load(
-      './assets/table_hardware_2049.glb?v=20',
+      './assets/table_hardware_2049.glb?v=21',
       gltf => {
         gltf.scene.traverse(o => {
           if (o.isMesh) {
@@ -2127,7 +2127,7 @@ export class Scene2049 {
     );
 
     loader.load(
-      './assets/dynamic_toys_2049.glb?v=18',
+      './assets/dynamic_toys_2049.glb?v=19',
       gltf => {
         const byName = new Map();
         gltf.scene.traverse(o => {
@@ -2212,13 +2212,15 @@ export class Scene2049 {
           this._setupCruiser(inst);
         }
 
-        // 4 Drop Target BASELINE
+        // 4 Drop Target BASELINE con targhetta serigrafata C-E-L-S sul fronte
         const dtTpl = byName.get('Toy_DropTarget');
         if (dtTpl) {
           for (const dt of this.layout.dropTargets) {
             const inst = dtTpl.clone();
             inst.position.set(dt.x, 0.0, dt.z);
             inst.rotation.y = Math.atan2(dt.nx, dt.nz);
+            const decal = this._makeDropTargetDecal(dt.label || '');
+            if (decal) inst.add(decal);
             prep(inst);
             this.scene.add(inst);
             this.dropMeshes.set(dt.id, inst);
@@ -2250,6 +2252,47 @@ export class Scene2049 {
       undefined,
       () => this._markReady('toys'),
     );
+  }
+
+  _makeDropTargetDecal(label) {
+    if (!label) return null;
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#120d0a';
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.strokeStyle = '#ff9a3c';
+    ctx.lineWidth = 7;
+    ctx.strokeRect(8, 8, 112, 112);
+    ctx.strokeStyle = 'rgba(255, 224, 170, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(16, 16, 96, 96);
+
+    ctx.fillStyle = '#ffe3b3';
+    ctx.font = '800 76px "Bahnschrift", "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = '#ff8c28';
+    ctx.shadowBlur = 10;
+    ctx.fillText(String(label).slice(0, 2), 64, 68);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    const mat = new THREE.MeshPhysicalMaterial({
+      map: tex,
+      emissiveMap: tex,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 0.75,
+      roughness: 0.22,
+      metalness: 0.04,
+      clearcoat: 0.90,
+      clearcoatRoughness: 0.06,
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.020, 0.020), mat);
+    m.position.set(0.0, 0.0125, 0.0040);
+    return m;
   }
 
   triggerFlasher(x, z, colorHex, strength = 1.0) {
