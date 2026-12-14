@@ -13,7 +13,7 @@ Il gioco di riferimento è `flipper-2049/`: ogni tecnica qui sotto è usata lì 
 | Luce cotta sul piano | `_blender/bake_luce_piano_2049.py` (Cycles GPU, ~30 s) | `assets/playfield_2049_light.webp` + `.json` (scala) |
 | Plastiche serigrafate, marquee | `_blender/crea_plastiche_2049.py`, `crea_marquee_2049.py` | atlanti PNG incorporati nei glb |
 | Suoni | `_strumenti/genera_sfx_2049.py` (ElevenLabs) | `assets/sfx/*.mp3` |
-| Ambiente a 360° per i riflessi | `_blender/crea_ambiente_2049.py` (stanza buia, vetrate, plafoniere, insegne; 2048×1024) | `assets/env_stanza_2049.webp` → `scene.environment` |
+| Ambiente a 360° per i riflessi | `_buildNeonStudioEnv` in `scene3d.js` (stanza virtuale scura con barre HDR a 0 KB, cotta con `PMREMGenerator`) | `scene.environment` + fallback pallina su mobile |
 
 Regole:
 - **Una sola fonte di verità**: le misure stanno in `layout.json`; Blender e la fisica leggono lo stesso file.
@@ -49,20 +49,22 @@ Regole:
    AgX di three.js desatura troppo lo stile neon. Per regolare senza toccare il codice: `?tm=neutral|agx|aces&exp=1.0&lm=3`.
 4. RectAreaLight per i tubi neon (riflessi lineari su cromo e lacca), flasher a pool, «voltage sag» sui colpi forti.
 5. Bloom selettivo: soglia sopra 1, solo neon, inserti e flasher.
+6. **Shadow map statica + `SpotLight` completa**: dopo `isReady`, impostare `renderer.shadowMap.autoUpdate = false` e `needsUpdate = true` (proteggendo `needsUpdate` nei pre-pass di riflesso/cubo); su ogni `SpotLight` aggiungere alla scena **sia** la luce **sia** `.target`.
 
-## 3b. Riflessi e pallina (qualità alta, solo computer)
+## 3b. Riflessi e pallina (qualità alta su desktop + parità mobile)
 
-- **Riflesso planare del piano**: seconda vista della scena dalla camera specchiata sotto `y = 0`, a metà risoluzione,
+- **PMREM Neon-Studio HDR procedurale (`_buildNeonStudioEnv`, 0 KB)**: stanza scura virtuale con 8 pannelli emissivi HDR cotta via `PMREMGenerator` all'avvio. Sostituisce le mappe 8-bit LDR su desktop e dà alla pallina su mobile gli stessi riflessi neon colorati senza scaricare EXR/WebP.
+- **Riflesso planare del piano (solo `high`)**: seconda vista della scena dalla camera specchiata sotto `y = 0`, a metà risoluzione,
   in `HalfFloat` (i neon oltre 1 restano luminosi). Il materiale del piano la campiona in proiezione
   (`onBeforeCompile`, matrice bias × proiezione × vista specchiata), la deforma con la normal map, la sfoca con la
   rugosità e la pesa con Fresnel. Nel passaggio di riflesso: piano di taglio globale a `y = 0,0026` (fuori piano,
-  decalcomanie e pozze), ombre ferme, e nascosti vetro, sfondo, foschia e **la testata** (la scritta capovolta a metà
+  decalcomanie e pozze), ombre ferme (`autoUpdate = false`, `needsUpdate = false`), e nascosti vetro, sfondo, foschia e **la testata** (la scritta capovolta a metà
   tavolo distrae). Forza: `PF_REFLECTION_STRENGTH`, prova da URL `?refl=3`.
-- **Pallina a specchio vero**: `CubeCamera` a 128 px che segue la pallina, aggiornata ogni due fotogrammi, palline e
-  scie nascoste durante la cattura. Come «cielo» del cubo si mette l'ambiente chiaro dipinto: sopra la pallina c'è il
-  vetro illuminato, non il buio (altrimenti la pallina diventa una biglia nera).
-- **Livelli di qualità**: `high` sui computer, `low` su touch o schermi sotto 600 px (niente riflesso planare né cubo);
-  forzabile con `?q=low|high`. Verificato: 60 fotogrammi al secondo stabili in alta sulla RTX 4060 Ti.
+- **Pallina con micro-graffi + `CubeCamera` + ombra di contatto analitica**:
+  - `_makeBallMicroScratchMaps()` genera una `DataTexture` 256×256 con 72 micro-graffi curvi (`roughnessMap` + Sobel `normalMap`) + `ballGlintLight` (`PointLight` corta che segue la sfera).
+  - Su `high`, `CubeCamera` a 128 px aggiornata ogni 2 fotogrammi usa `studioEnvTex` come cielo sopra il vetro; su `low` (mobile), la pallina usa direttamente `studioEnvTex`.
+  - L'**ombra di contatto** è calcolata analiticamente nel fragment shader del piano (`uBallPos[3]`, attenuazione esponenziale per altezza e distanza) su desktop e mobile per tutte le palline, eliminando sprite quad e shadow acne.
+- **Livelli di qualità e post-pass**: `high` sui computer (`samples: 4` MSAA sul render target `HalfFloatType` di `EffectComposer`), `low` su touch o schermi sotto 600 px (`samples: 0`, niente riflesso planare né cubo); forzabile con `?q=low|high`. Verificato: 60 fotogrammi al secondo stabili in alta sulla RTX 4060 Ti.
 
 ## 3c. Inserti come plastica vera
 
@@ -84,8 +86,8 @@ lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
 - **Neon che balbettano**: ogni 9-23 s un tubo sfarfalla per un attimo.
 - **Attract mode**: in attesa e a fine partita gli inserti fanno tre giochi di luce a rotazione (onda dal fondo,
   da sinistra a destra, scintille); i flipper no, cambiano colore solo quando colpiscono la pallina.
-- **Rifinitura cinematografica** (passaggio dopo il tone mapping): vignettatura 0,32, grana 0,028, aberrazione
-  cromatica 0,0008 solo ai bordi (a 0,0018 le cartoline in basso avevano le frange).
+- **Rifinitura cinematografica** (passaggio dopo il tone mapping): vignettatura 0,32, grana 0,024 **pesata sulle ombre** (`1 - smoothstep(0, 0.28, lum)` per eliminare il banding sugli scuri senza sporcare i neon), aberrazione cromatica 0,0008 solo ai bordi (a 0,0018 le cartoline in basso avevano le frange).
+- **DMD a matrice di LED (`_buildDMD`)**: `ShaderMaterial` su griglia discreta `128×55` con maschera circolare dei singoli LED, leggero bleed dei fosfori vicini e substrato spento scuro (`#080b10`), molto più tattile di una texture Canvas 2D piatta.
 
 ## 3e. Informazioni sul tavolo, scia e fumo
 
@@ -109,8 +111,9 @@ lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
 
 - **Filtro anisotropico al massimo su tutte le texture** a caricamento finito (`_applyMaxAnisotropy`): il tavolo è visto
   di sbieco, senza filtro le scritte e le plastiche si sgranano (lo slot dei glb non lo imposta da solo).
-- Vetro: una faccia sola (`FrontSide`), opacità ~0,06, `depthWrite` spento; fronte+retro sommati diventano latte.
-- Cache: ogni modifica a un file servito alza il suo `?v=` (glb in `scene3d.js`, moduli in `main.js`, `main.js` in `index.html`).
+- Vetro: piano singolo (`ShaderMaterial` additivo con `depthWrite` spento), **Fresnel di Schlick** (`F0 = 0,042`) + riflesso morbido del marquee in alto + strisce softbox e micro-polvere procedurale `128×128` al posto della banda statica piatta.
+- Swapchain WebGL: `preserveDrawingBuffer` attivo **solo** con `?qa=1` (spento in gioco per evitare cali di frame rate).
+- Cache: ogni modifica a un file servito alza il suo `?v=` (glb in `scene3d.js`, moduli in `main.js`, `main.js` e `styles.css` in `index.html`).
 
 ## 5. Codice di gioco: trappole già pagate
 
@@ -136,4 +139,8 @@ lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
 4. ~~Mobile: pareti laterali e cartoline~~ (fatto).
 5. ~~Attract mode, pioggia sulle vetrate, sfarfallio, fumo nei fasci~~ (fatti).
 6. Figura olografica (shader fresnel + scansione + disturbi): l'utente la prepara con Grok, va integrata; figura originale.
-7. ~~Rifinitura cinematografica~~ e ~~qualità automatica per i telefoni~~ (fatte).
+7. ~~Rifinitura cinematografica~~ e ~~qualità automatica per i telefoni~~ (fatte, inclusi MSAA 4× su `EffectComposer`, PMREM HDR procedurale, vetro Fresnel, DMD LED e micro-graffi/ombra analitica pallina).
+8. **Evoluzione Fase B (Pipeline ibrida Nano Banana 3 + Blender + repo locali)**:
+   - Playfield, backglass a layer (`Layer Decomposition`) e atlante unico plastiche/drop-target con **Nano Banana 3** UV-locked su `layout.json` + de-lighting (`delight_albedo.py`);
+   - Materiali hardware/cabinato con texture PBR + `smart_material.py` + `bake_maps.py --pack-orm` + export compresso `export_asset.py --preset web` (meshopt + WebP);
+   - Backdrop 2.5D ri-illuminabile dai flasher con **`playbanana3`**, controlli/contatori HUD con **`ui-moments`**, animazioni DMD con **`pixelcore`** e gate deterministici con **`diorama`** (`scene-contract` + `action-clearance`).
