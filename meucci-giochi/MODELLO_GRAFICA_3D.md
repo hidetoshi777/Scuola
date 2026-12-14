@@ -8,10 +8,10 @@ Il gioco di riferimento è `flipper-2049/`: ogni tecnica qui sotto è usata lì 
 
 | Pezzo | Dove nasce | Cosa diventa |
 |---|---|---|
-| Geometria (mobile, hardware, pezzi mobili) | `_blender/costruisci_hardware_2049.py`, da `src/layout.json` | `assets/*.glb` |
+| Geometria e PBR (mobile, hardware, pezzi mobili) | `_blender/prepara_pbr_2049.py` (pre-tinta Poly Haven `512×512`) + `costruisci_hardware_2049.py`, da `src/layout.json` | `assets/*.glb` (con texture WebP native) |
 | Arte del piano (albedo, normal, roughness, emissive) | `_blender/genera_piano_2049.py` | `assets/playfield_*.webp` |
 | Luce cotta sul piano | `_blender/bake_luce_piano_2049.py` (Cycles GPU, ~30 s) | `assets/playfield_2049_light.webp` + `.json` (scala) |
-| Plastiche serigrafate, marquee | `_blender/crea_plastiche_2049.py`, `crea_marquee_2049.py` | atlanti PNG incorporati nei glb |
+| Plastiche serigrafate, marquee | `_blender/crea_plastiche_2049.py`, `crea_marquee_2049.py` (+ `marquee_art_banana.png` da Nano Banana o fallback `render_marquee_bg_2049.py` Cycles) | atlanti incorporati nei `.glb` |
 | Suoni | `_strumenti/genera_sfx_2049.py` (ElevenLabs) | `assets/sfx/*.mp3` |
 | Ambiente a 360° per i riflessi | `_buildNeonStudioEnv` in `scene3d.js` (stanza virtuale scura con barre HDR a 0 KB, cotta con `PMREMGenerator`) | `scene.environment` + fallback pallina su mobile |
 
@@ -36,6 +36,7 @@ Regole:
 - Forme organiche: **modificatore Skin** su uno scheletro + Subsurf, faccette piatte = intaglio (cavallino).
   Forme piegate: un poligono di profilo «a tenda» + Solidify sottile (origami). Canali e tubi: «loft» di sezioni.
 - Strisce luminose animate: dare **UV lungo la lunghezza** (u = 0..1) e far scorrere una texture a impulsi in JS (rampe).
+- **PBR e UV nei `.glb` (`costruisci_hardware_2049.py`)**: pre-tintare in Python le mappe Poly Haven (`prepara_pbr_2049.py`) per evitare l'export bianco di `ShaderNodeMix` su `Base Color`; proiettare `ensure_box_uvs()` solo sui materiali senza UV custom (saltando `Marquee2049`, `SilkscreenPlastics`, `RampLED`) normalizzando sempre `"UVMap"`; esportare con `export_image_format="WEBP", export_image_quality=85` (`EXT_texture_webp` nativo in Three.js r170 senza decoder extra).
 - Disegni **originali**: niente copie di veicoli, personaggi o oggetti riconoscibili di film o giochi (il gioco è pubblico).
 
 ## 3. Luci (in ordine di importanza)
@@ -106,11 +107,13 @@ lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
   1,5 m/s, lunga fino a 9 cm; in rampa restano le perle. Va nascosta durante la cattura del cubo della pallina.
 - **Fumo mirato**: le lastre di fumo fisse vanno tenute bassissime (fanno la fascia lattiginosa); il fumo si vede dentro
   coni di luce che compaiono sopra i flasher solo mentre sono accesi (texture di fumo che scorre, colore del flasher).
+- **Drop target con decal frontale & punteggio fluido**: applicare ai `Toy_DropTarget` una targhetta retroilluminata (`_makeDropTargetDecal` su fronte locale `+Z` con `clearcoat: 0.90`) per mostrare le lettere sul tavolo 3D; animare il punteggio HUD/DMD con rullaggio fluido (`tabular-nums` + `.score-pop`, stile `ui-moments`).
 
 ## 4. Texture
 
 - **Filtro anisotropico al massimo su tutte le texture** a caricamento finito (`_applyMaxAnisotropy`): il tavolo è visto
   di sbieco, senza filtro le scritte e le plastiche si sgranano (lo slot dei glb non lo imposta da solo).
+- **Normal map fluida e usura di gioco (`genera_piano_2049.py`)**: evitare rumore gaussiano bianco nella heightmap (gonfia il WebP a `> 1 MB` restando piatto); usare onde morbide di lacca + venatura leggera + incavi smussati (`~20 KB` con riflessi fluidi) e archi di usura opaca su `roughnessMap` lungo flipper, inlane e orbite.
 - Vetro: piano singolo (`ShaderMaterial` additivo con `depthWrite` spento), **Fresnel di Schlick** (`F0 = 0,042`) + riflesso morbido del marquee in alto + strisce softbox e micro-polvere procedurale `128×128` al posto della banda statica piatta.
 - Swapchain WebGL: `preserveDrawingBuffer` attivo **solo** con `?qa=1` (spento in gioco per evitare cali di frame rate).
 - Cache: ogni modifica a un file servito alza il suo `?v=` (glb in `scene3d.js`, moduli in `main.js`, `main.js` e `styles.css` in `index.html`).
@@ -140,7 +143,4 @@ lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
 5. ~~Attract mode, pioggia sulle vetrate, sfarfallio, fumo nei fasci~~ (fatti).
 6. Figura olografica (shader fresnel + scansione + disturbi): l'utente la prepara con Grok, va integrata; figura originale.
 7. ~~Rifinitura cinematografica~~ e ~~qualità automatica per i telefoni~~ (fatte, inclusi MSAA 4× su `EffectComposer`, PMREM HDR procedurale, vetro Fresnel, DMD LED e micro-graffi/ombra analitica pallina).
-8. **Evoluzione Fase B (Pipeline ibrida Nano Banana 3 + Blender + repo locali)**:
-   - Playfield, backglass a layer (`Layer Decomposition`) e atlante unico plastiche/drop-target con **Nano Banana 3** UV-locked su `layout.json` + de-lighting (`delight_albedo.py`);
-   - Materiali hardware/cabinato con texture PBR + `smart_material.py` + `bake_maps.py --pack-orm` + export compresso `export_asset.py --preset web` (meshopt + WebP);
-   - Backdrop 2.5D ri-illuminabile dai flasher con **`playbanana3`**, controlli/contatori HUD con **`ui-moments`**, animazioni DMD con **`pixelcore`** e gate deterministici con **`diorama`** (`scene-contract` + `action-clearance`).
+8. ~~Fase B su `flipper-2049`~~ (fatti: PBR Poly Haven pre-tintato su cabinato/hardware, `export_image_format="WEBP"`, normal map fluida + usura playfield, marquee Cycles retroilluminato, decal `C-E-L-S` e contatore punteggio fluido). Restano come moduli opzionali per i prossimi progetti: artwork playfield/backglass a layer via **Nano Banana 3** + `delight_albedo.py`, backdrop 2.5D ri-illuminabile **`playbanana3`**, animazioni DMD **`pixelcore`** e gate deterministici **`diorama`** (`scene-contract` + `action-clearance`).
