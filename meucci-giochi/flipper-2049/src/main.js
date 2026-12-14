@@ -1,8 +1,8 @@
 import { PinballPhysics } from './physics.js?v=12';
 import { Rules2049, MODES } from './rules.js?v=12';
-import { Scene2049 } from './scene3d.js?v=35';
+import { Scene2049 } from './scene3d.js?v=37';
 import { Audio2049 } from './audio.js?v=13';
-import { HoloClipPlayer, protocolHasHolo } from './holo-clip.js?v=9';
+import { HoloClipPlayer, protocolHasHolo } from './holo-clip.js?v=10';
 
 const BEST_KEY = 'neon-2049-best:v1';
 
@@ -78,7 +78,27 @@ async function boot() {
     shotRain: el('shot-rain'),
     shotScoop: el('shot-scoop'),
     shotBaseline: el('shot-baseline'),
+    loadScreen: el('loading-screen'),
+    loadFill: el('load-bar-fill'),
+    loadStep: el('load-step'),
+    loadPct: el('load-pct'),
   };
+
+  function updateLoadingUI() {
+    if (!dom.loadScreen) return;
+    const p = scene.getLoadProgress();
+    if (dom.loadFill) dom.loadFill.style.width = `${Math.max(4, p.pct)}%`;
+    if (dom.loadStep) dom.loadStep.textContent = p.step;
+    if (dom.loadPct) dom.loadPct.textContent = `${p.pct}%`;
+    if (p.ready && !dom.loadScreen.classList.contains('is-done')) {
+      dom.loadScreen.classList.add('is-done');
+      setTimeout(() => {
+        if (dom.loadScreen) dom.loadScreen.hidden = true;
+      }, 380);
+    }
+  }
+  scene.onReadyChange = updateLoadingUI;
+  updateLoadingUI();
 
   let leftHeld = false;
   let rightHeld = false;
@@ -313,7 +333,7 @@ async function boot() {
       }
     }
 
-    scene.updateDMD(dispScore, rules.callout.title, rules.callout.sub, rules.multiplier, rules.ballNumber);
+    scene.updateDMD(dispScore, rules.callout.title, rules.callout.sub, rules.multiplier, rules.ballNumber, dispScore === rules.score);
     scene.setHoloProgress(rules.completedProtocols, rules.baselineRemaining, rules.locks, rules.lockLit, rules.multiballActive);
   }
 
@@ -427,7 +447,7 @@ async function boot() {
   function frameBody(now) {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
     lastT = now;
-    if (!paused && !holoFreeze) {
+    if (!paused && !holoFreeze && scene.isReady) {
       tSec += dt;
       if (launchCharging) {
         phys.plungerPull = Math.min(1, phys.plungerPull + dt * 1.45);

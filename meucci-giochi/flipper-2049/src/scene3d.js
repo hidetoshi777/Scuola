@@ -29,7 +29,11 @@ export class Scene2049 {
       cabinet: false,
       hardware: false,
       toys: false,
+      shaders: false,
     };
+    this._prewarmStarted = false;
+    this._tmpDir = new THREE.Vector3();
+    this._tmpUp = new THREE.Vector3();
 
     let urlParams = null;
     try { urlParams = new URLSearchParams(location.search); } catch { /* ignore */ }
@@ -41,7 +45,7 @@ export class Scene2049 {
       powerPreference: 'high-performance',
       preserveDrawingBuffer: isQa,
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Tone mapping «Neutral» (Khronos PBR): tiene la saturazione di neon e arte del piano e comprime solo
     // le alte luci. Provati sul tavolo: ACES vira al bronzo, AgX di three.js desatura troppo questo stile.
@@ -59,6 +63,7 @@ export class Scene2049 {
       if (q.get('lm')) this.qaLight.lmGain = Number(q.get('lm'));
       if (q.get('refl')) this.qaLight.refl = Number(q.get('refl'));
       if (q.get('q') === 'low' || q.get('q') === 'high') this.qaLight.quality = q.get('q');
+      if (q.get('cube') === '1') this.qaLight.cube = true;
     } catch { /* ignore */ }
     // Qualità: «high» (riflesso planare + pallina a specchio vero) sui computer, «low» su telefoni e tablet
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -123,6 +128,8 @@ export class Scene2049 {
     this.dmdCtx = null;
     this.dmdTex = null;
     this.dmdLastSig = '';
+    this._dmdTextSig = '';
+    this._dmdLastUpload = 0;
 
     this._setupLights();
     this._buildBackdropAndFloor();
@@ -147,13 +154,75 @@ export class Scene2049 {
     return Object.values(this.readyFlags).every(Boolean);
   }
 
+  getLoadProgress() {
+    const keys = Object.keys(this.readyFlags);
+    const done = keys.filter(k => this.readyFlags[k]).length;
+    const total = keys.length;
+    const pct = Math.round((done / total) * 100);
+    let step = 'Caricamento sfondo e piano 2K…';
+    if (this.readyFlags.shaders) step = 'Tavolo pronto';
+    else if (this._prewarmStarted) step = 'Compilazione shader GPU…';
+    else if (this.readyFlags.backdrop && this.readyFlags.playfield) step = 'Caricamento cabinato e hardware 3D…';
+    return { done, total, pct, step, ready: this.isReady };
+  }
+
   _markReady(key) {
     this.readyFlags[key] = true;
-    if (this.isReady) {
+    const assetsReady =
+      this.readyFlags.backdrop &&
+      this.readyFlags.playfield &&
+      this.readyFlags.cabinet &&
+      this.readyFlags.hardware &&
+      this.readyFlags.toys;
+    if (assetsReady && !this._prewarmStarted) {
+      this._prewarmStarted = true;
+      this.onReadyChange?.();
+      setTimeout(() => this._prewarmShaders(), 32);
+      return;
+    }
+    this.onReadyChange?.();
+  }
+
+  _prewarmShaders() {
+    try {
       this._applyMaxAnisotropy();
+      const hiddenMeshes = [];
+      this.scene.traverse(o => {
+        if (o.isMesh && !o.visible) hiddenMeshes.push(o);
+      });
+      const prevCull = hiddenMeshes.map(o => o.frustumCulled);
+      hiddenMeshes.forEach(o => { o.visible = true; o.frustumCulled = false; });
+
+      this.renderer.compile(this.scene, this.camera);
+      if (this.reflCam) this.renderer.compile(this.scene, this.reflCam);
+
       this.renderer.shadowMap.needsUpdate = true;
       this.renderer.shadowMap.autoUpdate = false;
+
+      // Draw pass with all hidden FX meshes visible behind #loading-screen to trigger ANGLE D3D11 PSO creation
+      this._renderPlanarReflection();
+      if (this.composer) {
+        this.composer.render();
+      } else {
+        this.renderer.render(this.scene, this.camera);
+      }
+
+      hiddenMeshes.forEach((o, i) => {
+        o.visible = false;
+        o.frustumCulled = prevCull[i];
+      });
+
+      // Clean render so the canvas behind #loading-screen has no warm-up FX visible
+      this._renderPlanarReflection();
+      if (this.composer) {
+        this.composer.render();
+      } else {
+        this.renderer.render(this.scene, this.camera);
+      }
+    } catch (err) {
+      console.warn('Shader prewarm warning:', err);
     }
+    this.readyFlags.shaders = true;
     this.onReadyChange?.();
   }
 
@@ -644,9 +713,9 @@ export class Scene2049 {
     cam.updateMatrixWorld();
     // posizione e direzione specchiate rispetto al piano y = 0
     rc.position.set(cam.position.x, -cam.position.y, cam.position.z);
-    const dir = new THREE.Vector3();
+    const dir = this._tmpDir;
     cam.getWorldDirection(dir);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+    const up = this._tmpUp.set(0, 1, 0).applyQuaternion(cam.quaternion);
     rc.up.set(up.x, -up.y, up.z);
     rc.lookAt(cam.position.x + dir.x, -(cam.position.y + dir.y), cam.position.z + dir.z);
     rc.fov = cam.fov;
@@ -814,8 +883,8 @@ export class Scene2049 {
       normalMap,
       normalScale: new THREE.Vector2(0.07, 0.07),
       envMap: this.studioEnvTex,
-      envMapIntensity: 1.18,
-      clearcoat: 0.65,
+      envMapIntensity: 1.24,
+      clearcoat: 0.72,
       clearcoatRoughness: 0.04,
     });
 
@@ -824,8 +893,8 @@ export class Scene2049 {
     this.scene.add(this.ballGlintLight);
 
     this.ballMat = ballMat;
-    if (this.quality === 'high') {
-      // La pallina riflette il tavolo vero intorno a sé (aggiornata ogni due fotogrammi)
+    if (this.quality === 'high' && this.qaLight.cube) {
+      // CubeCamera dinamico a 6 facce: opzionale solo con ?cube=1 (default usa PMREM HDR a 0 render extra/frame)
       const cubeRT = new THREE.WebGLCubeRenderTarget(128, {
         type: THREE.HalfFloatType,
         generateMipmaps: true,
@@ -1910,11 +1979,18 @@ export class Scene2049 {
     this.updateDMD(0, 'NEON 2049', 'BASELINE // SECTOR 7', 1, 1);
   }
 
-  updateDMD(score, title, sub, mult, ballNum) {
+  updateDMD(score, title, sub, mult, ballNum, force = false) {
     if (!this.dmdCtx || !this.dmdTex) return;
     const sig = `${score}|${title}|${sub}|${mult}|${ballNum}`;
     if (sig === this.dmdLastSig) return;
+    const textSig = `${title}|${sub}|${mult}|${ballNum}`;
+    const now = performance.now();
+    if (!force && textSig === this._dmdTextSig && (now - this._dmdLastUpload) < 66) {
+      return;
+    }
     this.dmdLastSig = sig;
+    this._dmdTextSig = textSig;
+    this._dmdLastUpload = now;
     const ctx = this.dmdCtx;
     ctx.fillStyle = '#07090d';
     ctx.fillRect(0, 0, 512, 220);
@@ -1958,7 +2034,7 @@ export class Scene2049 {
         Math.max(4, Math.floor(h * pr)),
         {
           type: THREE.HalfFloatType,
-          samples: this.quality === 'high' ? 4 : 0,
+          samples: this.quality === 'high' ? 2 : 0,
         },
       );
       this.composer = new EffectComposer(this.renderer, rt);
@@ -3208,7 +3284,7 @@ export class Scene2049 {
 
     // Mantieni lo sfondo sempre perpendicolare davanti alla camera dietro il mobile
     if (this.backdropMesh) {
-      const dir = new THREE.Vector3();
+      const dir = this._tmpDir;
       this.camera.getWorldDirection(dir);
       const dist = 6.5;
       this.backdropMesh.position.copy(this.camera.position).addScaledVector(dir, dist);

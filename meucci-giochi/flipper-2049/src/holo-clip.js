@@ -75,6 +75,8 @@ export class HoloClipPlayer {
     this.playing = false;
     this._locked = false;
     this._timers = [];
+    this._raf = 0;
+    this._prewarmed = false;
     this._prefetch = new Map();
     this._reduced = typeof matchMedia === 'function'
       && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -86,7 +88,19 @@ export class HoloClipPlayer {
       const img = new Image();
       img.decoding = 'async';
       img.src = clip.src;
+      const dec = img.decode ? img.decode().catch(() => {}) : Promise.resolve();
       this._prefetch.set(clip.src, img);
+      if (clip.id === 'SEA_WALL' && !this._prewarmed && this.root) {
+        dec.finally(() => {
+          if (this._prewarmed || this.playing || !this.root) return;
+          this._prewarmed = true;
+          if (this.img && !this.img.getAttribute('src')) this.img.src = clip.src;
+          this.root.classList.add('is-prewarm');
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            this.root?.classList.remove('is-prewarm');
+          }));
+        });
+      }
     }
   }
 
@@ -122,7 +136,7 @@ export class HoloClipPlayer {
     this.playing = false;
     clearPhaseClasses(this.root);
     if (this.root) {
-      this.root.hidden = true;
+      this.root.classList.remove('is-prewarm');
       this.root.setAttribute('aria-hidden', 'true');
     }
     this._setLocked(false);
@@ -131,6 +145,10 @@ export class HoloClipPlayer {
   _clearTimers() {
     for (const t of this._timers) clearTimeout(t);
     this._timers.length = 0;
+    if (this._raf) {
+      cancelAnimationFrame(this._raf);
+      this._raf = 0;
+    }
   }
 
   _schedule(fn, ms) {
@@ -182,14 +200,14 @@ export class HoloClipPlayer {
       this.img.src = clip.src;
       this.img.alt = clip.title;
     }
-    this._setGhostSrc(clip.src);
     if (this.titleEl) this.titleEl.textContent = clip.title;
     if (this.subEl) {
       this.subEl.textContent = clip.sub || '';
       this.subEl.hidden = !clip.sub;
     }
 
-    this.root.hidden = false;
+    this.root.classList.remove('is-prewarm');
+    this.root.removeAttribute('hidden');
     this.root.setAttribute('aria-hidden', 'false');
 
     const total = clipDuration(clip);
@@ -208,7 +226,10 @@ export class HoloClipPlayer {
     const dissolveMs = Math.round(total * 0.45);
     const stableMs = Math.max(100, total - formMs - tearMs - dissolveMs);
 
-    this._setPhase('is-forming');
+    this._raf = requestAnimationFrame(() => {
+      this._raf = 0;
+      this._setPhase('is-forming');
+    });
     this._schedule(() => {
       this._setPhase('is-stable');
       this._schedule(() => {
@@ -225,7 +246,7 @@ export class HoloClipPlayer {
     this._clearTimers();
     clearPhaseClasses(this.root);
     if (this.root) {
-      this.root.hidden = true;
+      this.root.classList.remove('is-prewarm');
       this.root.setAttribute('aria-hidden', 'true');
     }
     this.playing = false;

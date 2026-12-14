@@ -1,6 +1,6 @@
 :root {
   --bg: #05070b;
-  --panel: rgba(8, 11, 16, 0.72);
+  --panel: rgba(8, 11, 16, 0.86);
   --border: rgba(212, 162, 78, 0.24);
   --border-cyan: rgba(40, 216, 255, 0.26);
   --amber: #ff9338;
@@ -43,6 +43,71 @@ html, body {
   height: 100%;
 }
 
+.loading-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 42%, rgba(18, 24, 36, 0.94), #05070b 78%);
+  transition: opacity 0.35s ease;
+}
+
+.loading-screen.is-done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-card {
+  width: min(340px, 86vw);
+  padding: 22px 24px;
+  border-radius: 14px;
+  background: rgba(10, 14, 22, 0.90);
+  border: 1px solid rgba(212, 162, 78, 0.36);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.loading-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  text-shadow: 0 0 16px rgba(255, 147, 56, 0.40);
+}
+
+.loading-bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.loading-bar-fill {
+  width: 4%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--amber), var(--cyan));
+  box-shadow: 0 0 14px rgba(40, 216, 255, 0.55);
+  transition: width 0.22s ease;
+}
+
+.loading-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.loading-meta strong {
+  color: var(--cyan);
+}
+
 .lbl {
   display: block;
   font-size: 0.64rem;
@@ -67,8 +132,7 @@ html, body {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 14px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  contain: layout style;
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
   z-index: 5;
 }
@@ -106,7 +170,7 @@ html, body {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
   transform-origin: left center;
-  transition: transform 0.14s ease, text-shadow 0.14s ease;
+  transition: transform 0.14s ease;
   color: var(--amber);
   text-shadow: 0 0 14px rgba(255, 147, 56, 0.35);
 }
@@ -386,7 +450,7 @@ dialog::backdrop {
     border-radius: 12px;
     background: var(--panel);
     border: 1px solid var(--border);
-    backdrop-filter: blur(10px);
+    contain: layout style;
     z-index: 6;
   }
 
@@ -395,7 +459,7 @@ dialog::backdrop {
     font-size: 1.25rem;
     font-variant-numeric: tabular-nums;
     transform-origin: left center;
-    transition: transform 0.14s ease, text-shadow 0.14s ease;
+    transition: transform 0.14s ease;
     color: var(--amber);
   }
 
@@ -448,13 +512,12 @@ dialog::backdrop {
   .touch-btn {
     border-radius: 12px;
     border: 1px solid rgba(40, 216, 255, 0.42);
-    background: rgba(10, 16, 24, 0.78);
+    background: rgba(10, 16, 24, 0.86);
     color: var(--text);
     font-family: var(--font-display);
     font-size: 0.84rem;
     font-weight: 700;
     min-height: 62px;
-    backdrop-filter: blur(8px);
   }
 
   .touch-btn.flip-l { border-color: rgba(255, 147, 56, 0.48); }
@@ -473,7 +536,7 @@ dialog::backdrop {
   font-size: 0.72rem;
 }
 
-/* —— Hologram protocol clips (projection, not card) —— */
+/* —— Hologram protocol clips (compositor-only, projection not card) —— */
 .holo-clip {
   --holo-accent: #28d8ff;
   position: absolute;
@@ -482,6 +545,7 @@ dialog::backdrop {
   display: grid;
   place-items: center;
   pointer-events: none;
+  contain: layout style paint;
   background: radial-gradient(
     ellipse at 50% 42%,
     color-mix(in srgb, var(--holo-accent) 14%, transparent),
@@ -489,17 +553,35 @@ dialog::backdrop {
     rgba(2, 4, 8, 0.78) 100%
   );
   opacity: 0;
-  transition: opacity 0.22s ease;
+  visibility: hidden;
+  transition: opacity 0.22s ease, visibility 0s linear 0.36s;
 }
 
-.holo-clip[hidden] { display: none !important; }
-.holo-clip.is-active { opacity: 1; }
+.holo-clip.is-active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.22s ease, visibility 0s;
+}
+.holo-clip.is-dissolving {
+  opacity: 0;
+  visibility: visible;
+  transition: opacity 0.36s ease-in, visibility 0s linear 0.36s;
+}
+.holo-clip.is-prewarm {
+  opacity: 0.002;
+  visibility: visible;
+  transition: none !important;
+}
+.holo-clip.is-prewarm .holo-clip-figure {
+  opacity: 1;
+  transform: scale(1);
+  transition: none !important;
+}
 
 .holo-clip-glow {
   position: absolute;
   inset: 18% 22% 22%;
   background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--holo-accent) 34%, transparent), transparent 70%);
-  filter: blur(18px);
   pointer-events: none;
   opacity: 0.85;
 }
@@ -512,7 +594,23 @@ dialog::backdrop {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--holo-accent) 48%, transparent));
+  will-change: transform, opacity;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 0.24s ease-out, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.holo-clip.is-forming .holo-clip-figure,
+.holo-clip.is-stable .holo-clip-figure,
+.holo-clip.is-tearing .holo-clip-figure {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.holo-clip.is-dissolving .holo-clip-figure {
+  opacity: 0;
+  transform: scale(1.03);
+  transition: opacity 0.36s ease-in, transform 0.36s ease-in;
 }
 
 .holo-clip-stack {
@@ -521,109 +619,38 @@ dialog::backdrop {
   aspect-ratio: 3 / 4;
   max-height: min(68vh, 560px);
   overflow: hidden;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  isolation: isolate;
-  -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--holo-accent) 48%, transparent);
+  box-shadow: 0 0 32px color-mix(in srgb, var(--holo-accent) 28%, transparent);
+  background: rgba(6, 10, 18, 0.78);
 }
 
-.holo-clip-img,
-.holo-clip-ghost,
-.holo-clip-strip {
+.holo-clip-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background-size: cover;
-  background-position: center top;
-}
-
-.holo-clip-img {
   z-index: 2;
-  opacity: 0;
-  mix-blend-mode: screen;
-  filter: blur(14px) contrast(1.15) saturate(1.35) brightness(1.12);
-  transform: scale(1.08);
+  opacity: 0.96;
+  transform: none;
 }
 
-/* Joy cutout: piano piatto + shader CSS (scan / RGB / additive) */
+.holo-clip-ghost,
+.holo-clip-strip,
+.holo-clip-tear {
+  display: none !important;
+}
+
+/* Joy cutout (joy.png trasparente): contenimento pulito senza filter/blend pesanti */
 .holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-stack {
   background: transparent;
-  -webkit-mask-image: linear-gradient(to bottom, #000 48%, transparent 98%);
-  mask-image: linear-gradient(to bottom, #000 48%, transparent 98%);
-}
-.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-img,
-.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-ghost,
-.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-strip {
-  object-fit: contain;
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center bottom;
+  border-color: transparent;
+  box-shadow: none;
 }
 .holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-img {
-  mix-blend-mode: plus-lighter;
-  filter:
-    contrast(1.12)
-    saturate(1.35)
-    brightness(1.05)
-    drop-shadow(0 0 10px color-mix(in srgb, var(--holo-accent) 70%, transparent))
-    drop-shadow(0 0 28px color-mix(in srgb, #28d8ff 35%, transparent));
-}
-.holo-clip[data-theme="MEMORY_MAKER"].is-stable .holo-clip-img {
-  opacity: 0.96;
-  filter:
-    contrast(1.12)
-    saturate(1.35)
-    brightness(1.05)
-    drop-shadow(0 0 10px color-mix(in srgb, var(--holo-accent) 70%, transparent))
-    drop-shadow(0 0 28px color-mix(in srgb, #28d8ff 35%, transparent));
-  animation: holo-flicker 1.55s ease-in-out infinite;
-}
-.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-ghost-cyan,
-.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-ghost-magenta {
-  opacity: 0.48;
-  mix-blend-mode: screen;
-}
-.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-glow {
-  opacity: 1;
-  filter: blur(26px);
-  background: radial-gradient(
-    ellipse at 50% 55%,
-    color-mix(in srgb, var(--holo-accent) 42%, transparent),
-    color-mix(in srgb, #28d8ff 18%, transparent) 45%,
-    transparent 72%
-  );
-}
-.holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-scan {
-  opacity: 0.9;
-  mix-blend-mode: screen;
-}
-@supports not (mix-blend-mode: plus-lighter) {
-  .holo-clip[data-theme="MEMORY_MAKER"] .holo-clip-img {
-    mix-blend-mode: screen;
-  }
-}
-
-.holo-clip-ghost {
-  z-index: 1;
-  opacity: 0;
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
-
-.holo-clip-ghost-cyan {
-  --ghost-x: -4px;
-  transform: translateX(var(--ghost-x));
-  filter: brightness(1.15) contrast(1.1) sepia(0.45) hue-rotate(140deg) saturate(3.3);
-}
-
-.holo-clip-ghost-magenta {
-  --ghost-x: 4px;
-  transform: translateX(var(--ghost-x));
-  filter: brightness(1.1) contrast(1.05) sepia(0.55) hue-rotate(295deg) saturate(3.5);
+  object-fit: contain;
+  object-position: center bottom;
 }
 
 .holo-clip-scan {
@@ -640,46 +667,17 @@ dialog::backdrop {
     linear-gradient(
       180deg,
       transparent 0%,
-      color-mix(in srgb, var(--holo-accent) 32%, transparent) 48%,
+      color-mix(in srgb, var(--holo-accent) 24%, transparent) 48%,
       transparent 56%
     );
-  background-size: 100% 100%, 100% 30%;
-  background-repeat: repeat, no-repeat;
-  background-position: 0 0, 0 -40%;
-  opacity: 0.62;
-  mix-blend-mode: screen;
-}
-
-.holo-clip-tear {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  opacity: 0;
-  background:
-    linear-gradient(90deg, transparent 0 36%, rgba(255, 255, 255, 0.55) 37%, transparent 38% 58%, color-mix(in srgb, var(--holo-accent) 70%, transparent) 59%, transparent 60%),
-    linear-gradient(0deg, transparent 0 44%, color-mix(in srgb, var(--holo-accent) 45%, transparent) 45%, transparent 46%);
-  mix-blend-mode: screen;
-}
-
-.holo-clip-strip {
-  z-index: 5;
-  height: 9%;
-  top: var(--strip-y, 40%);
-  bottom: auto;
-  inset-inline: 0;
-  opacity: 0;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  filter: contrast(1.2) saturate(1.3) brightness(1.15);
-  background-position: center var(--strip-y, 40%);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--holo-accent) 40%, transparent);
+  opacity: 0.55;
 }
 
 .holo-clip-caption {
   text-align: center;
   max-width: 96%;
   margin-top: -4px;
+  opacity: 1;
 }
 
 .holo-clip-title {
@@ -701,243 +699,18 @@ dialog::backdrop {
 }
 .holo-clip-sub[hidden] { display: none !important; }
 
-/* Materialize */
-.holo-clip.is-forming .holo-clip-img {
-  animation: holo-form 0.55s ease-out forwards;
-}
-.holo-clip.is-forming .holo-clip-ghost-cyan,
-.holo-clip.is-forming .holo-clip-ghost-magenta {
-  animation: holo-ghost-in 0.55s ease-out forwards;
-}
-.holo-clip.is-forming .holo-clip-scan {
-  animation: holo-scan-sweep 0.75s linear infinite;
-}
-.holo-clip.is-forming .holo-clip-caption {
-  animation: holo-caption-in 0.45s ease 0.12s both;
-}
-
-/* Stable lock */
-.holo-clip.is-stable .holo-clip-img {
-  opacity: 0.96;
-  filter: contrast(1.12) saturate(1.28) brightness(1.06);
-  mix-blend-mode: screen;
-  transform: scale(1);
-  animation: holo-flicker 1.8s ease-in-out infinite;
-}
-.holo-clip.is-stable .holo-clip-ghost-cyan {
-  opacity: 0.34;
-  animation: holo-ghost-cyan 1.5s ease-in-out infinite;
-}
-.holo-clip.is-stable .holo-clip-ghost-magenta {
-  opacity: 0.3;
-  animation: holo-ghost-magenta 1.5s ease-in-out infinite;
-}
-.holo-clip.is-stable .holo-clip-scan {
-  animation: holo-scan-sweep 1.35s linear infinite;
-}
-.holo-clip.is-stable .holo-clip-caption { opacity: 1; }
-
-/* Tear / slice */
-.holo-clip.is-tearing .holo-clip-img {
-  opacity: 1;
-  animation: holo-tear-img 0.42s steps(5, end) forwards;
-}
-.holo-clip.is-tearing .holo-clip-ghost-cyan {
-  opacity: 0.72;
-  animation: holo-tear-cyan 0.42s ease-in forwards;
-}
-.holo-clip.is-tearing .holo-clip-ghost-magenta {
-  opacity: 0.72;
-  animation: holo-tear-magenta 0.42s ease-in forwards;
-}
-.holo-clip.is-tearing .holo-clip-tear {
-  opacity: 1;
-  animation: holo-tear-slice 0.42s steps(4, end) forwards;
-}
-.holo-clip.is-tearing .holo-clip-strip {
-  animation: holo-strip-tear 0.42s steps(3, end) forwards;
-}
-.holo-clip.is-tearing .holo-clip-strip:nth-child(6) { animation-delay: 0.04s; }
-.holo-clip.is-tearing .holo-clip-strip:nth-child(7) { animation-delay: 0.08s; }
-
-/* Dissolve — physical breakup */
-.holo-clip.is-dissolving .holo-clip-img {
-  animation: holo-dissolve 0.78s ease-in forwards;
-}
-.holo-clip.is-dissolving .holo-clip-ghost-cyan,
-.holo-clip.is-dissolving .holo-clip-ghost-magenta {
-  animation: holo-dissolve-ghost 0.78s ease-in forwards;
-}
-.holo-clip.is-dissolving .holo-clip-tear {
-  opacity: 1;
-  animation: holo-tear-slice 0.22s steps(2) infinite, holo-dissolve 0.78s ease-in forwards;
-}
-.holo-clip.is-dissolving .holo-clip-scan {
-  animation: holo-scan-sweep 0.4s linear infinite, holo-dissolve 0.78s ease-in forwards;
-}
-.holo-clip.is-dissolving .holo-clip-strip {
-  animation: holo-strip-fly 0.78s ease-in forwards;
-}
-.holo-clip.is-dissolving .holo-clip-strip:nth-child(6) {
-  animation-name: holo-strip-fly-alt;
-}
-.holo-clip.is-dissolving .holo-clip-strip:nth-child(7) {
-  animation-delay: 0.05s;
-}
-.holo-clip.is-dissolving .holo-clip-caption {
-  animation: holo-caption-out 0.45s ease-in forwards;
-}
-.holo-clip.is-dissolving .holo-clip-figure {
-  animation: holo-dissolve-figure 0.78s ease-in forwards;
-}
-.holo-clip.is-dissolving .holo-clip-glow {
-  animation: holo-glow-out 0.78s ease-in forwards;
-}
-
-@keyframes holo-form {
-  0% { opacity: 0; filter: blur(16px) contrast(1.4) saturate(1.6) brightness(1.45); transform: scale(1.1); }
-  55% { opacity: 0.85; filter: blur(3px) contrast(1.2) saturate(1.35) brightness(1.15); transform: scale(1.02); }
-  100% { opacity: 0.96; filter: contrast(1.12) saturate(1.28) brightness(1.06); transform: scale(1); }
-}
-
-@keyframes holo-ghost-in {
-  0% { opacity: 0; transform: translateX(calc(var(--ghost-x, -4px) * 2.5)); filter: blur(6px); }
-  100% { opacity: 0.36; transform: translateX(var(--ghost-x, -4px)); }
-}
-
-@keyframes holo-caption-in {
-  from { opacity: 0; letter-spacing: 0.34em; filter: blur(4px); }
-  to { opacity: 1; letter-spacing: 0.2em; filter: none; }
-}
-
-@keyframes holo-caption-out {
-  to { opacity: 0; letter-spacing: 0.32em; filter: blur(5px); transform: translateY(6px); }
-}
-
-@keyframes holo-flicker {
-  0%, 100% { opacity: 0.96; }
-  46% { opacity: 0.88; }
-  49% { opacity: 0.45; transform: translateX(-2px); }
-  51% { opacity: 0.96; transform: none; }
-  74% { opacity: 0.8; }
-  76% { opacity: 0.96; }
-}
-
-@keyframes holo-ghost-cyan {
-  0%, 100% { transform: translateX(-3px); opacity: 0.32; }
-  50% { transform: translateX(-6px); opacity: 0.48; }
-}
-
-@keyframes holo-ghost-magenta {
-  0%, 100% { transform: translateX(3px); opacity: 0.28; }
-  50% { transform: translateX(6px); opacity: 0.44; }
-}
-
-@keyframes holo-scan-sweep {
-  0% { background-position: 0 0, 0 -30%; }
-  100% { background-position: 0 0, 0 130%; }
-}
-
-@keyframes holo-tear-img {
-  0% { transform: translate(0, 0); clip-path: inset(0 0 0 0); }
-  25% { transform: translate(-7px, 2px); clip-path: inset(10% 0 48% 0); }
-  50% { transform: translate(9px, -3px); clip-path: inset(42% 0 12% 0); }
-  75% { transform: translate(-5px, 3px); clip-path: inset(8% 0 62% 0); }
-  100% { transform: translate(4px, -2px); clip-path: inset(55% 0 8% 0); filter: contrast(1.25) saturate(1.4) brightness(1.15); }
-}
-
-@keyframes holo-tear-cyan {
-  0% { transform: translateX(-4px); }
-  100% { transform: translateX(-16px) skewY(1deg); opacity: 0.2; }
-}
-
-@keyframes holo-tear-magenta {
-  0% { transform: translateX(4px); }
-  100% { transform: translateX(16px) skewY(-1deg); opacity: 0.2; }
-}
-
-@keyframes holo-tear-slice {
-  0% { opacity: 0; transform: translateX(-10%); }
-  25% { opacity: 1; }
-  100% { opacity: 0.4; transform: translateX(14%); }
-}
-
-@keyframes holo-strip-tear {
-  0% { opacity: 0; transform: translateX(0); }
-  20% { opacity: 0.95; }
-  100% { opacity: 0.55; transform: translateX(18px); }
-}
-
-@keyframes holo-strip-fly {
-  0% { opacity: 0.9; transform: translateX(0); }
-  100% { opacity: 0; transform: translateX(46px) translateY(-8px); filter: blur(6px); }
-}
-
-@keyframes holo-strip-fly-alt {
-  0% { opacity: 0.9; transform: translateX(0); }
-  100% { opacity: 0; transform: translateX(-42px) translateY(10px); filter: blur(6px); }
-}
-
-@keyframes holo-dissolve {
-  0% { opacity: 0.96; filter: contrast(1.12) saturate(1.28) brightness(1.06); transform: scale(1); clip-path: inset(0); }
-  30% { opacity: 0.72; filter: blur(3px) contrast(1.25) saturate(1.45) brightness(1.2); transform: scale(1.02) skewX(-1.5deg); clip-path: inset(4% 0 6% 0); }
-  65% { opacity: 0.28; filter: blur(12px) contrast(1.35) brightness(1.5); transform: scale(1.06); clip-path: inset(14% 0 18% 0); }
-  100% { opacity: 0; filter: blur(26px) brightness(1.75); transform: scale(1.12); clip-path: inset(28% 0 34% 0); }
-}
-
-@keyframes holo-dissolve-ghost {
-  0% { opacity: 0.55; transform: translateX(var(--ghost-x, -6px)); }
-  45% { opacity: 0.85; transform: translateX(calc(var(--ghost-x, -6px) * 2.6)) scale(1.05); }
-  100% { opacity: 0; transform: translateX(calc(var(--ghost-x, -6px) * 4)) scale(1.16); filter: blur(10px); }
-}
-
-@keyframes holo-dissolve-figure {
-  0% { opacity: 1; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--holo-accent) 50%, transparent)); }
-  100% { opacity: 0; filter: drop-shadow(0 0 0 transparent) blur(10px); transform: scale(1.05); }
-}
-
-@keyframes holo-glow-out {
-  to { opacity: 0; transform: scale(1.2); }
-}
-
 @media (max-width: 1060px) {
   .holo-clip-figure { width: min(250px, 70vw); }
   .holo-clip-stack { max-height: min(58vh, 480px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .holo-clip.is-forming .holo-clip-img,
-  .holo-clip.is-stable .holo-clip-img,
-  .holo-clip.is-tearing .holo-clip-img,
-  .holo-clip.is-dissolving .holo-clip-img,
-  .holo-clip.is-forming .holo-clip-ghost-cyan,
-  .holo-clip.is-forming .holo-clip-ghost-magenta,
-  .holo-clip.is-stable .holo-clip-ghost-cyan,
-  .holo-clip.is-stable .holo-clip-ghost-magenta,
-  .holo-clip.is-tearing .holo-clip-ghost-cyan,
-  .holo-clip.is-tearing .holo-clip-ghost-magenta,
-  .holo-clip.is-dissolving .holo-clip-ghost-cyan,
-  .holo-clip.is-dissolving .holo-clip-ghost-magenta,
-  .holo-clip.is-forming .holo-clip-scan,
-  .holo-clip.is-stable .holo-clip-scan,
-  .holo-clip.is-tearing .holo-clip-tear,
-  .holo-clip.is-tearing .holo-clip-strip,
-  .holo-clip.is-dissolving .holo-clip-strip,
-  .holo-clip.is-dissolving .holo-clip-caption,
-  .holo-clip.is-dissolving .holo-clip-figure,
-  .holo-clip.is-dissolving .holo-clip-glow {
-    animation: none !important;
+  .holo-clip,
+  .holo-clip-figure {
+    transition: none !important;
   }
-  .holo-clip.is-active .holo-clip-img {
-    opacity: 0.95;
-    filter: contrast(1.1) saturate(1.2);
-    mix-blend-mode: screen;
+  .holo-clip.is-active .holo-clip-figure {
+    opacity: 1;
     transform: none;
   }
-  .holo-clip.is-active .holo-clip-ghost-cyan,
-  .holo-clip.is-active .holo-clip-ghost-magenta {
-    opacity: 0.22;
-  }
-  .holo-clip.is-active .holo-clip-tear,
-  .holo-clip.is-active .holo-clip-strip { opacity: 0; }
 }
