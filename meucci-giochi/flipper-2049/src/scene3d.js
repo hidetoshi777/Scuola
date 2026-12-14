@@ -1,11 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
-import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
-import { EffectComposer } from '../vendor/EffectComposer.js';
-import { RenderPass } from '../vendor/RenderPass.js';
-import { UnrealBloomPass } from '../vendor/UnrealBloomPass.js';
-import { OutputPass } from '../vendor/OutputPass.js';
-import { ShaderPass } from '../vendor/ShaderPass.js';
 import { RectAreaLightUniformsLib } from '../vendor/RectAreaLightUniformsLib.js';
 
 const MAX_BALLS = 3;
@@ -37,11 +31,15 @@ export class Scene2049 {
       toys: false,
     };
 
+    let urlParams = null;
+    try { urlParams = new URLSearchParams(location.search); } catch { /* ignore */ }
+    const isQa = urlParams?.has('qa') ?? false;
+
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer: true,
+      preserveDrawingBuffer: isQa,
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -151,7 +149,11 @@ export class Scene2049 {
 
   _markReady(key) {
     this.readyFlags[key] = true;
-    if (this.isReady) this._applyMaxAnisotropy();
+    if (this.isReady) {
+      this._applyMaxAnisotropy();
+      this.renderer.shadowMap.needsUpdate = true;
+      this.renderer.shadowMap.autoUpdate = false;
+    }
     this.onReadyChange?.();
   }
 
@@ -178,29 +180,59 @@ export class Scene2049 {
     });
   }
 
+  _buildNeonStudioEnv(pmrem) {
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0x05070d);
+
+    const disposables = [];
+    const track = (geo, mat) => {
+      disposables.push(geo, mat);
+      return [geo, mat];
+    };
+
+    // Dark virtual arcade enclosure so chrome & clearcoat never reflect void black
+    const roomGeo = new THREE.BoxGeometry(6, 4, 8);
+    const roomMat = new THREE.MeshBasicMaterial({ color: 0x070a12, side: THREE.BackSide });
+    track(roomGeo, roomMat);
+    envScene.add(new THREE.Mesh(roomGeo, roomMat));
+
+    const addStrip = (hex, mult, w, h, pos, lookTarget) => {
+      const geo = new THREE.PlaneGeometry(w, h);
+      const col = new THREE.Color(hex).multiplyScalar(mult);
+      const mat = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide });
+      track(geo, mat);
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(pos[0], pos[1], pos[2]);
+      m.lookAt(lookTarget[0], lookTarget[1], lookTarget[2]);
+      envScene.add(m);
+    };
+
+    // Left amber & right cyan neon bars
+    addStrip(0xff8c32, 1.85, 3.6, 0.32, [-2.2, 1.05, 0.0], [0, 0.4, 0]);
+    addStrip(0x28d8ff, 1.85, 3.6, 0.32, [2.2, 1.05, 0.0], [0, 0.4, 0]);
+    // Upper marquee warm gold glow
+    addStrip(0xffc864, 1.65, 2.2, 0.75, [0.0, 1.35, -3.2], [0, 0.3, 0]);
+    // Overhead cool arcade softboxes
+    addStrip(0xdceaff, 1.55, 1.6, 0.55, [0.0, 1.92, -0.55], [0, 0, -0.2]);
+    addStrip(0xdceaff, 1.15, 2.2, 0.45, [0.0, 1.92, 1.15], [0, 0, 0.4]);
+    // Subtle lower magenta accent
+    addStrip(0xff3fa4, 1.35, 1.6, 0.35, [0.0, 0.85, 3.2], [0, 0.2, 0]);
+    // Distant arcade bokeh strips
+    addStrip(0xff8c32, 1.10, 0.45, 1.3, [-1.95, 1.15, -2.9], [0, 0.4, 0]);
+    addStrip(0x28d8ff, 1.10, 0.45, 1.3, [1.95, 1.15, -2.9], [0, 0.4, 0]);
+
+    const envRT = pmrem.fromScene(envScene, 0.035);
+    for (const d of disposables) d.dispose();
+    return envRT;
+  }
+
   _setupLights() {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    pmrem.compileEquirectangularShader();
-    new THREE.TextureLoader().load(
-      './assets/env_stanza_2049.webp?v=1',
-      tex => {
-        tex.mapping = THREE.EquirectangularReflectionMapping;
-        tex.colorSpace = THREE.SRGBColorSpace;
-        const rt = pmrem.fromEquirectangular(tex);
-        this.scene.environment = rt.texture;
-        this.scene.environmentIntensity = 0.65;
-        tex.dispose();
-        pmrem.dispose();
-      },
-      undefined,
-      () => {
-        const re = new RoomEnvironment();
-        this.scene.environment = pmrem.fromScene(re, 0.04).texture;
-        this.scene.environmentIntensity = 0.24;
-        re.dispose();
-        pmrem.dispose();
-      },
-    );
+    const envRT = this._buildNeonStudioEnv(pmrem);
+    pmrem.dispose();
+    this.studioEnvTex = envRT.texture;
+    this.scene.environment = this.studioEnvTex;
+    this.scene.environmentIntensity = 0.72;
 
     // Luce ambiente volutamente bassa: comandano neon, flasher e inserti
     this.hemi = new THREE.HemisphereLight(0x7c94b0, 0x18100c, 0.18);
@@ -236,15 +268,17 @@ export class Scene2049 {
     this.neonTop.lookAt(0.0, 0.0, -0.08);
     this.scene.add(this.neonTop);
 
-    this.neonMagenta = new THREE.RectAreaLight(0xff3fa4, 4.8, 0.30, 0.07);
-    this.neonMagenta.position.set(-0.02, 0.12, 0.34);
-    this.neonMagenta.lookAt(-0.02, 0.0, 0.08);
+    this.neonMagenta = new THREE.RectAreaLight(0xff3fa4, 3.0, 0.44, 0.09);
+    this.neonMagenta.position.set(-0.01, 0.17, 0.42);
+    this.neonMagenta.lookAt(-0.01, 0.0, 0.22);
     this.scene.add(this.neonMagenta);
 
     // Luce calda mirata su coin door & frontale mobile
     this.frontFill = new THREE.SpotLight(0xffd7a8, 1.65, 3.4, 0.65, 0.72, 1.0);
     this.frontFill.position.set(-0.22, 0.25, 1.48);
     this.frontFill.target.position.set(0.0, -0.22, 0.56);
+    this.scene.add(this.frontFill);
+    this.scene.add(this.frontFill.target);
     // Luci puntuali soffuse a raggio corto dedicate alle due miniature 3D (senza riflesso hotspot sul piano lucido)
     const horseSpot = new THREE.PointLight(0xffb454, 0.22, 0.14, 1.8);
     horseSpot.position.set(-0.156, 0.125, -0.092);
@@ -357,17 +391,17 @@ export class Scene2049 {
     const loader = new THREE.TextureLoader();
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
 
-    const albedo = loader.load('./assets/playfield_2049_albedo.webp?v=9', onPart, undefined, onPart);
+    const albedo = loader.load('./assets/playfield_2049_albedo.webp?v=10', onPart, undefined, onPart);
     albedo.colorSpace = THREE.SRGBColorSpace;
     albedo.anisotropy = maxAniso;
 
-    const normal = loader.load('./assets/playfield_2049_normal.webp?v=9', onPart, undefined, onPart);
+    const normal = loader.load('./assets/playfield_2049_normal.webp?v=10', onPart, undefined, onPart);
     normal.anisotropy = maxAniso;
 
-    const rough = loader.load('./assets/playfield_2049_roughness.webp?v=9');
+    const rough = loader.load('./assets/playfield_2049_roughness.webp?v=10');
     rough.anisotropy = maxAniso;
 
-    const emissive = loader.load('./assets/playfield_2049_emissive.webp?v=9', onPart, undefined, onPart);
+    const emissive = loader.load('./assets/playfield_2049_emissive.webp?v=10', onPart, undefined, onPart);
     emissive.colorSpace = THREE.SRGBColorSpace;
     emissive.anisotropy = maxAniso;
 
@@ -417,34 +451,91 @@ export class Scene2049 {
     pf.receiveShadow = true;
     this.scene.add(pf);
     this.pfMesh = pf;
-    this._setupPlanarReflection();
+    this._setupPlayfieldShader();
 
-    // Vetro protettivo ottico inclinato con leggero riflesso diagonale
-    const gc = document.createElement('canvas');
-    gc.width = 256;
-    gc.height = 256;
-    const gctx = gc.getContext('2d');
-    gctx.fillStyle = 'rgba(0,0,0,0)';
-    gctx.fillRect(0, 0, 256, 256);
-    const gg = gctx.createLinearGradient(0, 20, 256, 236);
-    gg.addColorStop(0.0, 'rgba(255,255,255,0)');
-    gg.addColorStop(0.42, 'rgba(255,255,255,0)');
-    gg.addColorStop(0.50, 'rgba(180,232,255,0.065)');
-    gg.addColorStop(0.56, 'rgba(255,212,165,0.035)');
-    gg.addColorStop(0.64, 'rgba(255,255,255,0)');
-    gg.addColorStop(1.0, 'rgba(255,255,255,0)');
-    gctx.fillStyle = gg;
-    gctx.fillRect(0, 0, 256, 256);
-    const glassTex = new THREE.CanvasTexture(gc);
-    glassTex.colorSpace = THREE.SRGBColorSpace;
+    // Vetro protettivo fisico con riflesso Fresnel analitico del backglass, softbox superiori e micro-polvere
+    const dustSize = 128;
+    const dustData = new Uint8Array(dustSize * dustSize * 4);
+    let dSeed = 204901;
+    const dRand = () => {
+      dSeed = (dSeed * 1664525 + 1013904223) >>> 0;
+      return dSeed / 4294967296;
+    };
+    for (let i = 0; i < dustSize * dustSize; i++) {
+      const fine = Math.pow(dRand(), 6.0) * 180;
+      const haze = dRand() * 26;
+      const v = Math.min(255, Math.round(haze + fine));
+      dustData[i * 4] = v;
+      dustData[i * 4 + 1] = v;
+      dustData[i * 4 + 2] = v;
+      dustData[i * 4 + 3] = 255;
+    }
+    const glassDustTex = new THREE.DataTexture(dustData, dustSize, dustSize, THREE.RGBAFormat);
+    glassDustTex.wrapS = THREE.RepeatWrapping;
+    glassDustTex.wrapT = THREE.RepeatWrapping;
+    glassDustTex.minFilter = THREE.LinearFilter;
+    glassDustTex.magFilter = THREE.LinearFilter;
+    glassDustTex.needsUpdate = true;
+
+    const glassMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tDust: { value: glassDustTex },
+        uIntensity: { value: 0.36 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+        void main() {
+          vUv = uv;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDust;
+        uniform float uIntensity;
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+        void main() {
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 N = normalize(vWorldNormal);
+          float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+          float fres = 0.042 + 0.958 * pow(1.0 - ndv, 5.0);
+
+          // Riflesso morbido del backglass/marquee nella parte alta del vetro
+          vec3 R = reflect(-V, N);
+          float bgBand = smoothstep(0.32, 0.96, vUv.y) * smoothstep(-0.1, 0.65, -R.z);
+          vec3 marqueeGlow = mix(vec3(1.0, 0.56, 0.20), vec3(0.20, 0.84, 1.0), smoothstep(0.22, 0.78, vUv.x)) * 0.42;
+
+          // Due strisce soffuse da plafoniere superiori
+          float diag1 = exp(-pow((vUv.y - (0.72 - vUv.x * 0.32)) * 9.5, 2.0));
+          float diag2 = exp(-pow((vUv.y - (0.38 - vUv.x * 0.24)) * 11.0, 2.0)) * 0.45;
+          vec3 softbox = vec3(0.76, 0.88, 1.0) * (diag1 + diag2) * 0.26;
+
+          // Bordi smussati lungo le guide laterali e la lockdown bar
+          float edgeX = smoothstep(0.42, 0.498, abs(vUv.x - 0.5));
+          float edgeZ = smoothstep(0.45, 0.498, abs(vUv.y - 0.5));
+          float rim = max(edgeX, edgeZ) * 0.14;
+
+          float dust = texture2D(tDust, vUv * vec2(3.5, 7.0)).r;
+          vec3 col = (marqueeGlow * bgBand + softbox) * (0.28 + 0.95 * fres)
+                   + vec3(0.65, 0.82, 1.0) * rim
+                   + vec3(0.85, 0.92, 1.0) * dust * (0.04 + 0.08 * (diag1 + bgBand));
+          col *= uIntensity;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
     const glass = new THREE.Mesh(
       new THREE.PlaneGeometry(this.layout.table.width - 0.008, this.layout.table.length - 0.02),
-      new THREE.MeshBasicMaterial({
-        map: glassTex,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
+      glassMat,
     );
     glass.rotation.x = -Math.PI / 2;
     glass.position.y = 0.076;
@@ -453,39 +544,63 @@ export class Scene2049 {
     this.glassMesh = glass;
   }
 
-  // --- Riflesso planare del piano laccato ------------------------------------
-  // Una seconda vista della scena dalla camera specchiata sotto il piano (y = 0), a metà risoluzione
-  // e in HDR; il materiale del piano la campiona in proiezione, la deforma con la normal map, la sfoca
-  // dove la lacca è più ruvida e la pesa con Fresnel. Solo in qualità alta.
-  _setupPlanarReflection() {
-    if (this.quality !== 'high') return;
-    this.reflRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true });
-    this.reflRT.texture.generateMipmaps = false;
-    this.reflCam = new THREE.PerspectiveCamera();
-    this.reflCam.layers.mask = this.camera.layers.mask;
-    this.reflMatrix = new THREE.Matrix4();
-    this.reflClip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.0026)]; // via piano, decalcomanie e pozze
+  // --- Shader del piano: riflesso planare (desktop) + ombra di contatto analitica (tutti) ---
+  _setupPlayfieldShader() {
+    const useRefl = this.quality === 'high';
     const uniforms = {
-      tReflect: { value: this.reflRT.texture },
-      uReflMatrix: { value: this.reflMatrix },
-      uReflStrength: { value: this.qaLight?.refl ?? PF_REFLECTION_STRENGTH },
-      uReflTexel: { value: new THREE.Vector2(1 / 512, 1 / 512) },
+      uBallPos: {
+        value: [
+          new THREE.Vector4(0, 0, 0, 0),
+          new THREE.Vector4(0, 0, 0, 0),
+          new THREE.Vector4(0, 0, 0, 0),
+        ],
+      },
+      uBallRadius: { value: this.layout.table.ballRadius },
     };
-    this.reflUniforms = uniforms;
+    if (useRefl) {
+      this.reflRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true });
+      this.reflRT.texture.generateMipmaps = false;
+      this.reflCam = new THREE.PerspectiveCamera();
+      this.reflCam.layers.mask = this.camera.layers.mask;
+      this.reflMatrix = new THREE.Matrix4();
+      this.reflClip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.0026)]; // via piano, decalcomanie e pozze
+      uniforms.tReflect = { value: this.reflRT.texture };
+      uniforms.uReflMatrix = { value: this.reflMatrix };
+      uniforms.uReflStrength = { value: this.qaLight?.refl ?? PF_REFLECTION_STRENGTH };
+      uniforms.uReflTexel = { value: new THREE.Vector2(1 / 512, 1 / 512) };
+      this.reflUniforms = uniforms;
+    }
+    this.pfUniforms = uniforms;
+
     const mat = this.pfMat;
     mat.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform mat4 uReflMatrix;\nvarying vec4 vReflCoord;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvReflCoord = uReflMatrix * modelMatrix * vec4( transformed, 1.0 );');
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying vec2 vPfWorldXZ;
+          ${useRefl ? 'uniform mat4 uReflMatrix;\nvarying vec4 vReflCoord;' : ''}`,
+        )
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+          vec4 pfWp = modelMatrix * vec4( transformed, 1.0 );
+          vPfWorldXZ = pfWp.xz;
+          ${useRefl ? 'vReflCoord = uReflMatrix * pfWp;' : ''}`,
+        );
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
-          '#include <common>\nuniform sampler2D tReflect;\nuniform float uReflStrength;\nuniform vec2 uReflTexel;\nvarying vec4 vReflCoord;',
+          `#include <common>
+          uniform vec4 uBallPos[3];
+          uniform float uBallRadius;
+          varying vec2 vPfWorldXZ;
+          ${useRefl ? 'uniform sampler2D tReflect;\nuniform float uReflStrength;\nuniform vec2 uReflTexel;\nvarying vec4 vReflCoord;' : ''}`,
         )
         .replace(
           '#include <opaque_fragment>',
-          `{
+          `${useRefl ? `{
             float ndv = clamp( dot( normalize( nonPerturbedNormal ), geometryViewDir ), 0.0, 1.0 );
             float fres = 0.04 + 0.96 * pow( 1.0 - ndv, 5.0 );
             vec4 rc = vReflCoord;
@@ -500,11 +615,25 @@ export class Scene2049 {
               + texture2D( tReflect, ruv - vec2( 0.0, o.y ) ).rgb * 0.16;
             float inside = step( 0.0, ruv.x ) * step( ruv.x, 1.0 ) * step( 0.0, ruv.y ) * step( ruv.y, 1.0 );
             outgoingLight += refl * fres * uReflStrength * ( 1.0 - rgh * 0.65 ) * inside;
+          }` : ''}
+          {
+            float ballSh = 1.0;
+            for ( int i = 0; i < 3; i++ ) {
+              if ( uBallPos[i].w > 0.5 ) {
+                vec2 bd = vPfWorldXZ - uBallPos[i].xz;
+                float h = max( 0.0, uBallPos[i].y - uBallRadius );
+                float hAtten = exp( -h * 30.0 );
+                float spread = 1.0 / ( 1.0 + h * 16.0 );
+                float d2 = dot( bd, bd );
+                ballSh *= ( 1.0 - 0.68 * hAtten * exp( -d2 * 2400.0 * spread ) );
+              }
+            }
+            outgoingLight *= ballSh;
           }
           #include <opaque_fragment>`,
         );
     };
-    mat.customProgramCacheKey = () => 'pf-planar-reflection-v1';
+    mat.customProgramCacheKey = () => 'pf-2049-v2-' + this.quality;
     mat.needsUpdate = true;
   }
 
@@ -536,7 +665,9 @@ export class Scene2049 {
     const prevTarget = r.getRenderTarget();
     const prevClip = r.clippingPlanes;
     const prevShadow = r.shadowMap.autoUpdate;
+    const prevNeeds = r.shadowMap.needsUpdate;
     r.shadowMap.autoUpdate = false;
+    r.shadowMap.needsUpdate = false;
     r.clippingPlanes = this.reflClip;
     r.setRenderTarget(this.reflRT);
     r.clear();
@@ -544,6 +675,7 @@ export class Scene2049 {
     r.setRenderTarget(prevTarget);
     r.clippingPlanes = prevClip;
     r.shadowMap.autoUpdate = prevShadow;
+    r.shadowMap.needsUpdate = prevNeeds;
     hidden.forEach((o, i) => { o.visible = wasVisible[i]; });
   }
 
@@ -554,80 +686,142 @@ export class Scene2049 {
     if (this.ballCubeFrame % 2) return; // un aggiornamento ogni due fotogrammi basta all'occhio
     const ball = this.ballMeshes.find(m => m.visible);
     if (!ball) return;
-    const hide = [...this.ballMeshes, ...(this.ballGlints || []), ...(this.ballStreaks || []), ...this.trailMeshes.flat(), this.glassMesh].filter(Boolean);
+    const hide = [...this.ballMeshes, ...(this.ballStreaks || []), ...this.trailMeshes.flat(), this.glassMesh].filter(Boolean);
     const vis = hide.map(o => o.visible);
     hide.forEach(o => { o.visible = false; });
     const r = this.renderer;
     const prevShadow = r.shadowMap.autoUpdate;
+    const prevNeeds = r.shadowMap.needsUpdate;
     r.shadowMap.autoUpdate = false;
-    // Sopra la pallina c'è il vetro illuminato, non il buio: come «cielo» del cubo l'ambiente chiaro dipinto
+    r.shadowMap.needsUpdate = false;
+    // Sopra la pallina c'è il vetro illuminato, non il buio: come «cielo» del cubo l'ambiente HDR neon-studio
     const prevBg = this.scene.background;
-    if (this.ballEnvTex) this.scene.background = this.ballEnvTex;
+    if (this.studioEnvTex) this.scene.background = this.studioEnvTex;
     this.ballCube.position.copy(ball.position);
     this.ballCube.update(r, this.scene);
     this.scene.background = prevBg;
     r.shadowMap.autoUpdate = prevShadow;
+    r.shadowMap.needsUpdate = prevNeeds;
     hide.forEach((o, i) => { o.visible = vis[i]; });
+  }
+
+  _makeBallMicroScratchMaps() {
+    const N = 256;
+    const height = new Float32Array(N * N);
+    let seed = 492049;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    // 72 graffi curvi gaussiani deterministici su texture continua
+    for (let s = 0; s < 72; s++) {
+      const cx = rand() * N;
+      const cy = rand() * N;
+      const ang = rand() * Math.PI * 2;
+      const len = 18 + rand() * 54;
+      const curv = (rand() - 0.5) * 0.45;
+      const sigma = 0.75 + rand() * 0.65;
+      const amp = 0.35 + rand() * 0.65;
+      const steps = Math.ceil(len * 1.5);
+      for (let k = 0; k <= steps; k++) {
+        const t = (k / steps) - 0.5;
+        const a = ang + curv * t;
+        const px = cx + Math.cos(a) * t * len;
+        const py = cy + Math.sin(a) * t * len;
+        const ix0 = Math.floor(px) - 2;
+        const iy0 = Math.floor(py) - 2;
+        for (let dy = 0; dy <= 4; dy++) {
+          for (let dx = 0; dx <= 4; dx++) {
+            const gx = ix0 + dx;
+            const gy = iy0 + dy;
+            const dist2 = (gx - px) ** 2 + (gy - py) ** 2;
+            const w = Math.exp(-dist2 / (2 * sigma * sigma)) * amp * (1 - Math.abs(t) * 1.4);
+            if (w > 0) {
+              const wx = ((gx % N) + N) % N;
+              const wy = ((gy % N) + N) % N;
+              height[wy * N + wx] = Math.min(1.0, height[wy * N + wx] + w * 0.42);
+            }
+          }
+        }
+      }
+    }
+
+    const roughData = new Uint8Array(N * N * 4);
+    const normData = new Uint8Array(N * N * 4);
+    const sampleH = (x, y) => height[((y % N) + N) % N * N + ((x % N) + N) % N];
+
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const idx = (y * N + x) * 4;
+        const hVal = height[y * N + x];
+        // roughness [0.038 .. 0.105] -> [10 .. 27]
+        const rByte = Math.round((0.038 + hVal * 0.067) * 255);
+        roughData[idx] = rByte;
+        roughData[idx + 1] = rByte;
+        roughData[idx + 2] = rByte;
+        roughData[idx + 3] = 255;
+
+        // Sobel normal
+        const tl = sampleH(x - 1, y - 1);
+        const t = sampleH(x, y - 1);
+        const tr = sampleH(x + 1, y - 1);
+        const l = sampleH(x - 1, y);
+        const r = sampleH(x + 1, y);
+        const bl = sampleH(x - 1, y + 1);
+        const b = sampleH(x, y + 1);
+        const br = sampleH(x + 1, y + 1);
+        const gx = (tr + 2 * r + br) - (tl + 2 * l + bl);
+        const gy = (bl + 2 * b + br) - (tl + 2 * t + tr);
+        const nx = -gx * 0.8;
+        const ny = -gy * 0.8;
+        const nz = 1.0;
+        const inv = 1.0 / Math.hypot(nx, ny, nz);
+        normData[idx] = Math.round((nx * inv * 0.5 + 0.5) * 255);
+        normData[idx + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
+        normData[idx + 2] = Math.round((nz * inv * 0.5 + 0.5) * 255);
+        normData[idx + 3] = 255;
+      }
+    }
+
+    const mkTex = data => {
+      const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
+    };
+
+    return {
+      roughnessMap: mkTex(roughData),
+      normalMap: mkTex(normData),
+    };
   }
 
   _buildBallsAndTrails() {
     const r = this.layout.table.ballRadius;
     const ballGeo = new THREE.SphereGeometry(r, 32, 24);
-
-    // Mappa equirettangolare LDR ad alto contrasto dedicata all'acciaio della pallina:
-    // nucleo antracite + strisce speculari argento/ambra/ciano tutte sotto la soglia bloom (zero effetto "lampadina bianca")
-    const ec = document.createElement('canvas');
-    ec.width = 256;
-    ec.height = 128;
-    const ectx = ec.getContext('2d');
-    const bg = ectx.createLinearGradient(0, 0, 0, 128);
-    bg.addColorStop(0.00, '#cfdcf0');
-    bg.addColorStop(0.18, '#6f829c');
-    bg.addColorStop(0.44, '#1b2230');
-    bg.addColorStop(0.58, '#0f131b');
-    bg.addColorStop(1.00, '#1c222d');
-    ectx.fillStyle = bg;
-    ectx.fillRect(0, 0, 256, 128);
-
-    // Riflessi lineari dei due tubi neon laterali (ambra a sinistra, ciano a destra) + barra argento frontale
-    ectx.fillStyle = 'rgba(255, 156, 64, 0.85)';
-    ectx.fillRect(28, 18, 26, 56);
-    ectx.fillStyle = 'rgba(56, 222, 255, 0.85)';
-    ectx.fillRect(202, 18, 26, 56);
-    ectx.fillStyle = 'rgba(245, 250, 255, 0.96)';
-    ectx.fillRect(92, 8, 72, 22);
-    ectx.fillStyle = 'rgba(218, 232, 248, 0.72)';
-    ectx.fillRect(68, 34, 120, 9);
-
-    this.ballEnvTex = new THREE.CanvasTexture(ec);
-    this.ballEnvTex.mapping = THREE.EquirectangularReflectionMapping;
-    this.ballEnvTex.colorSpace = THREE.SRGBColorSpace;
+    const { roughnessMap, normalMap } = this._makeBallMicroScratchMaps();
 
     const ballMat = new THREE.MeshPhysicalMaterial({
-      color: 0xdce6f4,
-      metalness: 0.90,
-      roughness: 0.075,
-      envMap: this.ballEnvTex,
-      envMapIntensity: 0.82,
-      clearcoat: 1.0,
+      color: 0xeaf1fa,
+      metalness: 1.0,
+      roughness: 1.0,
+      roughnessMap,
+      normalMap,
+      normalScale: new THREE.Vector2(0.07, 0.07),
+      envMap: this.studioEnvTex,
+      envMapIntensity: 1.18,
+      clearcoat: 0.65,
       clearcoatRoughness: 0.04,
     });
 
-    // Ombra di contatto compatta sotto ciascuna pallina (senza anello chiaro esterno che ne gonfiava la taglia percepita)
-    const gc = document.createElement('canvas');
-    gc.width = 64;
-    gc.height = 64;
-    const gctx = gc.getContext('2d');
-    const gg = gctx.createRadialGradient(32, 32, 3, 32, 32, 29);
-    gg.addColorStop(0.0, 'rgba(0, 0, 0, 0.78)');
-    gg.addColorStop(0.55, 'rgba(4, 8, 14, 0.44)');
-    gg.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
-    gctx.fillStyle = gg;
-    gctx.fillRect(0, 0, 64, 64);
-    const glintTex = new THREE.CanvasTexture(gc);
-    glintTex.colorSpace = THREE.SRGBColorSpace;
-    const glintGeo = new THREE.PlaneGeometry(r * 2.15, r * 2.15);
     this.ballGlints = [];
+    this.ballGlintLight = new THREE.PointLight(0xd6e6ff, 0.085, 0.16, 2);
+    this.scene.add(this.ballGlintLight);
 
     this.ballMat = ballMat;
     if (this.quality === 'high') {
@@ -640,10 +834,8 @@ export class Scene2049 {
       this.ballCube = new THREE.CubeCamera(0.004, 4, cubeRT);
       this.scene.add(this.ballCube);
       ballMat.envMap = cubeRT.texture;
-      ballMat.envMapIntensity = 1.0;
+      ballMat.envMapIntensity = 1.05;
       ballMat.color.set(0xeef3fa);
-      ballMat.metalness = 1.0;
-      ballMat.roughness = 0.04;
     }
 
     // Scia della pallina veloce: striscia di luce allungata nella direzione del moto (testa piena, coda che sfuma)
@@ -682,25 +874,10 @@ export class Scene2049 {
     const trailGeo = new THREE.SphereGeometry(r * 0.65, 12, 10);
     for (let i = 0; i < MAX_BALLS; i++) {
       const m = new THREE.Mesh(ballGeo, ballMat);
-      m.castShadow = true;
+      m.castShadow = false;
       m.visible = false;
       this.scene.add(m);
       this.ballMeshes.push(m);
-
-      const glint = new THREE.Mesh(
-        glintGeo,
-        new THREE.MeshBasicMaterial({
-          map: glintTex,
-          transparent: true,
-          opacity: 0.85,
-          depthWrite: false,
-        }),
-      );
-      glint.rotation.x = -Math.PI / 2;
-      glint.visible = false;
-      glint.renderOrder = 4;
-      this.scene.add(glint);
-      this.ballGlints.push(glint);
 
       const segs = [];
       for (let s = 0; s < 7; s++) {
@@ -1048,8 +1225,15 @@ export class Scene2049 {
         const plateW = 0.052;
         const plate = new THREE.Mesh(
           new THREE.PlaneGeometry(plateW, plateW * (112 / 512)),
-          new THREE.MeshBasicMaterial({
+          new THREE.MeshPhysicalMaterial({
             map: pt,
+            emissiveMap: pt,
+            emissive: new THREE.Color(0xffffff),
+            emissiveIntensity: 0.45,
+            roughness: 0.22,
+            metalness: 0.0,
+            clearcoat: 0.92,
+            clearcoatRoughness: 0.05,
             transparent: true,
             depthWrite: false,
             polygonOffset: true,
@@ -1327,9 +1511,6 @@ export class Scene2049 {
       // Foschia leggera attorno allo Scoop e in basso
       [-0.010, 0.026, -0.19, 0.28, 0x86c8e8, 0.026, 'cyan', 0.14],
       [-0.020, 0.020, 0.41, 0.30, 0xff9438, 0.068, 'amber', -0.16],
-      // Fumi esterni di cornice
-      [-0.40, 0.12, -0.18, 0.88, 0xff8630, 0.045, 'amber', 0.15],
-      [0.40, 0.12, -0.18, 0.88, 0x24c8ff, 0.045, 'cyan', -0.15],
     ];
     for (const [x, y, z, sz, col, baseOp, side, speed] of hazeSpecs) {
       const mat = new THREE.MeshBasicMaterial({
@@ -1676,9 +1857,52 @@ export class Scene2049 {
     this.dmdCtx = c.getContext('2d');
     this.dmdTex = new THREE.CanvasTexture(c);
     this.dmdTex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.MeshBasicMaterial({
-      map: this.dmdTex,
-      toneMapped: false,
+    this.dmdTex.minFilter = THREE.LinearFilter;
+    this.dmdTex.magFilter = THREE.LinearFilter;
+    this.dmdUniforms = {
+      tDmd: { value: this.dmdTex },
+      uTime: { value: 0 },
+      uGrid: { value: new THREE.Vector2(128.0, 55.0) },
+    };
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.dmdUniforms,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDmd;
+        uniform float uTime;
+        uniform vec2 uGrid;
+        varying vec2 vUv;
+        void main() {
+          vec2 cell = floor(vUv * uGrid);
+          vec2 cellUv = fract(vUv * uGrid);
+          vec2 sampleUv = (cell + 0.5) / uGrid;
+          vec2 px = 1.0 / uGrid;
+
+          vec3 centerCol = texture2D(tDmd, sampleUv).rgb;
+          vec3 bleed = (
+            texture2D(tDmd, sampleUv + vec2(px.x, 0.0)).rgb +
+            texture2D(tDmd, sampleUv - vec2(px.x, 0.0)).rgb +
+            texture2D(tDmd, sampleUv + vec2(0.0, px.y)).rgb +
+            texture2D(tDmd, sampleUv - vec2(0.0, px.y)).rgb
+          ) * 0.25;
+
+          float d = length(cellUv - 0.5);
+          float ledMask = smoothstep(0.50, 0.26, d);
+          float haloMask = smoothstep(0.72, 0.16, d) * 0.34;
+          float scan = 0.96 + 0.04 * sin(vUv.y * uGrid.y * 6.28318 + uTime * 7.0);
+
+          vec3 substrate = vec3(0.008, 0.011, 0.018);
+          vec3 col = substrate + (centerCol * ledMask + bleed * haloMask) * scan * 1.32;
+          col = min(col, vec3(1.22));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.230, 0.090), mat);
     mesh.position.set(0.0, 0.175, -0.557);
@@ -1728,18 +1952,27 @@ export class Scene2049 {
     try {
       const w = this.canvas.clientWidth || window.innerWidth || 1280;
       const h = this.canvas.clientHeight || window.innerHeight || 720;
-      this.composer = new EffectComposer(this.renderer);
+      const pr = this.renderer.getPixelRatio();
+      const rt = new THREE.WebGLRenderTarget(
+        Math.max(4, Math.floor(w * pr)),
+        Math.max(4, Math.floor(h * pr)),
+        {
+          type: THREE.HalfFloatType,
+          samples: this.quality === 'high' ? 4 : 0,
+        },
+      );
+      this.composer = new EffectComposer(this.renderer, rt);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       // Bloom HDR selettivo: fioriscono solo i neon e gli inserti ad alta emissione
       this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.28, 0.34, 1.12);
       this.composer.addPass(this.bloomPass);
       this.composer.addPass(new OutputPass());
-      // Rifinitura cinematografica leggera (dopo il tone mapping): vignettatura, grana, aberrazione ai bordi
+      // Rifinitura cinematografica leggera (dopo il tone mapping): vignettatura, grana pesata sulle ombre, aberrazione ai bordi
       this.filmPass = new ShaderPass({
         uniforms: {
           tDiffuse: { value: null },
           uTime: { value: 0 },
-          uGrain: { value: 0.028 },
+          uGrain: { value: 0.024 },
           uVignette: { value: 0.32 },
           uAberr: { value: 0.0008 },
         },
@@ -1753,8 +1986,9 @@ export class Scene2049 {
             vec2 off = d * r2 * uAberr * 8.0;
             vec3 col = vec3( texture2D( tDiffuse, vUv + off ).r, texture2D( tDiffuse, vUv ).g, texture2D( tDiffuse, vUv - off ).b );
             col *= 1.0 - uVignette * smoothstep( 0.18, 0.62, r2 * 1.6 );
+            float lum = dot( col, vec3( 0.299, 0.587, 0.114 ) );
             float g = rnd( vUv * 997.0 + fract( uTime * 7.31 ) * 61.0 ) - 0.5;
-            col += g * uGrain * ( 0.35 + 0.65 * ( 1.0 - dot( col, vec3( 0.333 ) ) ) );
+            col += g * uGrain * ( 0.16 + 0.84 * ( 1.0 - smoothstep( 0.0, 0.28, lum ) ) );
             gl_FragColor = vec4( col, 1.0 );
           }`,
       });
@@ -1769,7 +2003,7 @@ export class Scene2049 {
     const loader = new GLTFLoader();
 
     loader.load(
-      './assets/cabinet_2049.glb?v=9',
+      './assets/cabinet_2049.glb?v=10',
       gltf => {
         gltf.scene.traverse(o => {
           if (o.isMesh) {
@@ -1792,7 +2026,7 @@ export class Scene2049 {
     );
 
     loader.load(
-      './assets/table_hardware_2049.glb?v=20',
+      './assets/table_hardware_2049.glb?v=21',
       gltf => {
         gltf.scene.traverse(o => {
           if (o.isMesh) {
@@ -1819,7 +2053,11 @@ export class Scene2049 {
               o.renderOrder = 6;
             } else if (mName.includes('RampAcrylic')) {
               o.material.depthWrite = false;
-              o.material.envMapIntensity = 1.2;
+              o.material.roughness = 0.12;
+              if ('clearcoat' in o.material) o.material.clearcoat = 0.92;
+              if ('clearcoatRoughness' in o.material) o.material.clearcoatRoughness = 0.06;
+              if ('ior' in o.material) o.material.ior = 1.56;
+              o.material.envMapIntensity = 1.55;
               o.castShadow = false;
               o.renderOrder = 4;
             }
@@ -1889,7 +2127,7 @@ export class Scene2049 {
     );
 
     loader.load(
-      './assets/dynamic_toys_2049.glb?v=18',
+      './assets/dynamic_toys_2049.glb?v=19',
       gltf => {
         const byName = new Map();
         gltf.scene.traverse(o => {
@@ -1974,13 +2212,15 @@ export class Scene2049 {
           this._setupCruiser(inst);
         }
 
-        // 4 Drop Target BASELINE
+        // 4 Drop Target BASELINE con targhetta serigrafata C-E-L-S sul fronte
         const dtTpl = byName.get('Toy_DropTarget');
         if (dtTpl) {
           for (const dt of this.layout.dropTargets) {
             const inst = dtTpl.clone();
             inst.position.set(dt.x, 0.0, dt.z);
             inst.rotation.y = Math.atan2(dt.nx, dt.nz);
+            const decal = this._makeDropTargetDecal(dt.label || '');
+            if (decal) inst.add(decal);
             prep(inst);
             this.scene.add(inst);
             this.dropMeshes.set(dt.id, inst);
@@ -2012,6 +2252,47 @@ export class Scene2049 {
       undefined,
       () => this._markReady('toys'),
     );
+  }
+
+  _makeDropTargetDecal(label) {
+    if (!label) return null;
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#120d0a';
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.strokeStyle = '#ff9a3c';
+    ctx.lineWidth = 7;
+    ctx.strokeRect(8, 8, 112, 112);
+    ctx.strokeStyle = 'rgba(255, 224, 170, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(16, 16, 96, 96);
+
+    ctx.fillStyle = '#ffe3b3';
+    ctx.font = '800 76px "Bahnschrift", "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = '#ff8c28';
+    ctx.shadowBlur = 10;
+    ctx.fillText(String(label).slice(0, 2), 64, 68);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    const mat = new THREE.MeshPhysicalMaterial({
+      map: tex,
+      emissiveMap: tex,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 0.75,
+      roughness: 0.22,
+      metalness: 0.04,
+      clearcoat: 0.90,
+      clearcoatRoughness: 0.06,
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.020, 0.020), mat);
+    m.position.set(0.0, 0.0125, 0.0040);
+    return m;
   }
 
   triggerFlasher(x, z, colorHex, strength = 1.0) {
@@ -2530,14 +2811,24 @@ export class Scene2049 {
   }
 
   update(dt, tSec, phys, lightsMap) {
-    // Aggiorna palle + rotazione quaternion + glint a terra + scia
+    // Aggiorna palle + rotazione quaternion + ombra analitica nel piano + luce riflesso + scia
+    if (this.ballGlintLight) {
+      const b0 = phys.balls[0];
+      if (b0) {
+        this.ballGlintLight.position.set(b0.x, b0.y + 0.014, b0.z);
+        this.ballGlintLight.intensity = 0.085;
+      } else {
+        this.ballGlintLight.intensity = 0;
+      }
+    }
     for (let i = 0; i < MAX_BALLS; i++) {
       const m = this.ballMeshes[i];
-      const glint = this.ballGlints?.[i];
       const b = phys.balls[i];
       if (!b) {
         m.visible = false;
-        if (glint) glint.visible = false;
+        if (this.pfUniforms?.uBallPos?.value[i]) {
+          this.pfUniforms.uBallPos.value[i].set(0, 0, 0, 0);
+        }
         this.trailHistory[i].length = 0;
         for (const tm of this.trailMeshes[i]) tm.visible = false;
         if (this.ballStreaks?.[i]) this.ballStreaks[i].visible = false;
@@ -2546,9 +2837,8 @@ export class Scene2049 {
       m.visible = true;
       m.position.set(b.x, b.y, b.z);
       m.quaternion.set(b.quat[0], b.quat[1], b.quat[2], b.quat[3]);
-      if (glint) {
-        glint.visible = !b.onRamp;
-        glint.position.set(b.x, 0.0022, b.z + 0.004);
+      if (this.pfUniforms?.uBallPos?.value[i]) {
+        this.pfUniforms.uBallPos.value[i].set(b.x, b.y, b.z, 1);
       }
 
       const spd = Math.hypot(b.vx, b.vz);
@@ -2735,9 +3025,11 @@ export class Scene2049 {
     }
     this.hemi.intensity = 0.18 * giScale;
     this.keyLight.intensity = 0.46 * giScale;
+    if (this.frontFill) this.frontFill.intensity = 1.65 * (0.55 + 0.45 * giScale);
     this.neonAmber.intensity = 4.4 * neonScale;
     this.neonCyan.intensity = 4.4 * neonScale;
     this.neonTop.intensity = 2.8 * (0.55 + 0.45 * neonScale);
+    this.neonMagenta.intensity = 3.0 * neonScale;
     this._neonScale = neonScale;
     // Sfarfallio dei tubi neon: ogni tanto uno balbetta per un attimo, come un neon vero che invecchia
     const fl = this.neonFlicker || (this.neonFlicker = { next: tSec + 7, idx: 0, start: -1, dur: 0 });
@@ -2756,6 +3048,7 @@ export class Scene2049 {
       nt.mat.emissiveIntensity = nt.base * Math.max(0.10, neonScale) * k;
     });
     if (this.rainUniforms) this.rainUniforms.uTime.value = tSec;
+    if (this.dmdUniforms) this.dmdUniforms.uTime.value = tSec;
     if (this.filmPass) this.filmPass.uniforms.uTime.value = tSec;
 
     for (const f of this.flashers) {
@@ -2952,7 +3245,7 @@ export class Scene2049 {
     this.renderer.setSize(w, h, false);
     if (this.composer) this.composer.setSize(w, h);
     if (this.bloomPass) this.bloomPass.setSize(w, h);
-    if (this.reflRT) {
+    if (this.reflRT && this.reflUniforms) {
       const pr = this.renderer.getPixelRatio();
       const rw = Math.max(4, Math.floor(w * pr * 0.5));
       const rh = Math.max(4, Math.floor(h * pr * 0.5));
