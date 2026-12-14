@@ -144,3 +144,14 @@ lampeggi da `modeLevel`. Le scritte lunghe restano stampate sul piano.
 6. Figura olografica (shader fresnel + scansione + disturbi): l'utente la prepara con Grok, va integrata; figura originale.
 7. ~~Rifinitura cinematografica~~ e ~~qualità automatica per i telefoni~~ (fatte, inclusi MSAA 4× su `EffectComposer`, PMREM HDR procedurale, vetro Fresnel, DMD LED e micro-graffi/ombra analitica pallina).
 8. ~~Fase B su `flipper-2049`~~ (fatti: PBR Poly Haven pre-tintato su cabinato/hardware, `export_image_format="WEBP"`, normal map fluida + usura playfield, marquee Cycles retroilluminato, decal `C-E-L-S` e contatore punteggio fluido). Restano come moduli opzionali per i prossimi progetti: artwork playfield/backglass a layer via **Nano Banana 3** + `delight_albedo.py`, backdrop 2.5D ri-illuminabile **`playbanana3`**, animazioni DMD **`pixelcore`** e gate deterministici **`diorama`** (`scene-contract` + `action-clearance`).
+
+## 9. Anti-stutter, caricamento progressivo e overlay DOM su WebGL
+
+- **Schermata di caricamento progressivo con gating fisico**: coprire il canvas al primo byte (`z-index` superiore a tutto), mostrare avanzamento reale delle fasi (`backdrop`, `playfield`, `cabinet`, `hardware`, `toys`, `shaders`), fermare la fisica finché `scene.isReady` è `false` e avviare la partita solo a warm-up concluso.
+- **Pre-warm completo D3D11 + Skia prima del primo frame**:
+  1. `renderer.compile()` seguito da un draw-pass effettivo (`reflCam` + `composer.render()`) con tutte le mesh nascoste temporaneamente visibili (`visible = true; frustumCulled = false`), poi ripristino e un frame pulito.
+  2. Pre-warm degli overlay DOM complessi (2 frame `rAF` a `opacity: 0.002; visibility: visible` dietro la schermata di carico; mai `display: none`).
+- **Regole di frame-pacing stabile (target 60 fps senza scatti pari/dispari)**:
+  - Riflessi pallina su PMREM HDR + micro-graffi (`CubeCamera` solo opzionale `?cube=1`).
+  - `DPR <= 1.5`, `EffectComposer` `HalfFloatType` con `samples: 2`, throttle a `15 Hz` (`66 ms`) sulle `CanvasTexture` HUD/DMD dinamiche con flush immediato sul valore finale.
+  - Nessun `backdrop-filter: blur()`, nessuna animazione su `letter-spacing`, `filter`, `mix-blend-mode`, `clip-path` o `text-shadow` sopra al canvas WebGL durante il gameplay (solo `opacity` e `transform` con `contain: layout style paint`; `backdrop-filter` riservato ai `<dialog>` modali in pausa).
