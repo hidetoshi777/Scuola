@@ -387,8 +387,8 @@ out vec4 o_color;
 
 ${PARALLAX_GLSL}
 ${SCROLL_CLASS}
-uniform ivec2 u_clsScroll[MAX_CLS];   // per scroll class: layer px = buffer px + scroll
-uniform vec2  u_clsPar[MAX_CLS];      // per scroll class: parallax
+uniform highp ivec2 u_clsScroll[MAX_CLS];   // per scroll class: layer px = buffer px + scroll
+uniform highp vec2  u_clsPar[MAX_CLS];      // per scroll class: parallax
 // a solid of the masks that keeps its own light (the OCC_CAST band of occluder opacity, or every solid)
 bool isForm(float v) { return v > 0.5 && (u_form.y > 0.5 || (v > ${f(FORM_LO)} && v < ${f(FORM_HI)})); }
 // the BODY of a form caster: its solid px, and the marks painted on it (the mask's slots: no solids, yet part of it)

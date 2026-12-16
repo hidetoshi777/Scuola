@@ -682,7 +682,9 @@ export class FxBatch {
       const type = gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE);
       const bits = gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_RED_SIZE);
       const fmt = type === gl.FLOAT
-        ? (bits > 16 ? { internalFormat: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT } : { internalFormat: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT })
+        ? (bits > 16 && !!gl.getExtension('EXT_color_buffer_float')
+          ? { internalFormat: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT }
+          : { internalFormat: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT })
         : { internalFormat: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE };
       cp = this._sceneCopy = createTarget(gl, { width: target.width, height: target.height, attachments: [fmt] });
     }

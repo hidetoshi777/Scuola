@@ -142,6 +142,14 @@ foschia (grandi zone piatte volute).
   float[5](…)`): il driver li rifiuta con `S0032: no default precision defined for variable 'vec2[4]'`, anche se
   WebGL2 li ammette e sul PC passano. Al loro posto una funzione con le scelte in fila (`k == 0 ? … : k == 1 ? …`) o
   una formula (il retino di Bayer 4×4 = due livelli 2×2). Prima di pubblicare: `grep` dei costruttori di array.
+- **Telefoni Android (Mali / Adreno, es. Redmi Note 15): precisione array, FBO float e `desynchronized`**:
+  - Anche gli array locali/globali (`float w[4]`, `vec2 g_P[4]`) e i `uniform` array senza qualificatore di precisione
+    esplicito possono attivare `S0032` su driver Mali: evitare array locali/globali nei fragment shader (`vec4` /
+    scalari con helper) e mettere sempre `highp` esplicito su tutti i `uniform ...[...]`.
+  - `EXT_color_buffer_half_float` da solo non garantisce FBO `RG16F` né MRT misti `[RGBA16F, RG16F]`/`[RGBA16F, RGBA8]`:
+    fare sempre un probe 4×4 reale in `createContext()` / `gi.js` con fallback sicuro.
+  - `desynchronized: true` su WebGL2 provoca schermi neri, flicker o `webglcontextlost` su Android Chrome: disattivarlo
+    su mobile e partire con `quality: 'low'` su smartphone, mantenendo `#err` leggibile in alto con `webglcontextlost`.
 
 ## 6. Skill e strumenti
 

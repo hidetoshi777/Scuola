@@ -9,6 +9,7 @@
 /**
  * @typedef {Object} GLCaps
  * @property {boolean} floatTargets   RGBA16F renderable (EXT_color_buffer_float or half_float)
+ * @property {boolean} [floatFull]    EXT_color_buffer_float supported (RG16F/RGBA32F renderable)
  * @property {boolean} floatLinear    linear filtering of float textures
  * @property {number}  maxTextureSize
  * @property {number}  maxDrawBuffers
@@ -23,11 +24,18 @@
  * @returns {{ gl: WebGL2RenderingContext, caps: GLCaps }}
  */
 export function createContext(canvas) {
-  const gl = /** @type {WebGL2RenderingContext|null} */ (canvas.getContext('webgl2', {
+  const isMobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  const baseOpts = {
     alpha: false, antialias: false, depth: false, stencil: false,
     premultipliedAlpha: false, preserveDrawingBuffer: false,
-    powerPreference: 'high-performance', desynchronized: true,
-  }));
+    powerPreference: 'high-performance', desynchronized: !isMobile,
+  };
+  let gl = /** @type {WebGL2RenderingContext|null} */ (canvas.getContext('webgl2', /** @type {any} */ (baseOpts)));
+  if (!gl) {
+    gl = /** @type {WebGL2RenderingContext|null} */ (canvas.getContext('webgl2', {
+      alpha: false, antialias: false, depth: false, stencil: false,
+    }));
+  }
   if (!gl) throw new Error('WebGL2 is required but not available');
   const extFloat = gl.getExtension('EXT_color_buffer_float');
   const extHalf = gl.getExtension('EXT_color_buffer_half_float');
@@ -36,6 +44,7 @@ export function createContext(canvas) {
   /** @type {GLCaps} */
   const caps = {
     floatTargets: !!(extFloat || extHalf),
+    floatFull: !!extFloat,
     floatLinear: !!extLinear,
     maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
     maxDrawBuffers: gl.getParameter(gl.MAX_DRAW_BUFFERS),
@@ -50,6 +59,13 @@ export function createContext(canvas) {
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.pixelStorei(gl.PACK_ALIGNMENT, 1);
   trackMemory(gl);
+  if (caps.floatTargets) {
+    try {
+      createTarget(gl, { width: 4, height: 4, attachments: [{ internalFormat: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT }] }).dispose();
+    } catch {
+      caps.floatTargets = false;
+    }
+  }
   return { gl, caps };
 }
 
@@ -153,6 +169,15 @@ void main() {
  * @param {string} [name]
  * @returns {Program}
  */
+function gpuName(/** @type {WebGL2RenderingContext} */ gl) {
+  try {
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+  } catch {
+    return '';
+  }
+}
+
 export function createProgram(gl, vsSource, fsSource, name = 'program') {
   const vs = compileShader(gl, gl.VERTEX_SHADER, vsSource, name + '.vs');
   const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSource, name + '.fs');
@@ -163,7 +188,7 @@ export function createProgram(gl, vsSource, fsSource, name = 'program') {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     const log = gl.getProgramInfoLog(program);
     gl.deleteProgram(program);
-    throw new Error(`[gl] link failed for ${name}: ${log}`);
+    throw new Error(`[gl] link failed for ${name} (${gpuName(gl)}): ${log}`);
   }
   gl.deleteShader(vs);
   gl.deleteShader(fs);
@@ -253,9 +278,25 @@ function compileShader(gl, type, source, name) {
   gl.compileShader(sh);
   if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
     const log = gl.getShaderInfoLog(sh) || '';
-    const numbered = source.split('\n').map((l, i) => String(i + 1).padStart(4) + ': ' + l).join('\n');
+    const lines = source.split('\n');
+    const numbered = lines.map((l, i) => String(i + 1).padStart(4) + ': ' + l).join('\n');
+    if (typeof console !== 'undefined' && console.error) {
+      console.error(`[gl] compile failed for ${name} (${gpuName(gl)}):\n${log}\n${numbered}`);
+    }
+    const hits = new Set();
+    let lm;
+    const reLine = /(?:ERROR:\s*)?\d+:(\d+)/g;
+    while ((lm = reLine.exec(log)) !== null) hits.add(Number(lm[1]));
+    let snippet;
+    if (hits.size > 0) {
+      const keep = new Set();
+      for (const ln of hits) for (let k = Math.max(1, ln - 5); k <= Math.min(lines.length, ln + 5); k++) keep.add(k);
+      snippet = [...keep].sort((a, b) => a - b).map((k) => String(k).padStart(4) + ': ' + lines[k - 1]).join('\n');
+    } else {
+      snippet = lines.slice(0, 30).map((l, i) => String(i + 1).padStart(4) + ': ' + l).join('\n');
+    }
     gl.deleteShader(sh);
-    throw new Error(`[gl] compile failed for ${name}:\n${log}\n${numbered}`);
+    throw new Error(`[gl] compile failed for ${name} (${gpuName(gl)}):\n${log}\n${snippet}`);
   }
   return sh;
 }

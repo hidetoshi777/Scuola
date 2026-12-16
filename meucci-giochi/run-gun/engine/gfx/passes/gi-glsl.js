@@ -470,22 +470,21 @@ void main() {
   vec2 fl = floor(u);
   vec2 f = u - fl;
   ivec2 i0 = ivec2(fl);
-  float w[4];
+  highp float w0 = 0.0, w1 = 0.0, w2 = 0.0, w3 = 0.0;
   for (int k = 0; k < 4; k++) {
     ivec2 o = ivec2(k & 1, k >> 1);
     ivec2 ip = i0 + o;
     float bw = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y);
-    w[k] = 0.0;
     if (bw <= 0.0 || ip.x < 0 || ip.y < 0 || ip.x >= u_NUi.x || ip.y >= u_NUi.y) continue;
     vec2 P, d2;
     if (!probePos(ip, u_sU, u_poffU, u_maxRelocU, P, d2)) continue;
     if (u_visTest > 0.5 && !visible(X, P)) continue;
-    w[k] = bw;
+    if (k == 0) w0 = bw; else if (k == 1) w1 = bw; else if (k == 2) w2 = bw; else w3 = bw;
   }
-  float r0 = w[0] + w[1];
-  float r1 = w[2] + w[3];
+  float r0 = w0 + w1;
+  float r1 = w2 + w3;
   float tot = r0 + r1;
-  o_link = vec4(r0 > 0.0 ? w[1] / r0 : 0.0, r1 > 0.0 ? w[3] / r1 : 0.0,
+  o_link = vec4(r0 > 0.0 ? w1 / r0 : 0.0, r1 > 0.0 ? w3 / r1 : 0.0,
                 tot > 0.0 ? r1 / tot : 0.0, tot > 0.0 ? 1.0 : 0.5);
 }
 `;
@@ -541,8 +540,11 @@ layout(location = 1) out vec4 o_dir;
 
 const int MEDIUM_STEPS = 64;
 float g_taps;
-vec2 g_P[4];                 // lattice positions of the 4 parent probes
-float g_pw[4];               // their normalised merge weights (all 0: nobody above)
+highp vec2 g_P0, g_P1, g_P2, g_P3;   // lattice positions of the 4 parent probes
+highp vec4 g_pw;                     // their normalised merge weights (all 0: nobody above)
+vec2 getP(int k) { return k == 0 ? g_P0 : k == 1 ? g_P1 : k == 2 ? g_P2 : g_P3; }
+void setP(int k, vec2 v) { if (k == 0) g_P0 = v; else if (k == 1) g_P1 = v; else if (k == 2) g_P2 = v; else g_P3 = v; }
+float getPw(int k) { return k == 0 ? g_pw.x : k == 1 ? g_pw.y : k == 2 ? g_pw.z : g_pw.w; }
 
 float ramp(float t, vec2 w) {
   float x = clamp((t - w.x) * w.y, 0.0, 1.0);
@@ -556,7 +558,7 @@ float fadeOut(vec2 p) {
   return 0.0;
 #else
   float u = 0.0;
-  for (int i = 0; i < 4; i++) u += g_pw[i] * ramp(distance(p, g_P[i]), u_winB);
+  for (int i = 0; i < 4; i++) u += getPw(i) * ramp(distance(p, getP(i)), u_winB);
   return u;
 #endif
 }
@@ -657,14 +659,15 @@ void main() {
   bool hasUp = lk.a > 0.75;
   vec2 ui = floor((X - u_poffU) / u_sU - 0.5);
   float hu = hasUp ? 1.0 : 0.0;
-  g_pw[0] = hu * (1.0 - lk.b) * (1.0 - lk.r); g_pw[1] = hu * (1.0 - lk.b) * lk.r;
-  g_pw[2] = hu * lk.b * (1.0 - lk.g);         g_pw[3] = hu * lk.b * lk.g;
-  for (int k = 0; k < 4; k++) g_P[k] = (ui + vec2(float(k & 1), float(k >> 1)) + 0.5) * u_sU + u_poffU;
+  g_pw = vec4(hu * (1.0 - lk.b) * (1.0 - lk.r), hu * (1.0 - lk.b) * lk.r,
+              hu * lk.b * (1.0 - lk.g),         hu * lk.b * lk.g);
+  for (int k = 0; k < 4; k++) setP(k, (ui + vec2(float(k & 1), float(k >> 1)) + 0.5) * u_sU + u_poffU);
 #ifdef BFIX
   for (int k = 0; k < 4; k++) {
-    if (g_pw[k] > 0.0) {
-      vec2 d2;
-      probePos(ivec2(ui) + ivec2(k & 1, k >> 1), u_sU, u_poffU, u_maxRelocU, g_P[k], d2);
+    if (getPw(k) > 0.0) {
+      vec2 pk = getP(k), d2;
+      probePos(ivec2(ui) + ivec2(k & 1, k >> 1), u_sU, u_poffU, u_maxRelocU, pk, d2);
+      setP(k, pk);
       g_taps += 1.0;
     }
   }
@@ -693,8 +696,9 @@ void main() {
       mom = vec2(0.0);
       vec2 a = X + dir * u_t0;
       for (int j = 0; j < 4; j++) {
-        if (g_pw[j] <= 0.0) continue;
-        vec2 seg = g_P[j] + dir * u_tB - a;
+        float pw = getPw(j);
+        if (pw <= 0.0) continue;
+        vec2 seg = getP(j) + dir * u_tB - a;
         float len = max(length(seg), 1e-3);
         vec4 m = march(a, seg / len, max(0.0, safe - u_t0), len, u_t0);
         vec2 mm = dir * luma(m.rgb);
@@ -710,8 +714,8 @@ void main() {
 #endif
           m.rgb += up;
         }
-        rad += m.rgb * g_pw[j];
-        mom += mm * g_pw[j];
+        rad += m.rgb * pw;
+        mom += mm * pw;
       }
     } else {
       rad = march(X, dir, max(u_t0, safe), u_t1, 0.0).rgb;
@@ -863,8 +867,8 @@ uniform sampler2D u_fieldL;   // half-res field (g = distance to solid in cells 
 uniform vec2 u_par;
 uniform vec2 u_invLow;
 uniform int u_n;
-uniform vec4 u_lpos[${LOW_MAX_LIGHTS}];     // x, y (buffer px), radius, intensity · lightGain
-uniform vec3 u_lcol[${LOW_MAX_LIGHTS}];
+uniform highp vec4 u_lpos[${LOW_MAX_LIGHTS}];     // x, y (buffer px), radius, intensity · lightGain
+uniform highp vec3 u_lcol[${LOW_MAX_LIGHTS}];
 uniform vec3 u_sky;
 uniform float u_sigma;
 uniform float u_shadows;

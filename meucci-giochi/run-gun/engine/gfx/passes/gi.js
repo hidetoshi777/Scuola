@@ -203,8 +203,15 @@ export function createGIPass(gl, caps, size, opts = {}) {
   function bind(unit, tex) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); }
 
   // ---- targets -------------------------------------------------------------------------------
-  // (the direction is two channels: RG16F — half the bytes of an RGBA16F)
-  const DIR2 = { internalFormat: gl.RG16F, format: gl.RG, type: gl.HALF_FLOAT, filter: gl.LINEAR };
+  // (the direction is two channels: RG16F — half the bytes of an RGBA16F; requires EXT_color_buffer_float and MRT support)
+  let DIR2 = HDR;
+  if (isFloat && caps.floatFull !== false) {
+    try {
+      const rg = { internalFormat: gl.RG16F, format: gl.RG, type: gl.HALF_FLOAT, filter: gl.LINEAR };
+      createTarget(gl, { width: 4, height: 4, attachments: [HDR, rg] }).dispose();
+      DIR2 = rg;
+    } catch { /* keep RGBA16F */ }
+  }
   const outT = createTarget(gl, { width: W, height: H, attachments: isFloat ? [HDR, DIR2] : [HDR] });
   const grey = createTexture(gl, { width: 1, height: 1, data: new Uint8Array([128, 128, 128, 255]) });
   const LW = Math.ceil(W / 2) + 1, LH = Math.ceil(H / 2) + 1;
@@ -360,7 +367,13 @@ export function createGIPass(gl, caps, size, opts = {}) {
   let halfUsed = 0;
   function ensureHalf() {
     if (half) return half;
-    const down = createTarget(gl, { width: LW, height: LH, attachments: [{ ...hdrFormat(gl, caps), filter: gl.NEAREST }, {}] });
+    const hAtt = { ...hdrFormat(gl, caps), filter: gl.NEAREST };
+    let down;
+    try {
+      down = createTarget(gl, { width: LW, height: LH, attachments: [hAtt, {}] });
+    } catch {
+      down = createTarget(gl, { width: LW, height: LH, attachments: [hAtt, hAtt] });
+    }
     const sub = createGIPass(gl, caps, { width: LW, height: LH }, /** @type {any} */ ({ cellPx: 2, quality: 'high', tiers: { high: tierDef('med').sub || {} } }));
     program('halfDown', G.HALF_DOWN_FS, '', 'buf');
     program('halfUp', G.HALF_UP_FS, DIRDEF, 'buf');

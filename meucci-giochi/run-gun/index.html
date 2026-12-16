@@ -1,27 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>pixelcore starter</title>
+<title>Run &amp; Gun — Giochi Meucci</title>
 <style>
   /* The renderer draws the low-res frame at the largest whole-number scale that fits the canvas, letterboxed,
      at device-pixel resolution. The canvas only has to fill the window; no fonts, no external files. */
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   canvas {
-    display: block; width: 100vw; height: 100vh; outline: none;
+    display: block; width: 100vw; height: 100vh; outline: none; touch-action: none;
     image-rendering: pixelated; image-rendering: crisp-edges;
   }
-  #err { position: fixed; left: 8px; bottom: 8px; color: #e66; font: 12px/1.4 monospace; white-space: pre-wrap; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #9ab; font: 14px/1.4 monospace; pointer-events: none; }
+  #err { position: fixed; top: 8px; left: 8px; right: 8px; max-height: calc(100vh - 16px); overflow: auto; margin: 0; padding: 8px; color: #f77; background: rgba(0,0,0,0.85); font: 12px/1.4 monospace; white-space: pre-wrap; word-break: break-word; z-index: 999; display: none; }
 </style>
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="pixelcore view"></canvas>
+<canvas id="view" tabindex="0" aria-label="Run &amp; Gun"></canvas>
+<div id="loading">Caricamento...</div>
 <pre id="err"></pre>
 <script>
   // WebGL2 missing or a startup error: say so on the page instead of a black screen.
-  addEventListener('error', (e) => { document.getElementById('err').textContent = String(e.message || e); });
-  addEventListener('unhandledrejection', (e) => { document.getElementById('err').textContent = String(e.reason && e.reason.stack || e.reason); });
+  function showErr(msg) {
+    document.getElementById('loading')?.remove();
+    const el = document.getElementById('err');
+    el.style.display = 'block';
+    el.textContent = (el.textContent ? el.textContent + '\n\n' : '') + String(msg);
+  }
+  addEventListener('error', (e) => showErr(e.message || e));
+  addEventListener('unhandledrejection', (e) => showErr(e.reason && e.reason.stack || e.reason));
+  document.getElementById('view').addEventListener('webglcontextlost', (e) => {
+    if (document.getElementById('loading')) showErr('WebGL context lost during startup: ' + (e.statusMessage || 'GPU reset'));
+  });
 </script>
 <script type="module" src="main.js"></script>
 </body>

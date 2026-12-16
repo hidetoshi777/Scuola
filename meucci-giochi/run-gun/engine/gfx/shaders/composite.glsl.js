@@ -194,12 +194,12 @@ ${NOISE}
 float parallaxOf(float z) { return PARALLAX_OF(z); }
 ${SCROLL_CLASS}
 ${HOME_VIEW}
-uniform ivec2 u_clsScroll[MAX_CLS];   // per scroll class: layer px = buffer px + scroll (world px on the play plane)
-uniform vec2 u_clsPar[MAX_CLS];       // per scroll class: parallax
+uniform highp ivec2 u_clsScroll[MAX_CLS];   // per scroll class: layer px = buffer px + scroll (world px on the play plane)
+uniform highp vec2 u_clsPar[MAX_CLS];       // per scroll class: parallax
 uniform vec2 u_camRange;              // camera travel of the scene (px)
 uniform vec2 u_farPar;                // parallax of the far layer (the frozen light's own space)
 uniform vec4 u_frz;                   // frozen light: xy = 1 / atlas size (half-res texels), z = on
-uniform vec4 u_frzBand[MAX_CLS];      // per scroll class: band y (texels), width, height, 1 = the class has a band
+uniform highp vec4 u_frzBand[MAX_CLS];      // per scroll class: band y (texels), width, height, 1 = the class has a band
 uniform int u_frzCls;                 // >= 0: every pixel reads THIS class's band at its position there (overlay mode)
 uniform vec4 u_giFar;                 // rgb = constant GI behind the play plane, a = rigid background on
 uniform sampler2D u_albedo;
@@ -240,9 +240,9 @@ uniform vec4 u_misc;        // x = share of the shaft haze added over SKY px (en
                             // and area glow that lands on a px in full baked key shade (sun.farShadowAir; 1 = all), w = share of the
                             // haze taken off such a px (fog.keepShade; 0 = none)
 uniform int u_ptCount;
-uniform vec4 u_ptPos[MAX_POINTS];    // xy = buffer px, z = falloff length (px; < 0: a soft light, no core), w = cutoff (px)
-uniform vec4 u_ptCol[MAX_POINTS];    // rgb = colour × intensity (× lights.tint), a = kind: > 0 point / glow, < 0 spark, 0 pool
-uniform vec4 u_ptExt[MAX_POINTS];    // x = aspect (pool height / width), y = 1 soft (flat-topped bell, no core), zw unused
+uniform highp vec4 u_ptPos[MAX_POINTS];    // xy = buffer px, z = falloff length (px; < 0: a soft light, no core), w = cutoff (px)
+uniform highp vec4 u_ptCol[MAX_POINTS];    // rgb = colour × intensity (× lights.tint), a = kind: > 0 point / glow, < 0 spark, 0 pool
+uniform highp vec4 u_ptExt[MAX_POINTS];    // x = aspect (pool height / width), y = 1 soft (flat-topped bell, no core), zw unused
 uniform vec3 u_ptT;         // falloff thresholds on u, descending
 uniform vec3 u_ptV;         // value of each step × lights.k
 uniform vec4 u_ptOpt;       // x shadowMin (least share passing other solids), y soakOwn px, z soakOther px, w free px
@@ -253,9 +253,9 @@ uniform vec4 u_ptQ;         // x levels (0 smooth, < 0 three hard steps), y fade
 uniform vec4 u_actor;       // rgb = least light an actor pixel receives (linear), a = on
 uniform vec4 u_toe;         // rgb = the darkest a lit pixel gets (linear), a = on
 uniform int u_areaCount;
-uniform vec4 u_area[MAX_AREAS];      // xy = world px of the glow's base (centre), z = half width px, w = height px
-uniform vec4 u_areaCol[MAX_AREAS];   // rgb = linear light added at the core level (colour × gain × level), a = onMaterial share
-uniform vec4 u_areaK[MAX_AREAS];     // x = shape (0 column, 1 pool), y = share kept per background band further back,
+uniform highp vec4 u_area[MAX_AREAS];      // xy = world px of the glow's base (centre), z = half width px, w = height px
+uniform highp vec4 u_areaCol[MAX_AREAS];   // rgb = linear light added at the core level (colour × gain × level), a = onMaterial share
+uniform highp vec4 u_areaK[MAX_AREAS];     // x = shape (0 column, 1 pool), y = share kept per background band further back,
                                      // z = wobble of a pool's edge, w unused
 uniform vec3 u_areaLv;      // share of u_areaCol at the core / middle / outer level
 uniform vec4 u_rim;         // xy = whole-px step toward the rim light, z = width px (1 … 4), w = 1: the foreground takes it too (2: against the play plane as well)
@@ -264,8 +264,8 @@ uniform vec4 u_rimK;        // x = share of the neighbour's own emissive light, 
 uniform vec4 u_rimP;        // the rim as a LIT PLANE (rim.plane): xy = px wide on an edge facing the light along x / y, signed toward the
                             // light (0 = that axis takes none), z = least member thickness px (0 = off: the edge / line rim), w unused
 uniform ivec4 u_rimExt;     // the play layers' extent in buffer px, inclusive (x0, y0, x1, y1): a neighbour outside it is never an open edge
-uniform vec4 u_fogL[3];     // rgb = flat fog colour of bg1 / bg2 / bg3 (dimmed by the scene's darkness), a = 1 when set
-uniform vec4 u_fogLK[3];    // x = 0 the one curve, 1 own density (y), 2 own fog share (y)
+uniform highp vec4 u_fogL[3];     // rgb = flat fog colour of bg1 / bg2 / bg3 (dimmed by the scene's darkness), a = 1 when set
+uniform highp vec4 u_fogLK[3];    // x = 0 the one curve, 1 own density (y), 2 own fog share (y)
 uniform sampler2D u_darkMap; // R8 darkness map of the scene: one texel per tile, world space; 1 = env.dark in full
 uniform vec4 u_darkRect;    // xy = world px of the map's top-left corner, zw = 1 / the map's size in px
 uniform vec4 u_dark;        // x = env.dark (what a map value of 1 stands for), y = darkAmbient, z = the sky scale the GI pass
@@ -282,10 +282,10 @@ uniform vec4 u_skyB;        // rgb = sky bottom, a = dither between two levels (
 uniform vec4 u_skyG;        // rgb = glow colour, a = 1: u_skyRamp holds the colour of each level
 uniform vec4 u_skyP;        // xy = glow centre (home view px), zw = 1 / radius x, y (px)
 uniform vec4 u_skyQ;        // xy = parallax the glow centre scrolls with per axis, z = view height px, w unused
-uniform vec3 u_skyRamp[4];  // linear colour of level 1 … 4 (u_skyG.a = 1)
+uniform highp vec3 u_skyRamp[4];  // linear colour of level 1 … 4 (u_skyG.a = 1)
 uniform vec4 u_toe2;        // x = how far the toe follows the albedo (0 = off), y = 1 / reference albedo luma, z = fog cut per unit
                             // of a background pixel's emissive (0 = off), w = lower limit of the albedo term (−1 … 0)
-uniform vec4 u_ambL[3];     // rgb = ambient of bg1 / bg2 / bg3 pixels (already dimmed by the scene's darkness), a = 1 when set
+uniform highp vec4 u_ambL[3];     // rgb = ambient of bg1 / bg2 / bg3 pixels (already dimmed by the scene's darkness), a = 1 when set
 uniform sampler2D u_mat;    // gMat: r = material id, g = ao
 uniform sampler2D u_matTab; // MAT_MAX × 2: row 0 = receive × 112 / 255, gloss, transl, reflect; row 1 = unlit
 uniform vec4 u_matK;        // x = 1 while materials or ao are in use, y = occlusion.fill, z = occlusion.key, w = luminance the gloss stops under (0 = none)
