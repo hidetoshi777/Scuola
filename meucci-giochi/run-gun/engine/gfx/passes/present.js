@@ -32,7 +32,7 @@ uniform sampler2D u_ui;        // VIEW, RGBA8 premultiplied, LINEAR
 uniform vec4 u_view;           // x, y of the view's top-left (device px, y down), scale, flip height (0 = no flip)
 uniform vec2 u_bufSize;
 uniform vec2 u_viewSize;
-uniform vec2 u_frac[MAX_CLS];
+uniform highp vec2 u_frac[MAX_CLS];
 uniform vec2 u_shake;          // displacement of the world image, view px
 uniform vec3 u_zoom;           // punch-in: xy = view px of the window's top-left, z = whole factor (1 = off)
 uniform int u_clsCount;

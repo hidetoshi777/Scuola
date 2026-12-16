@@ -3831,6 +3831,7 @@ const VOCI = [
   { key: 'pescatori', label: '5  IL PORTO DEI PESCATORI', kind: 'web', level: 3, note: 'IL VENTO SPINGE, LE TENDE FANNO RIMBALZARE' },
   { key: 'giungla', label: '6  LA GIUNGLA', kind: 'godot', godot: 'giungla' },
 ];
+const isMobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('view'));
 const app = await createApp({
   canvas, ...FRAME, seed: 7,
@@ -3850,11 +3851,12 @@ const app = await createApp({
   input: { preset: 'platformer', padButtons: PAD },
   // tutti i livelli usano rim.plane: lo shader senza l'altro ramo si compila anche in Direct3D 11 (Chrome di serie su
   // Windows); con entrambi il compilatore HLSL andava in stack overflow («link failed for composite»)
-  rendererOptions: { depth: STACK.depth, rimPlaneOnly: true },
+  rendererOptions: { depth: STACK.depth, rimPlaneOnly: true, ...(isMobile ? { quality: 'low' } : {}) },
   audio: { manifestUrl: 'audio/manifest.json', storageKey: 'rungun.audio' },
 });
 addEventListener('keydown', (e) => {                    // F = schermo intero (Esc per uscire)
   if (e.code === 'KeyF') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
 });
 app.start();
+document.getElementById('loading')?.remove();
 canvas.focus();

@@ -44,3 +44,8 @@ Prova rapida: `Godot_v4.7.2-stable_win64_console.exe --path godot --headless --q
 - Pagella: `node tools/pagella.mjs --nome <nome> --confronta prima` (foto e metriche in `shots/pagella/`).
 - Demo identiche (livelli 1-3); pescatori con nuovo riferimento 4412/7400/0 (i gabbiani non chiamano più `explode`).
 - Copia di prima: `main_pre_grafica_backup.js`. Metodo: `G:/Scuola/meucci-giochi/MODELLO_GRAFICA_2D.md`.
+
+- 16/12: cancellati tutti i video (`clips/`, `shots/pagella/*.mp4`) su richiesta: si rifanno con `record.mjs` (web) o Movie Maker (Godot).
+- 16/12: Chrome su Windows (Direct3D 11) non partiva («link failed for composite»): corretto con `rendererOptions.rimPlaneOnly` e `noUnroll` in `engine/gfx/gl.js`, avvio ~12 s. PR #170. Collaudare anche con `--gpu hardware`.
+- 16/12: telefoni con GPU Mali rifiutavano i costruttori di array negli shader («S0032»): tolti (batch, bloom, Bayer). PR #171.
+- 16/12: compatibilità smartphone completa (Redmi Note 15 / Mali / Adreno): tolto ogni array senza precisione esplicita negli shader (`gi-glsl`, uniform array `highp`), `desynchronized: false` e `quality: 'low'` su mobile, probe FBO `RGBA16F`/`RG16F`, errori leggibili a schermo.

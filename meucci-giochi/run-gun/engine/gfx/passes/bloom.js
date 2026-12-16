@@ -153,7 +153,7 @@ uniform float u_spread;
 uniform vec2 u_thr;          // soft threshold on the luminance of L2: x = start, y = 1 / width
 uniform vec4 u_vsize;        // xy = virtual full-res size (px), zw = anchoring offset (buffer px = uv · size − anchor)
 uniform int u_winN;          // > 0: only the source inside a window round one of these lights; 0 = everywhere
-uniform vec4 u_win[GLOW_LIGHTS];   // xy = buffer px of a point light, z = window radius px, w = weight
+uniform highp vec4 u_win[GLOW_LIGHTS];   // xy = buffer px of a point light, z = window radius px, w = weight
 out vec4 o_color;
 // (run_gun) no array constructor: Mali drivers reject it (S0032 no default precision for 'T[n]')
 float WGT(int k) { return k == 0 ? 1.0 : k == 1 ? 0.775 : k == 2 ? 0.361 : k == 3 ? 0.101 : 0.017; }
@@ -216,7 +216,7 @@ ${SCROLL_CLASS}
 uniform sampler2D u_src;     // smooth glow, BUF size
 uniform sampler2D u_prev;    // r = level chosen last frame (0, 1, 2 → 0, 85, 170 / 255)
 uniform sampler2D u_gAux;    // r = z byte: which layer the pixel belongs to
-uniform ivec2 u_clsAnchor[MAX_CLS];   // per scroll class: dither anchor (the grade pass's)
+uniform highp ivec2 u_clsAnchor[MAX_CLS];   // per scroll class: dither anchor (the grade pass's)
 uniform ivec2 u_shift;       // previous buffer px = this px + shift (camera travel); x > 9000: no history
 uniform vec3 u_q;            // x quantum (linear), y hysteresis (share of a level), z = 1: a half level below the first
 uniform vec4 u_dw;           // dither width of a level edge (share of a level): x behind the play plane, y on it;

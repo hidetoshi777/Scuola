@@ -54,11 +54,11 @@ uniform sampler3D u_lutB;
 uniform sampler2D u_palA;
 uniform sampler2D u_palB;
 uniform vec2 u_invBuf;
-uniform vec4 u_grade[2];     // [0] exposure, contrast, saturation, dither · [1] env.dof: focus z, range, strength (0 = off), 1 / range
+uniform highp vec4 u_grade[2];     // [0] exposure, contrast, saturation, dither · [1] env.dof: focus z, range, strength (0 = off), 1 / range
 uniform vec3 u_tint;
 uniform vec4 u_opts;         // shoulder, palette mix, snap (0/1/2 = off / A / A+B), bloom gain
 uniform vec4 u_post;         // bloom quantum (0 = smooth), dither behind the play plane, framing band z (0 = none), hdr.a flags point light (0/1)
-uniform ivec2 u_clsAnchor[MAX_CLS];
+uniform highp ivec2 u_clsAnchor[MAX_CLS];
 out vec4 o;
 
 vec3 snap(sampler3D lut, sampler2D pal, vec3 s, float thr, float width) {

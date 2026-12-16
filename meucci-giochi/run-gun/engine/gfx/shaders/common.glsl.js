@@ -129,7 +129,7 @@ bool thinChain(vec2 p, vec2 a, vec2 b) {
  */
 export const SCROLL_CLASS = /* glsl */`
 #define MAX_CLS 8
-uniform float u_clsZ[MAX_CLS];   // nominal z per class; world and unused slots hold -10
+uniform highp float u_clsZ[MAX_CLS];   // nominal z per class; world and unused slots hold -10
 uniform int u_clsWorld;          // index of the world class
 uniform int u_clsSky;            // index of the screen-anchored sky class, or -1
 uniform int u_clsCount;
