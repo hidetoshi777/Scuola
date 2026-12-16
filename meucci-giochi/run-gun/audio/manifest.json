@@ -1,0 +1,270 @@
+{
+  "meta": {
+    "sfxPeakDb": -3
+  },
+  "music": {
+    "music": {
+      "file": "amb/music.mp3",
+      "duration": 22.0,
+      "loop": true,
+      "loopXfade": 0.3,
+      "gain": 1
+    },
+    "win": {
+      "file": "amb/win.mp3",
+      "duration": 3.0,
+      "loop": false,
+      "gain": 1
+    }
+  },
+  "ambience": {
+    "rain_harbor": {
+      "file": "amb/rain_harbor.mp3",
+      "duration": 22.0,
+      "loop": true,
+      "loopXfade": 0.3,
+      "gain": 1
+    },
+    "rain_roof": {
+      "file": "amb/rain_roof.mp3",
+      "duration": 22.0,
+      "loop": true,
+      "loopXfade": 0.3,
+      "gain": 1
+    },
+    "storm": {
+      "file": "amb/storm.mp3",
+      "duration": 22.0,
+      "loop": true,
+      "loopXfade": 0.3,
+      "gain": 1
+    },
+    "engine": {
+      "file": "amb/engine.mp3",
+      "duration": 22.0,
+      "loop": true,
+      "loopXfade": 0.3,
+      "gain": 1
+    }
+  },
+  "sfx": {
+    "shot": {
+      "files": [
+        "sfx/shot_1.mp3"
+      ],
+      "gain": 1.047,
+      "pitchVar": 0.06,
+      "max": 4,
+      "rate": 14,
+      "burst": 4
+    },
+    "enemy_shot": {
+      "files": [
+        "sfx/enemy_shot_1.mp3"
+      ],
+      "gain": 0.759,
+      "pitchVar": 0.08,
+      "max": 4
+    },
+    "explosion": {
+      "files": [
+        "sfx/explosion_1.mp3",
+        "sfx/explosion_2.mp3"
+      ],
+      "gain": 1.023,
+      "pitchVar": 0.08,
+      "max": 3
+    },
+    "hit_metal": {
+      "files": [
+        "sfx/hit_metal_1.mp3"
+      ],
+      "gain": 0.989,
+      "pitchVar": 0.12,
+      "max": 4,
+      "rate": 16
+    },
+    "hurt": {
+      "files": [
+        "sfx/hurt_1.mp3"
+      ],
+      "gain": 1.25,
+      "pitchVar": 0.04
+    },
+    "jump": {
+      "files": [
+        "sfx/jump_1.mp3"
+      ],
+      "gain": 0.589,
+      "pitchVar": 0.08
+    },
+    "land": {
+      "files": [
+        "sfx/land_1.mp3"
+      ],
+      "gain": 0.881,
+      "pitchVar": 0.08
+    },
+    "step": {
+      "files": [
+        "sfx/step_1.mp3"
+      ],
+      "gain": 0.38,
+      "pitchVar": 0.12,
+      "max": 2,
+      "rate": 8
+    },
+    "splash": {
+      "files": [
+        "sfx/splash_1.mp3"
+      ],
+      "gain": 1.25
+    },
+    "pickup_heart": {
+      "files": [
+        "sfx/pickup_heart_1.mp3"
+      ],
+      "gain": 0.412
+    },
+    "pickup_weapon": {
+      "files": [
+        "sfx/pickup_weapon_1.mp3"
+      ],
+      "gain": 0.813
+    },
+    "shot_spread": {
+      "files": [
+        "sfx/shot_spread_1.mp3"
+      ],
+      "gain": 0.562,
+      "pitchVar": 0.05,
+      "max": 3,
+      "rate": 8
+    },
+    "fall": {
+      "files": [
+        "sfx/fall_1.mp3"
+      ],
+      "gain": 0.462
+    },
+    "thunder": {
+      "files": [
+        "sfx/thunder_1.mp3",
+        "sfx/thunder_2.mp3"
+      ],
+      "gain": 1.175,
+      "pitchVar": 0.05,
+      "max": 2
+    },
+    "lamp_break": {
+      "files": [
+        "sfx/lamp_break_1.mp3"
+      ],
+      "gain": 0.759,
+      "pitchVar": 0.08,
+      "max": 3
+    },
+    "flare": {
+      "files": [
+        "sfx/flare_1.mp3"
+      ],
+      "gain": 0.309,
+      "max": 3
+    },
+    "zap": {
+      "files": [
+        "sfx/zap_1.mp3"
+      ],
+      "gain": 0.631,
+      "pitchVar": 0.12,
+      "max": 3,
+      "rate": 6
+    },
+    "alarm": {
+      "files": [
+        "sfx/alarm_1.mp3"
+      ],
+      "gain": 0.376,
+      "max": 2
+    },
+    "slide": {
+      "files": [
+        "sfx/slide_1.mp3"
+      ],
+      "gain": 0.422,
+      "pitchVar": 0.08,
+      "max": 2
+    },
+    "body_fall": {
+      "files": [
+        "sfx/body_fall_1.mp3"
+      ],
+      "gain": 0.661,
+      "pitchVar": 0.1,
+      "max": 3
+    },
+    "gun_drop": {
+      "files": [
+        "sfx/gun_drop_1.mp3"
+      ],
+      "gain": 0.313,
+      "pitchVar": 0.12,
+      "max": 3
+    },
+    "crash": {
+      "files": [
+        "sfx/crash_1.mp3"
+      ],
+      "gain": 0.589,
+      "pitchVar": 0.06,
+      "max": 2
+    }
+  },
+  "sets": {
+    "core": [
+      "shot",
+      "enemy_shot",
+      "explosion",
+      "hit_metal",
+      "hurt",
+      "jump",
+      "land",
+      "step",
+      "splash",
+      "pickup_heart",
+      "pickup_weapon",
+      "shot_spread",
+      "fall",
+      "thunder",
+      "lamp_break",
+      "flare",
+      "zap",
+      "alarm",
+      "slide",
+      "body_fall",
+      "gun_drop",
+      "crash"
+    ]
+  },
+  "scenes": {
+    "porto": {
+      "music": "music",
+      "ambience": "rain_harbor"
+    },
+    "tetti": {
+      "music": "music",
+      "ambience": "rain_roof"
+    },
+    "centrale": {
+      "music": "music",
+      "ambience": "storm"
+    },
+    "fuga": {
+      "music": "music",
+      "ambience": "engine"
+    },
+    "pescatori": {
+      "music": "music"
+    }
+  }
+}
