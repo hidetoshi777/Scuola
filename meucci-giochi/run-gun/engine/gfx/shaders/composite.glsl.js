@@ -557,6 +557,11 @@ vec3 rimPlane(ivec2 px, float z) {
 // Rim light of a play-plane or foreground px (env.rim; see the header): its colour when a neighbour toward the light
 // is behind the play plane, plus what bleeds through from that neighbour. × the receiver's albedo by the caller.
 vec3 rimLight(ivec2 px, float z) {
+#ifdef RIM_PLANE_ONLY
+  // (run_gun) only the lit plane: with both paths in one shader Direct3D 11's HLSL compiler (Chrome on Windows by
+  // default) overflows its stack at link time and the GPU process dies. Set by rendererOptions.rimPlaneOnly.
+  return rimPlane(px, z);
+#else
   if (u_rimP.z > 0.5) return rimPlane(px, z);              // rim.plane: the lit plane instead of the edge
   if (u_rimCol.a < 0.5 || z > Z_BEHIND || (u_rim.w < 0.5 && z < PLAY_Z_MIN)) return vec3(0.0);
   ivec2 st = ivec2(u_rim.xy), hi = textureSize(u_aux, 0) - 1;
@@ -582,6 +587,7 @@ vec3 rimLight(ivec2 px, float z) {
     return r;
   }
   return vec3(0.0);
+#endif
 }
 
 // The rim on its receiver: c + rim × albedo, of which the share rim.solid is the light's own colour whatever the

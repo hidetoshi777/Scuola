@@ -47,13 +47,15 @@ const IMPORTANT_KEY = -8192;
  * @param {import('../gl.js').GLCaps} caps
  * @param {{ width: number, height: number }} size   BUF size
  */
-export function createCompositePass(gl, caps, size) {
+export function createCompositePass(gl, caps, size, o = {}) {
   const W = size.width, H = size.height;
   const fmt = { ...hdrFormat(gl, caps), filter: gl.NEAREST };
   const target = createTarget(gl, { width: W, height: H, attachments: [fmt] });
   /** second HDR target for debug views, so the frame's hdr stays intact for capture() */
   const scratch = createTarget(gl, { width: W, height: H, attachments: [fmt] });
-  const prog = createProgram(gl, FULLSCREEN_VS, COMPOSITE_FS, 'composite');
+  // o.rimPlaneOnly (run_gun): compile rim.plane only, see RIM_PLANE_ONLY in the shader
+  const fsSrc = o.rimPlaneOnly ? COMPOSITE_FS.replace(/^(#version[^\n]*\n)/, '$1#define RIM_PLANE_ONLY\n') : COMPOSITE_FS;
+  const prog = createProgram(gl, FULLSCREEN_VS, fsSrc, 'composite');
   const L = prog.loc;
   gl.useProgram(prog.program);
   gl.uniform1i(L.u_albedo, 0);

@@ -212,8 +212,38 @@ export function setShaderDefines(gl, text) { DEFINES.set(gl, text || ''); }
 /** @param {WebGL2RenderingContext} gl @returns {string} the registered block ('' when none) */
 export function getShaderDefines(gl) { return DEFINES.get(gl) || ''; }
 
+/** ANGLE on Direct3D 11 (Chrome/Edge on Windows by default)? Cached per context. @type {WeakMap<WebGL2RenderingContext, boolean>} */
+const D3D = new WeakMap();
+function isD3D(/** @type {WebGL2RenderingContext} */ gl) {
+  let v = D3D.get(gl);
+  if (v === undefined) {
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const r = String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('nounroll') : null;
+    v = q === '0' ? false : q === '1' ? true : /Direct3D|D3D1/i.test(r);
+    D3D.set(gl, v);
+  }
+  return v;
+}
+/**
+ * (run_gun) Direct3D 11's HLSL compiler UNROLLS every loop with constant bounds, nested ones too: the GI and composite
+ * fragment shaders took 12-15 s each to link (the game ~90 s to start, the composite even crashed the GPU process).
+ * A bound that is constant + a uniform the compiler cannot see (never set, so 0) keeps the loop a loop. Same result,
+ * applied only on Direct3D (Vulkan/GL/Metal get the source unchanged).
+ * @param {string} source
+ */
+function noUnroll(source) {
+  const re = /for\s*\(\s*int\s+(\w+)\s*=\s*([^;]+);\s*\1\s*(<=?)\s*(-?\d+|[A-Z_][A-Z0-9_]*)\s*;/g;
+  let n = 0;
+  const out = source.replace(re, (m, v, init, op, bound) => { n++; return `for (int ${v} = ${init}; ${v} ${op} ${bound} + u_pxNoUnroll;`; });
+  if (!n) return source;
+  const ver = /^\s*#version[^\n]*\n(\s*#extension[^\n]*\n)*/.exec(out);
+  const at = ver ? ver[0].length : 0;
+  return out.slice(0, at) + 'uniform highp int u_pxNoUnroll;\n' + out.slice(at);
+}
 function compileShader(gl, type, source, name) {
   const sh = /** @type {WebGLShader} */ (gl.createShader(type));
+  if (type === gl.FRAGMENT_SHADER && isD3D(gl)) source = noUnroll(source);
   const defs = DEFINES.get(gl);
   if (defs) {
     const m = /^\s*#version[^\n]*\n/.exec(source);

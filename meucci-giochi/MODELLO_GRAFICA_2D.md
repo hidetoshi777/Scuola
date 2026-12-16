@@ -130,6 +130,14 @@ foschia (grandi zone piatte volute).
 - **Rampa di cielo corta** = fascia visibile.
 - **Godot `randomize()`**: la demo non è ripetibile; il confronto si fa sul JSON del livello e sulle fasi raggiunte.
 - **Godot: un video aperto non si sovrascrive** (file bloccato): scrivere con un nome nuovo.
+- **Chrome su Windows usa Direct3D 11, non Vulkan**: la pagina pubblicata è andata in `[gl] link failed for
+  composite`. Il compilatore HLSL (fxc) che ANGLE chiama al link ha esaurito lo stack sullo shader composite con
+  entrambi i rami del rim: il processo GPU muore (0xC00000FD) e il log resta vuoto. In più fxc **srotola ogni ciclo a
+  limiti costanti**: gli shader GI impiegavano 12-15 s l'uno, ~90 s per partire. Correzioni nel motore del gioco:
+  `rendererOptions.rimPlaneOnly` (compila solo il ramo `rim.plane`, l'unico usato) e `noUnroll` in `engine/gfx/gl.js`
+  (solo su Direct3D somma al limite di ogni `for` un uniform mai impostato, così il ciclo resta ciclo): avvio in
+  ~12 s al primo caricamento. **Collaudare sempre anche con `--gpu hardware`** (harness pixelcore = D3D11 su
+  Windows), non solo con Vulkan; `--verbose` mostra l'uscita del processo GPU, `WEBGL_debug_shaders` l'HLSL.
 
 ## 6. Skill e strumenti
 
