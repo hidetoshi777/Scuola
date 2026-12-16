@@ -3848,7 +3848,9 @@ const app = await createApp({
     return 'menu';
   })(),
   input: { preset: 'platformer', padButtons: PAD },
-  rendererOptions: { depth: STACK.depth },
+  // tutti i livelli usano rim.plane: lo shader senza l'altro ramo si compila anche in Direct3D 11 (Chrome di serie su
+  // Windows); con entrambi il compilatore HLSL andava in stack overflow («link failed for composite»)
+  rendererOptions: { depth: STACK.depth, rimPlaneOnly: true },
   audio: { manifestUrl: 'audio/manifest.json', storageKey: 'rungun.audio' },
 });
 addEventListener('keydown', (e) => {                    // F = schermo intero (Esc per uscire)

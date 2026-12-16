@@ -1210,7 +1210,7 @@ export function createRenderer(canvas, opts = {}) {
     skyMap = null;
     try { skyMap = createSkyMap(gl, caps, bufSize, { pad: PAD }); } catch (e) { console.warn('[renderer] sky map unavailable — the GI pass traces the sky per frame.', e); }
     skyEpochSeen = -1; skyN = 0; skyCur = 0; skyFirst = false; skyPart = false; skyDirty[4] = 0; ctx.skyMap = null;
-    composite = createCompositePass(gl, caps, bufSize);
+    composite = createCompositePass(gl, caps, bufSize, { rimPlaneOnly: !!opts.rimPlaneOnly });
     grade = createGradePass(gl, caps, bufSize);
     present = createPresentPass(gl, { width: W, height: H }, bufSize);
     capTarget = /** @type {any} */ (null);   // capture() makes it on first use (an app that never captures saves the memory)
