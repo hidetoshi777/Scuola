@@ -39,8 +39,10 @@ float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
 /** Ordered 4×4 Bayer threshold in (0,1), indexed by integer pixel coords (any sign). */
 export const BAYER = /* glsl */`
-const int BAYER4[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
-float bayer4(ivec2 p) { return (float(BAYER4[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0; }
+// (run_gun) no array constructor: Mali drivers reject it (S0032 no default precision for 'T[n]') — the same 4x4 matrix
+// (0 8 2 10 / 12 4 14 6 / 3 11 1 9 / 15 7 13 5) built from two 2x2 levels, b2(x, y) = 2 (x ^ y) + y
+int bayer2(int x, int y) { return 2 * (x ^ y) + y; }
+float bayer4(ivec2 p) { return (float(4 * bayer2(p.x & 1, p.y & 1) + bayer2((p.x >> 1) & 1, (p.y >> 1) & 1)) + 0.5) / 16.0; }
 `;
 
 /** Integer hash + value noise. hash21 matches core/rng.js hash2(x, y, 0) bit for bit. */

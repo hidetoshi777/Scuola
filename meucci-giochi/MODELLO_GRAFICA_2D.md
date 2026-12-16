@@ -138,6 +138,10 @@ foschia (grandi zone piatte volute).
   (solo su Direct3D somma al limite di ogni `for` un uniform mai impostato, così il ciclo resta ciclo): avvio in
   ~12 s al primo caricamento. **Collaudare sempre anche con `--gpu hardware`** (harness pixelcore = D3D11 su
   Windows), non solo con Vulkan; `--verbose` mostra l'uscita del processo GPU, `WEBGL_debug_shaders` l'HLSL.
+- **Telefoni Android con GPU Mali: niente costruttori di array negli shader** (`vec2[4](…)`, `const float W[5] =
+  float[5](…)`): il driver li rifiuta con `S0032: no default precision defined for variable 'vec2[4]'`, anche se
+  WebGL2 li ammette e sul PC passano. Al loro posto una funzione con le scelte in fila (`k == 0 ? … : k == 1 ? …`) o
+  una formula (il retino di Bayer 4×4 = due livelli 2×2). Prima di pubblicare: `grep` dei costruttori di array.
 
 ## 6. Skill e strumenti
 
