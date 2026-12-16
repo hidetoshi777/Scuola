@@ -150,6 +150,9 @@ foschia (grandi zone piatte volute).
     fare sempre un probe 4×4 reale in `createContext()` / `gi.js` con fallback sicuro.
   - `desynchronized: true` su WebGL2 provoca schermi neri, flicker o `webglcontextlost` su Android Chrome: disattivarlo
     su mobile e partire con `quality: 'low'` su smartphone, mantenendo `#err` leggibile in alto con `webglcontextlost`.
+- **Barra di avanzamento reale all'avvio**: la compilazione degli shader e il bake iniziale bloccano il thread JS se
+  eseguiti in un unico blocco sincrono. Usare `createRendererAsync` + `onProgress` cedendo un frame di paint
+  (`requestAnimationFrame` + `setTimeout(0)`) tra gli stadi così la barra avanza davvero su telefono e Windows D3D11.
 
 ## 6. Skill e strumenti
 

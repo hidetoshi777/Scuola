@@ -1196,45 +1196,64 @@ export function createRenderer(canvas, opts = {}) {
     stats.skyMap.ready = !!ctx.skyMap; stats.skyMap.bytes = smx.bytes;
   }
 
+  /** @type {Array<[string, () => void]>} */
+  const glSteps = [
+    ['Contesto WebGL2', () => {
+      const c = createContext(canvas);     // same context object after a restore; re-enables extensions
+      gl = c.gl; caps = c.caps;
+      ctx.gl = gl; ctx.caps = caps;
+      setShaderDefines(gl, shaderDefines); // before any program of this renderer is compiled
+      white = createTexture(gl, { width: 1, height: 1, data: new Uint8Array([255, 255, 255, 255]) });
+      black = createTexture(gl, { width: 1, height: 1, data: new Uint8Array([0, 0, 0, 255]) });
+    }],
+    ['G-buffer e scena', () => {
+      gbuffer = createGBufferPass(gl, caps, bufSize);
+      extract = createExtractPass(gl, caps, bufSize);
+      extractWide = null;                  // guard-band scene: created by the first frame that needs it
+      // the scene's sky map: its GPU objects went with a lost context — a new one, built again by skyStep()
+      skyMap = null;
+      try { skyMap = createSkyMap(gl, caps, bufSize, { pad: PAD }); } catch (e) { console.warn('[renderer] sky map unavailable — the GI pass traces the sky per frame.', e); }
+      skyEpochSeen = -1; skyN = 0; skyCur = 0; skyFirst = false; skyPart = false; skyDirty[4] = 0; ctx.skyMap = null;
+    }],
+    ['Shader composito', () => {
+      composite = createCompositePass(gl, caps, bufSize, { rimPlaneOnly: !!/** @type {any} */ (opts).rimPlaneOnly });
+    }],
+    ['Palette e schermo', () => {
+      grade = createGradePass(gl, caps, bufSize);
+      present = createPresentPass(gl, { width: W, height: H }, bufSize);
+      capTarget = /** @type {any} */ (null);   // capture() makes it on first use (an app that never captures saves the memory)
+    }],
+    ['Sprite, effetti e UI', () => {
+      batch.init(gl);
+      fx.init(gl, bufSize);
+      ui.init(gl);
+    }],
+    ['Luci, ombre e GI', () => {
+      createForeign(foreign.sun);
+      createForeign(foreign.gi);
+    }],
+    ['Raggi e bloom', () => {
+      createForeign(foreign.shafts);
+      createForeign(foreign.bloom);
+      refreshPassesOff();
+      timer = opts.gpuTiming && caps.timerExt ? createGpuTimer(gl, caps) : null;
+      stats.gpuMs = timer ? timer.results : null;
+      // after a context restore the list still names layers whose arrays their owner released: they are skipped
+      // quietly here — r.onContextRestored re-bakes and sends the scene again
+      const quiet = typeof r.onContextRestored === 'function';
+      gbuffer.setLayers(layerSrc, quiet ? { ...(layerOpts || EMPTY), restore: true } : layerOpts);
+      E.cls = gbuffer.classes; frzSig = -1; frzEpoch++; E.frz[2] = 0; E.frzTex = null;
+      layerEpoch++; prevGeo = -1; prevRad = -1;
+      tex.gAlbedo = gbuffer.albedo; tex.gAux = gbuffer.aux; tex.gMat = gbuffer.mat;
+      tex.sun = white; tex.gi = black; tex.giDir = null; tex.shafts = black;
+      bloomTex = black; hdrTex = composite.texture;
+      rendered = false;
+      resetState();
+    }],
+  ];
+
   function initGL() {
-    const c = createContext(canvas);     // same context object after a restore; re-enables extensions
-    gl = c.gl; caps = c.caps;
-    ctx.gl = gl; ctx.caps = caps;
-    setShaderDefines(gl, shaderDefines); // before any program of this renderer is compiled
-    white = createTexture(gl, { width: 1, height: 1, data: new Uint8Array([255, 255, 255, 255]) });
-    black = createTexture(gl, { width: 1, height: 1, data: new Uint8Array([0, 0, 0, 255]) });
-    gbuffer = createGBufferPass(gl, caps, bufSize);
-    extract = createExtractPass(gl, caps, bufSize);
-    extractWide = null;                  // guard-band scene: created by the first frame that needs it
-    // the scene's sky map: its GPU objects went with a lost context — a new one, built again by skyStep()
-    skyMap = null;
-    try { skyMap = createSkyMap(gl, caps, bufSize, { pad: PAD }); } catch (e) { console.warn('[renderer] sky map unavailable — the GI pass traces the sky per frame.', e); }
-    skyEpochSeen = -1; skyN = 0; skyCur = 0; skyFirst = false; skyPart = false; skyDirty[4] = 0; ctx.skyMap = null;
-    composite = createCompositePass(gl, caps, bufSize, { rimPlaneOnly: !!opts.rimPlaneOnly });
-    grade = createGradePass(gl, caps, bufSize);
-    present = createPresentPass(gl, { width: W, height: H }, bufSize);
-    capTarget = /** @type {any} */ (null);   // capture() makes it on first use (an app that never captures saves the memory)
-    batch.init(gl);
-    fx.init(gl, bufSize);
-    ui.init(gl);
-    createForeign(foreign.sun);
-    createForeign(foreign.gi);
-    createForeign(foreign.shafts);
-    createForeign(foreign.bloom);
-    refreshPassesOff();
-    timer = opts.gpuTiming && caps.timerExt ? createGpuTimer(gl, caps) : null;
-    stats.gpuMs = timer ? timer.results : null;
-    // after a context restore the list still names layers whose arrays their owner released: they are skipped
-    // quietly here — r.onContextRestored re-bakes and sends the scene again
-    const quiet = typeof r.onContextRestored === 'function';
-    gbuffer.setLayers(layerSrc, quiet ? { ...(layerOpts || EMPTY), restore: true } : layerOpts);
-    E.cls = gbuffer.classes; frzSig = -1; frzEpoch++; E.frz[2] = 0; E.frzTex = null;
-    layerEpoch++; prevGeo = -1; prevRad = -1;
-    tex.gAlbedo = gbuffer.albedo; tex.gAux = gbuffer.aux; tex.gMat = gbuffer.mat;
-    tex.sun = white; tex.gi = black; tex.giDir = null; tex.shafts = black;
-    bloomTex = black; hdrTex = composite.texture;
-    rendered = false;
-    resetState();
+    for (const [, fn] of glSteps) fn();
   }
 
   /** The GL state every one of this module's passes starts from. */
@@ -2431,7 +2450,30 @@ export function createRenderer(canvas, opts = {}) {
     },
   };
 
-  initGL();
+  if (typeof /** @type {any} */ (opts)._deferInit === 'function') /** @type {any} */ (opts)._deferInit(glSteps);
+  else initGL();
+  return r;
+}
+
+const yieldPaint = () => new Promise((res) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => setTimeout(res, 0)) : setTimeout(res, 0)));
+
+/**
+ * Create a renderer progressively, yielding a browser paint frame between GL setup stages so a loading bar can update.
+ * @param {HTMLCanvasElement} canvas
+ * @param {RendererOptions} [opts]
+ * @param {(done: number, total: number, label: string) => void} [onProgress]
+ */
+export async function createRendererAsync(canvas, opts = {}, onProgress) {
+  /** @type {Array<[string, () => void]>} */
+  let steps = [];
+  const r = createRenderer(canvas, /** @type {any} */ ({ ...opts, _deferInit: (/** @type {any} */ s) => { steps = s; } }));
+  for (let i = 0; i < steps.length; i++) {
+    const [label, fn] = steps[i];
+    if (onProgress) onProgress(i, steps.length, label);
+    await yieldPaint();
+    fn();
+  }
+  if (onProgress) onProgress(steps.length, steps.length, 'Motore pronto');
   return r;
 }
 

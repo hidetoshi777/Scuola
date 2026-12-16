@@ -12,16 +12,66 @@
     display: block; width: 100vw; height: 100vh; outline: none; touch-action: none;
     image-rendering: pixelated; image-rendering: crisp-edges;
   }
-  #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #9ab; font: 14px/1.4 monospace; pointer-events: none; }
+  #loading {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 42%, #11192a 0%, #05070c 78%);
+    font: 12px/1.4 monospace; color: #dbe6f5; z-index: 500;
+    transition: opacity 0.25s ease; pointer-events: none;
+  }
+  #loading.is-done { opacity: 0; }
+  .load-card {
+    width: min(320px, 86vw); padding: 16px 18px 14px;
+    background: rgba(10, 14, 22, 0.92);
+    border: 1px solid rgba(64, 224, 255, 0.28);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+  }
+  .load-kicker { font-size: 10px; letter-spacing: 0.16em; color: #7e96b2; margin-bottom: 2px; }
+  .load-title { font-size: 20px; font-weight: 700; letter-spacing: 0.08em; color: #40e0ff; margin-bottom: 12px; }
+  .load-track { height: 8px; background: #141c2b; border: 1px solid rgba(255, 255, 255, 0.1); overflow: hidden; }
+  .load-fill {
+    height: 100%; width: 6%;
+    background: linear-gradient(90deg, #20a0c0, #40e0ff 65%, #ffa24a);
+    transition: width 0.18s ease-out;
+  }
+  .load-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 11px; color: #9ab0c8; }
+  .load-meta strong { color: #ffd9a6; font-weight: 700; }
   #err { position: fixed; top: 8px; left: 8px; right: 8px; max-height: calc(100vh - 16px); overflow: auto; margin: 0; padding: 8px; color: #f77; background: rgba(0,0,0,0.85); font: 12px/1.4 monospace; white-space: pre-wrap; word-break: break-word; z-index: 999; display: none; }
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="Run &amp; Gun"></canvas>
-<div id="loading">Caricamento...</div>
+<div id="loading" role="status" aria-live="polite">
+  <div class="load-card">
+    <div class="load-kicker">GIOCHI MEUCCI</div>
+    <div class="load-title">RUN &amp; GUN</div>
+    <div class="load-track"><div class="load-fill" id="load-fill"></div></div>
+    <div class="load-meta">
+      <span id="load-step">Caricamento moduli…</span>
+      <strong id="load-pct">6%</strong>
+    </div>
+  </div>
+</div>
 <pre id="err"></pre>
 <script>
   // WebGL2 missing or a startup error: say so on the page instead of a black screen.
+  let _loadPct = 6;
+  window.__setLoadProgress = (pct, label) => {
+    const p = Math.max(_loadPct, Math.min(100, Math.round(Number(pct) || 0)));
+    _loadPct = p;
+    const fill = document.getElementById('load-fill');
+    const txt = document.getElementById('load-pct');
+    const step = document.getElementById('load-step');
+    if (fill) fill.style.width = p + '%';
+    if (txt) txt.textContent = p + '%';
+    if (step && label) step.textContent = label;
+  };
+  window.__hideLoading = () => {
+    window.__setLoadProgress(100, 'Pronto');
+    const el = document.getElementById('loading');
+    if (!el) return;
+    el.classList.add('is-done');
+    setTimeout(() => el.remove(), 280);
+  };
   function showErr(msg) {
     document.getElementById('loading')?.remove();
     const el = document.getElementById('err');
