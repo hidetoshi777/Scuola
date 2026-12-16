@@ -3832,9 +3832,11 @@ const VOCI = [
   { key: 'giungla', label: '6  LA GIUNGLA', kind: 'godot', godot: 'giungla' },
 ];
 const isMobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+globalThis.__setLoadProgress?.(14, 'Inizializzazione motore…');
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('view'));
 const app = await createApp({
   canvas, ...FRAME, seed: 7,
+  onProgress: (p, msg) => globalThis.__setLoadProgress?.(p, msg),
   scenes: {
     game: (/** @type {any} */ a, /** @type {any} */ d) => gameScene(a, d),
     menu: createMenu({ theme, panel, uiText, voci: VOCI, gameScene, attractLevels: [0, 1, 2, 3],
@@ -3858,5 +3860,6 @@ addEventListener('keydown', (e) => {                    // F = schermo intero (E
   if (e.code === 'KeyF') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
 });
 app.start();
-document.getElementById('loading')?.remove();
+if (typeof globalThis.__hideLoading === 'function') globalThis.__hideLoading();
+else document.getElementById('loading')?.remove();
 canvas.focus();

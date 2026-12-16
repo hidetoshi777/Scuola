@@ -49,3 +49,4 @@ Prova rapida: `Godot_v4.7.2-stable_win64_console.exe --path godot --headless --q
 - 16/12: Chrome su Windows (Direct3D 11) non partiva («link failed for composite»): corretto con `rendererOptions.rimPlaneOnly` e `noUnroll` in `engine/gfx/gl.js`, avvio ~12 s. PR #170. Collaudare anche con `--gpu hardware`.
 - 16/12: telefoni con GPU Mali rifiutavano i costruttori di array negli shader («S0032»): tolti (batch, bloom, Bayer). PR #171.
 - 16/12: compatibilità smartphone completa (Redmi Note 15 / Mali / Adreno): tolto ogni array senza precisione esplicita negli shader (`gi-glsl`, uniform array `highp`), `desynchronized: false` e `quality: 'low'` su mobile, probe FBO `RGBA16F`/`RG16F`, errori leggibili a schermo.
+- 16/12: aggiunta barra di avanzamento reale multi-stadio all'avvio (`createRendererAsync` + `onProgress` in `app.js`/`index.html`/`main.js`) con yield di paint tra gli step di compilazione shader.

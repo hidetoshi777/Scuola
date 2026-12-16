@@ -128,6 +128,7 @@ export { createNullRenderer };
  * @property {string | AppParams} [params]         URL search string or parsed params (default location.search)
  * @property {boolean} [pageContract]              install window.__px (default true when a window exists)
  * @property {boolean} [pointer]                   attach input.pointer to the canvas (default true)
+ * @property {(pct: number, label: string) => void} [onProgress]  loading progress callback (browser startup)
  * @property {(app: App) => void} [onTick]         after every tick (tools)
  * @property {{ now?: () => number, raf?: any, caf?: any }} [clock]   loop injection (Node tests)
  */
@@ -254,6 +255,12 @@ export async function createApp(opts) {
   // (a frame already set at this size keeps its pinned unit)
   setFrame(width, height, opts.unit ?? (ambient.w === width && ambient.h === height ? ambient.k : undefined));
 
+  const report = async (/** @type {number} */ pct, /** @type {string} */ label) => {
+    if (!opts.onProgress) return;
+    opts.onProgress(pct, label);
+    if (!g.__PX_NODE_RUN__) await new Promise((res) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => setTimeout(res, 0)) : setTimeout(res, 0)));
+  };
+
   // ---- renderer
   let renderer = null;
   if (opts.renderer && typeof opts.renderer === 'object') renderer = opts.renderer;
@@ -263,8 +270,15 @@ export async function createApp(opts) {
     if (params.q && params.q !== 'auto') rOpts.quality = params.q;
     if (params.nopasses) rOpts.nopasses = params.nopasses;
     if (params.scale) rOpts.scale = params.scale;
-    const make = typeof opts.renderer === 'function' ? opts.renderer : (await import('../gfx/renderer.js')).createRenderer;
-    renderer = make(opts.canvas, rOpts);
+    if (opts.onProgress && typeof opts.renderer !== 'function') {
+      const { createRendererAsync } = await import('../gfx/renderer.js');
+      renderer = await createRendererAsync(/** @type {HTMLCanvasElement} */ (opts.canvas), rOpts, (i, n, label) => {
+        opts.onProgress?.(18 + Math.round((i / Math.max(1, n)) * 58), label);
+      });
+    } else {
+      const make = typeof opts.renderer === 'function' ? opts.renderer : (await import('../gfx/renderer.js')).createRenderer;
+      renderer = make(opts.canvas, rOpts);
+    }
     if (params.q === 'auto' && typeof renderer.setAutoQuality === 'function') renderer.setAutoQuality(true);
   }
   if (renderer && params.view) renderer.debugView = params.view;
@@ -297,7 +311,9 @@ export async function createApp(opts) {
   // audio traces (record.mjs --audio) are timed on the simulation clock, so they line up with stepped frames
   if (audio && typeof audio.setClock === 'function') audio.setClock(() => app.tick * STEP);
   if (opts.pageContract !== false && (typeof g.window !== 'undefined' || opts.pageContract === true)) installPageContract(app);
+  await report(82, 'Preparazione livello…');
   await app.enterInitial();
+  if (opts.onProgress) opts.onProgress(96, 'Avvio…');
   return app;
 }
 
