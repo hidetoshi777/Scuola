@@ -112,12 +112,13 @@ uniform sampler2D u_src;     // L2
 uniform vec2 u_srcTexel;
 uniform float u_spread;      // kernel scale (1 = σ ≈ 2.8 source texels ≈ 11 px)
 out vec4 o_color;
-const float WGT[5] = float[5](1.0, 0.775, 0.361, 0.101, 0.017);   // exp(-k² · 0.255)
+// (run_gun) no array constructor: Mali drivers reject it (S0032 no default precision for 'T[n]')
+float WGT(int k) { return k == 0 ? 1.0 : k == 1 ? 0.775 : k == 2 ? 0.361 : k == 3 ? 0.101 : 0.017; }   // exp(-k² · 0.255)
 void main() {
   vec2 uv = gl_FragCoord.xy * 2.0 * u_srcTexel, d = u_srcTexel * 2.0 * u_spread;
   vec3 c = vec3(0.0); float ws = 0.0;
   for (int j = -4; j <= 4; j++) for (int i = -4; i <= 4; i++) {
-    float w = WGT[abs(i)] * WGT[abs(j)];
+    float w = WGT(abs(i)) * WGT(abs(j));
     c += textureLod(u_src, uv + vec2(float(i), float(j)) * d, 0.0).rgb * w; ws += w;
   }
   o_color = vec4(c / ws, 1.0);
@@ -154,12 +155,13 @@ uniform vec4 u_vsize;        // xy = virtual full-res size (px), zw = anchoring 
 uniform int u_winN;          // > 0: only the source inside a window round one of these lights; 0 = everywhere
 uniform vec4 u_win[GLOW_LIGHTS];   // xy = buffer px of a point light, z = window radius px, w = weight
 out vec4 o_color;
-const float WGT[5] = float[5](1.0, 0.775, 0.361, 0.101, 0.017);
+// (run_gun) no array constructor: Mali drivers reject it (S0032 no default precision for 'T[n]')
+float WGT(int k) { return k == 0 ? 1.0 : k == 1 ? 0.775 : k == 2 ? 0.361 : k == 3 ? 0.101 : 0.017; }
 void main() {
   vec2 uv = gl_FragCoord.xy * u_srcTexel, d = u_srcTexel * u_spread;   // same resolution as L2: a blur, not a downsample
   vec3 c = vec3(0.0); float ws = 0.0;
   for (int j = -4; j <= 4; j++) for (int i = -4; i <= 4; i++) {
-    float w = WGT[abs(i)] * WGT[abs(j)];
+    float w = WGT(abs(i)) * WGT(abs(j));
     vec2 tuv = uv + vec2(float(i), float(j)) * d;
     vec3 t = textureLod(u_src, tuv, 0.0).rgb;
     float k = clamp((dot(t, vec3(0.2126, 0.7152, 0.0722)) - u_thr.x) * u_thr.y, 0.0, 1.0);
@@ -224,7 +226,8 @@ ${GLOW_AT}
 layout(location = 0) out vec4 o_color;
 layout(location = 1) out vec4 o_level;
 // states 0..3 = levels 0, ½ (only with u_q.z), 1, 2 quanta; a state holds x in [LO, HI)
-const float LVL[4] = float[4](0.0, 0.5, 1.0, 2.0);
+// (run_gun) no array constructor: Mali drivers reject it (S0032 no default precision for 'T[n]')
+float LVL(int k) { return k == 0 ? 0.0 : k == 1 ? 0.5 : k == 2 ? 1.0 : 2.0; }
 void main() {
   ivec2 ip = ivec2(gl_FragCoord.xy), size = textureSize(u_src, 0);
   vec3 b = texelFetch(u_src, ip, 0).rgb;
@@ -248,7 +251,7 @@ void main() {
       if (x >= lo - mlo && x < hi + mhi) st = prev;
     }
   }
-  float lvl = LVL[st];
+  float lvl = LVL(st);
   vec3 gw = glowAt();
   if (far && u_dw.z > 0.0) {                                 // the lights' glow over a far layer: ordered steps, layer-anchored
     float gm = max(max(gw.r, gw.g), gw.b);

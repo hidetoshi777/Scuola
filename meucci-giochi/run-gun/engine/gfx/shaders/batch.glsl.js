@@ -166,6 +166,8 @@ float capsuleD(vec2 p) {
 }
 
 float ellipseF(vec2 q, vec2 r) { vec2 k = q / r; return dot(k, k); }
+// (run_gun) no array constructor: Mali drivers reject it (S0032 no default precision for 'T[n]')
+vec2 vtx(int k) { return k == 0 ? v_g0.xy : k == 1 ? v_g0.zw : k == 2 ? v_g1.xy : v_g1.zw; }
 
 void main() {
   vec2 p = gl_FragCoord.xy;       // buffer px centre (y down)
@@ -246,13 +248,12 @@ void main() {
   } else {
     // convex polygon: 3 or 4 half-planes; flags1 bits 0..3 mark edges that are real silhouette
     // edges (fan-internal edges do not outline or bevel)
-    vec2 V[4] = vec2[4](v_g0.xy, v_g0.zw, v_g1.xy, v_g1.zw);
     int n = type == T_TRI ? 3 : 4;
     float dmax = -1e9, dext = -1e9, band = -1e9;
     for (int i = 0; i < 4; i++) {
       if (i >= n) break;
-      vec2 va = V[i];
-      vec2 vb = V[i + 1 == n ? 0 : i + 1];
+      vec2 va = vtx(i);
+      vec2 vb = vtx(i + 1 == n ? 0 : i + 1);
       vec2 e = vb - va;
       float l = length(e);
       if (l < 1e-6) continue;
