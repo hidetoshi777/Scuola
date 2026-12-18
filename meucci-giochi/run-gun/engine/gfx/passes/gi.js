@@ -147,6 +147,10 @@ const mod = (a, n) => ((a % n) + n) % n;
  * @property {{ type: 'linear'|'sqrt', range: number }} encoding   how to decode the returned rgb
  * @property {boolean} profile   when true, per-stage ctx.timer queries are issued (benchmarks only)
  * @property {any} debug         internal targets for tools and A/B tests
+ * @property {(ctx: any) => { tex: WebGLTexture, dir: WebGLTexture } | null} bakeSky   the sky-only trace a sky map is
+ *   built from (SKY MAP in the header); bakeSky(null) releases its target
+ * @property {() => boolean} lowPool   does the low tier pool the scene's emission (the renderer then keeps the light
+ *   discs out of ctx.scene)?
  */
 
 /**

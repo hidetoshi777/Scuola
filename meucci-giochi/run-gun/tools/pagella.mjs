@@ -38,6 +38,8 @@ const LIVELLI = [
   { id: 'faro', motore: 'godot', xs: [200, 650, 1300], dark: true },
   { id: 'pescatori', motore: 'web', level: 4, xs: [480, 1000, 1700], dark: false },
   { id: 'giungla', motore: 'godot', xs: [200, 900, 1400], dark: false },
+  // la Fuga in auto: niente x di partenza, le foto sono i secondi della demo (deterministica) a cui si scatta
+  { id: 'fuga', motore: 'web', fuga: true, xs: [3, 6, 9], dark: true },
 ];
 /** le metriche che vanno in tabella, nell'ordine */
 const COLONNE = ['flat', 'contrast', 'largestFlat', 'hueEntropy', 'isolated', 'palette', 'planeDark'];
@@ -67,7 +69,7 @@ function run(cmd, args, o = {}) {
 function fotoWeb(lv, x) {
   const out = path.join(OUT, `${lv.id}_${x}.png`);
   const log = run(process.execPath, [path.join(S, 'shot.mjs'), 'index.html', '--out', out,
-    '--params', `level=${lv.level}&start=${x}&nemici=0`, '--step', '90', '--view', 'final,depth,normal,light,albedo,shadow',
+    ...(lv.fuga ? ['--params', 'fuga=1&demo=1&menu=0', '--t', String(x)] : ['--params', `level=${lv.level}&start=${x}&nemici=0`, '--step', '90']), '--view', 'final,depth,normal,light,albedo,shadow',
     '--gpu', 'vulkan', '--strict'], { cwd: ROOT, env: { ...process.env, CHROME, PX_GPU: 'vulkan', PX_PORT: PORT } });
   if (!/0 console errors, 0 exceptions, 0 failed requests, 0 GL errors/.test(log)) throw new Error(`errori nella pagina: ${lv.id} x ${x}\n${log}`);
   return out;

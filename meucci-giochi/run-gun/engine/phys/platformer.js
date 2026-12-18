@@ -44,7 +44,9 @@ export { createRide } from './ride.js';
 export { createPilot, lintRoute } from './pilot.js';
 
 /**
- * @typedef {typeof PLATFORMER_FEEL} PlatformerFeel
+ * Every key of PLATFORMER_FEEL as a plain, writable number (Object.freeze infers readonly literal types, e.g. BODY_W: 8,
+ * which would reject an override such as BODY_W: 10 and a live tweak such as ctl.feel.GRAVITY = g).
+ * @typedef {{ -readonly [K in keyof typeof PLATFORMER_FEEL]: number }} PlatformerFeel
  *
  * @typedef {Object} PlatformerInput
  * @property {(a: string) => boolean} down

@@ -217,7 +217,7 @@ export class FxBatch {
   /**
    * A broken reflection of the frame above the waterline `srcY` into the rect (world px; usually y = srcY): see the
    * header. Reads the frame before this pass. @param {number} x @param {number} y @param {number} w @param {number} h
-   * @param {number} srcY world row of the waterline @param {number} [tint] 0xRRGGBB multiplier (0xffffff = as is)
+   * @param {number} srcY world row of the waterline @param {number} [tint] 24-bit RGB multiplier (0xffffff = as is)
    * @param {number} [alpha] @param {number} [phase] a whole number re-rolls the rows
    */
   mirror(x, y, w, h, srcY, tint = 0xffffff, alpha = 1, phase = 0) {

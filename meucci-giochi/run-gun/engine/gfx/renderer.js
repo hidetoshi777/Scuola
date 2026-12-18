@@ -810,16 +810,17 @@ export function createRenderer(canvas, opts = {}) {
   const gov = createGovernor({ tier: () => quality, apply: (q, why) => governorTier(q, why) });
 
   // injected lights: world-space pool + the buffer-space list handed to passes
-  /** @type {Array<{ x: number, y: number, color: Float32Array, intensity: number, radius: number, kind?: number, soft?: boolean, aspect?: number, gi?: number }>} */
+  /** @type {Array<{ x: number, y: number, color: Float32Array, intensity: number, radius: number, kind?: number, soft?: boolean, aspect?: number, gi?: number, important?: boolean, name?: string }>} */
   const lightWorld = [];
-  /** @type {Array<{ x: number, y: number, color: Float32Array, intensity: number, radius: number, kind?: number, soft?: boolean, aspect?: number, gi?: number }>} */
+  /** @type {Array<{ x: number, y: number, color: Float32Array, intensity: number, radius: number, kind?: number, soft?: boolean, aspect?: number, gi?: number, important?: boolean, name?: string }>} */
   const lightBuf = [];
-  /** @type {Array<{ x: number, y: number, color: Float32Array, intensity: number, radius: number, kind?: number, soft?: boolean, aspect?: number, gi?: number }>} */
+  /** @type {Array<{ x: number, y: number, color: Float32Array, intensity: number, radius: number, kind?: number, soft?: boolean, aspect?: number, gi?: number, important?: boolean, name?: string }>} */
   const lightList = [];     // ctx.lights: lightList[i] === lightBuf[i], length = this frame's count
   let lightCount = 0;
 
   // textures of the last rendered frame (for debug views / capture)
-  /** @type {{ gAlbedo: WebGLTexture, gAux: WebGLTexture, sun: WebGLTexture, gi: WebGLTexture, giDir: WebGLTexture|null, shafts: WebGLTexture }} */
+  /** @type {{ gAlbedo: WebGLTexture, gAux: WebGLTexture, gMat: WebGLTexture|null, matOn: boolean, matTab: any, sun: WebGLTexture,
+   *   gi: WebGLTexture, giDir: WebGLTexture|null, shafts: WebGLTexture, giRange: number }} */
   const tex = /** @type {any} */ ({ gAlbedo: null, gAux: null, gMat: null, matOn: false, matTab: null, sun: null, gi: null, giDir: null, shafts: null, giRange: 0 });
   // UNLIT materials keep their albedo as the final tone: the composite undoes exposure, tint and contrast. What it
   // cannot undo is named once per env object (one console line): a grade that desaturates, and a pipeline without
@@ -2488,7 +2489,7 @@ export function captureToDataURL(cap, scale = 1, canvas2d) {
   const s = Math.max(1, Math.round(scale));
   c.width = cap.width; c.height = cap.height;
   const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
-  g.putImageData(new ImageData(new Uint8ClampedArray(cap.data.buffer, cap.data.byteOffset, cap.data.length), cap.width, cap.height), 0, 0);
+  g.putImageData(new ImageData(new Uint8ClampedArray(/** @type {ArrayBuffer} */ (cap.data.buffer), cap.data.byteOffset, cap.data.length), cap.width, cap.height), 0, 0);
   if (s === 1) return c.toDataURL('image/png');
   const big = document.createElement('canvas');
   big.width = cap.width * s; big.height = cap.height * s;

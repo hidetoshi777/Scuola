@@ -97,7 +97,7 @@ const pbuf = new Float32Array(PBUF_N * FX_POINT_STRIDE);
  * @property {number} [wind]        wind response 1/s: how quickly it takes on the wind's velocity (default 0)
  * @property {number} [wander]      random sideways flutter acceleration, px/s² (motes, fireflies; default 0)
  * @property {Curve} [size]         px over life (default [2, 1])
- * @property {number[]} [colors]    0xRRGGBB ramp over life (default [0xffffff])
+ * @property {number[]} [colors]    24-bit RGB ramp over life (default [0xffffff])
  * @property {boolean} [smooth]     interpolate the colour ramp in Oklab instead of stepping (default false)
  * @property {Curve} [alpha]        opacity over life (default [1, 0])
  * @property {Curve} [emissive]     0..1 over life: how much it glows / lights the scene (default 0)
@@ -322,7 +322,8 @@ export function createParticles(opts = {}) {
     /**
      * Advance every emitter and particle one step.
      * @param {number} dt
-     * @param {import('./tilemap.js').Tilemap | null} [tilemap]   needed for collide / dieInWater
+     * @param {{ solidAt: (x: number, y: number) => boolean, waterAt: (x: number, y: number) => boolean } | null} [tilemap]
+     *   needed for collide / dieInWater: a Tilemap, or a Collider (tiles + rects + water)
      * @param {import('./verlet.js').WindFn | null} [wind]
      */
     update(dt, tilemap = null, wind = null) {

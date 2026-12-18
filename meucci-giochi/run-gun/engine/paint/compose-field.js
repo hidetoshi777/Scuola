@@ -37,8 +37,8 @@ import { bandShare } from './surface.js';
 import { patternOf, patternSum } from './form-material.js';
 import { createRecipe, stampSet } from './compose-recipe.js';
 
-/** @typedef {import('./form-material.js').Pattern} Pattern */
-/** @typedef {import('./compose-recipe.js').Recipe} Recipe */
+/** @import { Pattern } from './form-material.js' */
+/** @import { Recipe } from './compose-recipe.js' */
 
 /**
  * A PATTERN that steps the tone by which way the form faces: px whose normal faces `light` go `lit` steps up, px that

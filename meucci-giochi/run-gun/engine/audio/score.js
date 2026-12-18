@@ -20,7 +20,7 @@
 // a pure function of time: vary picks come from a hash of (cue, occurrence within the loop), so loop n sounds exactly
 // like loop 0. Nothing is allocated per update.
 
-/** @typedef {import('./audio.js').AudioEvent} AudioEvent */
+/** @import { AudioEvent } from './audio.js' */
 
 /**
  * @typedef {Object} ScoreCue

@@ -28,7 +28,7 @@ import { rampAt } from './tone.js';
 function unlitOn(pb) { const m = pb.matId | 0; pb.brush({ mat: UNLIT }); return m; }
 const UNLIT = Object.freeze({ unlit: true });
 
-/** @typedef {import('../gfx/pixelbuf.js').PixelBuf} PixelBuf */
+/** @import { PixelBuf } from '../gfx/pixelbuf.js' */
 
 /** map a local point (u along the base, v away from it) to buffer px for a mass growing FROM an edge */
 function toBuf(/** @type {string} */ from, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ u, /** @type {number} */ v) {
@@ -62,7 +62,7 @@ function segDist(/** @type {number} */ px, /** @type {number} */ py, /** @type {
  * @param {PixelBuf} pb the framing layer (its brush z / occ are used; normals are set per facet)
  * @param {{ x: number, y: number, w: number, h: number, from?: 'bottom'|'top'|'left'|'right', n?: number,
  *           lean?: number, tilt?: number, chip?: number, crease?: number, ramp: ArrayLike<number>, body?: number,
- *           vary?: number, seed?: number }} o
+ *           vary?: number, seed?: number, unlit?: boolean }} o
  *   x, y: the middle of the base ON the edge it grows from (bottom: the base line; top: the hanging line; left /
  *   right: the edge column) · w across the base, h out from it (px) · n outline edges over the top (7; 4–12) ·
  *   lean −1..1 shifts the peak sideways (0) · tilt 0..1 facet normal strength (0.75) · chip 0..1 share of edges
@@ -164,7 +164,7 @@ export function frameRock(pb, o) {
  * @param {PixelBuf} pb
  * @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 @param {number} width px
  * @param {{ ramp: ArrayLike<number>, body?: number, lip?: number, tilt?: number, joints?: number, bolts?: number,
- *           vary?: number, seed?: number }} o
+ *           vary?: number, seed?: number, unlit?: boolean }} o
  *   body ramp step (1) · lip px per side (1; 2 on members ≥ 10 px) · tilt lip normal strength (0.8) · joints px (0) ·
  *   bolts px (0) · vary share of segments a step up / down (0.35)
  * @returns {number} px written

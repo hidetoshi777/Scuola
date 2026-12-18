@@ -47,9 +47,10 @@ import { scaleOf, frameScale } from '../core/scale.js';
 import { periodOf, instSeed, onPlane, createOffsetBatch, CT, CLOOP } from './core.js';
 import { createPainted } from './painted.js';
 
-/** @typedef {import('./core.js').LiveKit} LiveKit @typedef {import('./core.js').LiveCtx} LiveCtx
+/** @import { LiveKit, LiveCtx } from './core.js' */
+/**
  * @typedef {{ seed?: number, z?: number, front?: number, colors?: number[], preset?: string,
- *   plane?: import('./core.js').PlaneOpts | import('./core.js').Plane }} MoverCommon */
+ *   unit?: any, plane?: import('./core.js').PlaneOpts | import('./core.js').Plane }} MoverCommon */
 
 const TAU = Math.PI * 2, S = LINE_STRIDE;
 const GREYS = [0x2c2c2c, 0x4a4a4a, 0x6c6c6c, 0x909090];

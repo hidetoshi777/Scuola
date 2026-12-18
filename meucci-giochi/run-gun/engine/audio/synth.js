@@ -26,7 +26,7 @@ import { makeRng } from '../core/rng.js';
 import { plug } from './mix.js';
 
 /** @typedef {{ gain?: number, pitch?: number, when?: number }} SynthOpts */
-/** @typedef {(ctx: BaseAudioContext, out: AudioNode, t: number, p: number, g: number) => number} Recipe */
+/** @typedef {(ctx: BaseAudioContext, out: AudioNode, t: number, p: number, g: number) => number} SynthRecipe */
 
 /** @type {WeakMap<BaseAudioContext, AudioBuffer>} */
 const noiseCache = new WeakMap();
@@ -88,7 +88,7 @@ function noise(ctx, out, ftype, t, f0, f1, q, dur, peak, attack = 0.003, offset 
 // ---- recipes --------------------------------------------------------------------------------
 // (ctx, out, t, pitch, gain) -> duration
 
-/** @type {Record<string, Recipe>} */
+/** @type {Record<string, SynthRecipe>} */
 const R = {
   // short rising blip
   jump(ctx, out, t, p, g) {

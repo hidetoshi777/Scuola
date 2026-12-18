@@ -22,7 +22,8 @@ import { Z } from '../gfx/depth.js';
 import { scaleOf, scaleTable } from '../core/scale.js';
 import { onPlane, instSeed, CT, CLOOP, DSTRIDE, D_GUST } from './core.js';
 
-/** @typedef {import('./core.js').LiveCtx} LiveCtx
+/** @import { LiveCtx } from './core.js' */
+/** 
  * @typedef {{ rest: ArrayLike<number>, alt: ArrayLike<number>, fly: ArrayLike<number>[] }} CritterPoses
  *   rows [dx, dy, w, colour index], facing right, anchor (0, 0) = the feet (perch 'top'), the grip ('under') or the
  *   centre; `fly` = three wing frames (up, level, down) */
@@ -74,7 +75,7 @@ const KINDS = {
  * @param {{ spots?: ArrayLike<ArrayLike<number>>, x?: number, y?: number, count?: number, spacing?: number, slope?: number,
  *   scare?: number, back?: number, speed?: number, perch?: 'top'|'under'|'none', poses?: Partial<CritterPoses>,
  *   colors?: number[], preset?: 'birds'|'bats'|'fish'|'insects', roam?: number, away?: number, wait?: [number, number],
- *   seed?: number, density?: number, z?: number, zFront?: number, front?: number, emis?: number,
+ *   seed?: number, density?: number, z?: number, zFront?: number, front?: number, emis?: number, unit?: any,
  *   plane?: import('./core.js').PlaneOpts | import('./core.js').Plane }} o
  *   spots: [[x, y], ...] homes, or x, y (the first) + count (2) every `spacing` (14) px along x, y following `slope`;
  *   scare 56 px; back 1.7 (it returns once nothing is within scare * back); wait [2.5, 5.5] s it stays away after

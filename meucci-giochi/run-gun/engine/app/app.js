@@ -87,6 +87,7 @@ export { createNullRenderer };
  * @property {{ x: number, y: number, shakeX?: number, shakeY?: number, interp?: (alpha: number, out: {x: number, y: number}) => any }} [camera]
  * @property {boolean} [modal]
  * @property {boolean} [transparent]
+ * @property {Record<string, any>} [cameras]   named cameras: { x, y } (top-left), [x, y], { cx, cy } (centre) or (app) => one of those
  *
  * @typedef {Scene | ((app: App, data?: any) => Scene)} SceneEntry
  *
@@ -107,7 +108,7 @@ export { createNullRenderer };
  * @property {number} [out]     fade-out ticks (default 11)
  * @property {number} [hold]    black ticks after the new scene entered (default 2; also waits for renderer.lightPending ≤ 90 ticks)
  * @property {number} [in]      fade-in ticks (default 14)
- * @property {number} [color]   0xRRGGBB (default black)
+ * @property {number} [color]   24-bit RGB (default black)
  *
  * @typedef {Object} AppOptions
  * @property {HTMLCanvasElement | null} [canvas]
@@ -266,6 +267,7 @@ export async function createApp(opts) {
   if (opts.renderer && typeof opts.renderer === 'object') renderer = opts.renderer;
   else if (g.__PX_NODE_RUN__) renderer = createNullRenderer(width, height);   // scripts/node-run.mjs: no GPU, all scene code runs
   else if (opts.canvas || typeof opts.renderer === 'function') {
+    /** @type {Record<string, any>} */
     const rOpts = { width, height, ...(opts.rendererOptions ?? {}) };
     if (params.q && params.q !== 'auto') rOpts.quality = params.q;
     if (params.nopasses) rOpts.nopasses = params.nopasses;

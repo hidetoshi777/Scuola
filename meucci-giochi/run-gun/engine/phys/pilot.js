@@ -290,7 +290,7 @@ export function createPilot(hero, route, o = {}) {
       if (ticks === 0) { wantJump = true; jumpHold = st.jump === true ? 0 : Math.max(1, st.jump); JI[J_CAUSE] = C_STEP; }
       return ticks > 0 && (hero.grounded || hero.swimming) && hero.vy >= 0;
     }
-    if ('to' in st) return walkTo(st.to, st.tol ?? TOL);
+    if ('to' in st) return walkTo(st.to, /** @type {{ tol?: number }} */ (st).tol ?? TOL);
     if ('climb' in st) {
       const up = st.climb === 'up';
       if (phase === 0) {                                     // walk to the ladder first: the ladder itself when one is

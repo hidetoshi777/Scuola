@@ -36,7 +36,8 @@ import { scaleOf, scaleTable } from '../core/scale.js';
 import { snapPeriod } from '../core/period.js';
 import { instSeed, createPlane, planeAt, CT, CCAMX, CCAMY, CVW, CVH, CLOOP } from './core.js';
 
-/** @typedef {import('./core.js').LiveCtx} LiveCtx
+/** @import { LiveCtx } from './core.js' */
+/** 
  * @typedef {Object} AmbienceRow
  * @property {'shaft'|'opening'|'view'|'emitter'|'light'} source
  * @property {number | string | import('../phys/particles.js').ParticleDesc} emit   what is born (see the header)
@@ -76,7 +77,7 @@ const FX_OFF = Object.freeze({ blend: 'alpha', lit: false, gain: 1, z: 0, air: f
 /**
  * @param {any} ps a particle system (createParticles)
  * @param {AmbienceRow[]} recipe
- * @param {{ seed?: number, density?: number, plane?: import('./core.js').PlaneOpts | import('./core.js').Plane }} [o]
+ * @param {{ seed?: number, density?: number, unit?: any, plane?: import('./core.js').PlaneOpts | import('./core.js').Plane }} [o]
  *   density scales every rate (1) · plane: the rows' places are that plane's layer px (see the header)
  * @returns {import('./core.js').LiveKit & { rows: number, types: Int32Array, alphaTypes: Uint8Array, alphaOut: Float64Array,
  *   alphaOf: (type: number, x: number, y: number) => void, maskAt: (type: number, x: number, y: number) => number,

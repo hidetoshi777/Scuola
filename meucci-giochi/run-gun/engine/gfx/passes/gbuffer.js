@@ -217,7 +217,7 @@ export function createGBufferPass(gl, caps, size) {
         const key = c * 4096 + e;
         const up = open.get(key);
         if (up && up[3] < maxCells) { up[3]++; next.set(key, up); }
-        else { /** @type {[number, number, number, number]} */ const rect = [c, r, e - c, 1]; out.push(rect); next.set(key, rect); }
+        else { const rect = /** @type {[number, number, number, number]} */ ([c, r, e - c, 1]); out.push(rect); next.set(key, rect); }
         c = e;
       }
       open = next;

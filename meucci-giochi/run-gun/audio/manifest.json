@@ -10,6 +10,20 @@
       "loopXfade": 0.3,
       "gain": 1
     },
+    "music_day": {
+      "file": "amb/music_day.mp3",
+      "duration": 24.0,
+      "loop": true,
+      "loopXfade": 0.3,
+      "gain": 1
+    },
+    "music_boss": {
+      "file": "amb/music_boss.mp3",
+      "duration": 24.0,
+      "loop": true,
+      "loopXfade": 0.3,
+      "gain": 1
+    },
     "win": {
       "file": "amb/win.mp3",
       "duration": 3.0,
@@ -45,14 +59,23 @@
       "loop": true,
       "loopXfade": 0.3,
       "gain": 1
+    },
+    "amb_sea": {
+      "file": "amb/amb_sea.mp3",
+      "duration": 19.0,
+      "loop": true,
+      "loopXfade": 0.3,
+      "gain": 1
     }
   },
   "sfx": {
     "shot": {
       "files": [
-        "sfx/shot_1.mp3"
+        "sfx/shot_1.mp3",
+        "sfx/shot_2.mp3",
+        "sfx/shot_3.mp3"
       ],
-      "gain": 1.047,
+      "gain": 0.93,
       "pitchVar": 0.06,
       "max": 4,
       "rate": 14,
@@ -77,9 +100,11 @@
     },
     "hit_metal": {
       "files": [
-        "sfx/hit_metal_1.mp3"
+        "sfx/hit_metal_1.mp3",
+        "sfx/hit_metal_2.mp3",
+        "sfx/hit_metal_3.mp3"
       ],
-      "gain": 0.989,
+      "gain": 1.109,
       "pitchVar": 0.12,
       "max": 4,
       "rate": 16
@@ -107,9 +132,11 @@
     },
     "step": {
       "files": [
-        "sfx/step_1.mp3"
+        "sfx/step_1.mp3",
+        "sfx/step_2.mp3",
+        "sfx/step_3.mp3"
       ],
-      "gain": 0.38,
+      "gain": 0.4,
       "pitchVar": 0.12,
       "max": 2,
       "rate": 8
@@ -218,6 +245,16 @@
       "gain": 0.589,
       "pitchVar": 0.06,
       "max": 2
+    },
+    "low_hp": {
+      "files": [
+        "sfx/low_hp_1.mp3"
+      ],
+      "gain": 0.335,
+      "max": 1,
+      "cooldown": 0.4,
+      "rate": 2,
+      "burst": 2
     }
   },
   "sets": {
@@ -243,7 +280,8 @@
       "slide",
       "body_fall",
       "gun_drop",
-      "crash"
+      "crash",
+      "low_hp"
     ]
   },
   "scenes": {
@@ -264,7 +302,8 @@
       "ambience": "engine"
     },
     "pescatori": {
-      "music": "music"
+      "music": "music_day",
+      "ambience": "amb_sea"
     }
   }
 }

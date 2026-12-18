@@ -40,9 +40,10 @@ const SC = (pb, o) => scaleOf(o && o.unit !== undefined && o.unit !== null ? o.u
 function unlitOn(pb) { const m = pb.matId | 0; pb.brush({ mat: UNLIT }); return m; }
 const UNLIT = Object.freeze({ unlit: true });
 
-/** @typedef {import('../gfx/pixelbuf.js').PixelBuf} PixelBuf */
-/** @typedef {{ inks: ArrayLike<number>, emis?: number, seed?: number }} InkBase
- *   inks [darkest, +1, +2?] final tones (a missing third = the second) · emis 0..255 the px's own light (0) */
+/** @import { PixelBuf } from '../gfx/pixelbuf.js' */
+/** @typedef {{ inks: ArrayLike<number>, emis?: number, seed?: number, unlit?: boolean }} InkBase
+ *   inks [darkest, +1, +2?] final tones (a missing third = the second) · emis 0..255 the px's own light (0) ·
+ *   unlit: the px keep their albedo as the final tone (gfx/material.js) */
 
 const ink = (/** @type {ArrayLike<number>} */ inks, /** @type {number} */ i) => inks[Math.min(inks.length - 1, Math.max(0, i))];
 /** set the flat, unlit brush; returns what to restore */

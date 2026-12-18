@@ -35,9 +35,8 @@ import { draw as drawText, measure, FONT_UI, FONT_TINY, FONT_BOLD, createTypewri
 import { clamp, lerp, dampTo, approachRate, ease } from '../core/math.js';
 import { frameScale, scaleOf } from '../core/scale.js';
 
-/** @typedef {import('./uimock.js').UiBatch} UiBatch */
-/** @typedef {import('./font.js').Font} Font */
-/** @typedef {import('./font.js').TextOpts} TextOpts */
+/** @import { UiBatch } from './uimock.js' */
+/** @import { Font, TextOpts } from './font.js' */
 
 // ---------------------------------------------------------------------------------------------
 // The UI unit (how large the UI is drawn at a frame size)

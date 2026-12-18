@@ -36,7 +36,8 @@ import { scaleOf } from '../core/scale.js';
 import { snapPeriod } from '../core/period.js';
 import { CT, CLOOP } from './core.js';
 
-/** @typedef {import('./core.js').LiveCtx} LiveCtx
+/** @import { LiveCtx } from './core.js' */
+/** 
  * @typedef {{ kind: string, at: (x: number, y: number, out: Float32Array) => void,
  *   rows: (y0: number, n: number, x: number, out: Int16Array) => void,
  *   cols: (x0: number, n: number, step: number, y: number, out: Float32Array) => void,

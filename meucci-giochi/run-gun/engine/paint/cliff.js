@@ -31,7 +31,7 @@ import { formRelief, formFacet } from './form-frame.js';
 import { patternOf } from './form-material.js';
 import { paintSurface } from './form-surface.js';
 
-/** @typedef {import('../gfx/pixelbuf.js').PixelBuf} PixelBuf */
+/** @import { PixelBuf } from '../gfx/pixelbuf.js' */
 
 /** Result slot of facetCell(): the facet's id (an integer hash), `edge` = how near the px is to the next facet (0 on
  *  the border … 1 deep inside), cx / cy = the facet's own centre, nid = the id of that next facet. */

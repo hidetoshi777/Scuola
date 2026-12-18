@@ -1,0 +1,45 @@
+# refs/SOURCES.md — Creative Benchmarks, Model Lineage & Provenance Ledger
+
+Research and asset provenance record for `G:\Progetti_Giochi\run_gun` (following the global *"prima guarda come l'hanno fatto gli altri"* rule and the `diorama` / Flipper / Diorama Night model standard).
+
+**Originality Rule:** We study **techniques, architectures, timing ratios, and QA gates** from external works — we **never copy** code, artwork, sprites, audio, or copyrighted IP. All characters, levels, palettes, visuals, and audio in Run & Gun are 100% original.
+
+---
+
+## 1. External Creative & Technical Benchmarks Studied
+
+| # | Reference | Verified URLs / Repo | Exact Techniques Borrowed | Why We Borrow It for Run & Gun |
+|---|---|---|---|---|
+| **1a** | **Crab Dash** *(freemy.ai catalog)* | Catalog: `https://freemy.ai/en/works/crab-dash/`<br>Live: `https://playcrabdash.com/`<br>GitHub: `https://github.com/itsdannyt/crab-dash` | • Automated 60 Hz deterministic level-beatability & jump-precision solver (`tools/solver.js`, `tools/test-physics.js`)<br>• Zero-friction instant restart + checkpoint/practice telemetry<br>• Zero-build ESM dev + DPR-capped sprite caching + mobile landscape UX | Complements `?demo=1` with automated level-fairness & physics regression checks (`tools/playtest.mjs`) so level or physics tweaks never introduce impossible jumps or softlocks. |
+| **1b** | **CodeQuest** *(freemy.ai catalog)* | Catalog: `https://freemy.ai/en/works/codequest-survival/`<br>Live: `https://stark-52.github.io/codequest/`<br>GitHub: `https://github.com/Stark-52/codequest` | • Unified micro-combat hit triplet: `80–90 ms` white body flash (`flash = 0.08–0.09`) + decaying knockback (`kx *= 0.9`) + directional spark burst + screen shake trauma<br>• Dynamic `explore -> boss` soundtrack transition<br>• 100% procedural zero-dependency browser loop | Directly upgrades Run & Gun's flat enemy hit reactions (Troopers previously flashed only a 2×1 visor) and boss encounter drama without adding external runtime bloat. |
+| **1c** | **Hearthlight** *(freemy.ai catalog, architecture ref)* | Catalog: `https://freemy.ai/en/works/hearthlight/`<br>GitHub: `https://github.com/Hearthlight/hearthlight.github.io/blob/main/docs/ARCHITECTURE.md` | • Zero-bundler plain ES modules with explicit `docs/ARCHITECTURE.md` map<br>• Crisp integer-scaled pixels + phone-first ergonomic controller surface<br>• Automated bot playtesting across chapters | Validates our zero-build `src/` + `kit/` ESM split and mobile parity design for static `meucci-giochi/` deployment. |
+| **2** | **Dead Cells** *(Motion Twin — Thomas Vasseur & Gwenaël Massé)* | 3D-to-2D Pipeline: `https://www.gamedeveloper.com/production/art-design-deep-dive-using-a-3d-pipeline-for-2d-animation-in-i-dead-cells-i-`<br>Color & Normal Maps: `https://www.gamedeveloper.com/art/art-design-deep-dive-giving-back-colors-to-cryptic-worlds-in-dead-cells` | • Orthographic 3D-to-pixel rendering exporting paired **diffuse + normal maps** (matching `paintBlender` 3-pass + `sprite-stacking`)<br>• Hand-authored crisp environment normal maps (avoiding muddy auto-emboss)<br>• High-saturation foreground actors/projectiles over value-separated backgrounds<br>• `2–6` frame hitstop + exaggerated anticipation/smear poses | Solves Run & Gun's core readability challenge: combining rich deferred 2D lighting (`pixelcore`) with instant millisecond combat clarity during rain, darkness, and explosions. |
+| **3a** | **Celeste & `2d-platformer-jump-lab`** *(Maddy Thorson; kumi0708 MIT ref)* | GitHub (MIT): `https://github.com/kumi0708/2d-platformer-jump-lab`<br>Live: `https://kumi0708.github.io/2d-platformer-jump-lab/`<br>Local copy: `G:\Progetti_Giochi\_vendor\2d-platformer-jump-lab`<br>Design essays: Maddy Thorson (*Celeste & Forgiveness*, `maddymakesgames.com`; *TowerFall and Celeste Physics*) | • Fixed 60 Hz tick + input latch + buffer clear on `reset()`<br>• Asymmetric fall gravity + apex hang (`|vy| < 40 px/s`) + coyote (`0.1 s`) + jump buffer (`0.1 s`)<br>• Ceiling corner correction (`4 px`) + airborne-only ledge step-up (`4 px`) + wall-jump (`3 px` probe, kick lock) + wall slide<br>• 1 px integer step movement with sub-pixel remainder (`rx, ry`)<br>• Feet-anchored squash & stretch decoupled from hitbox | Sets the gold-standard platformer feel checklist; closes Run & Gun's remaining feel bugs (respawn buffer leak, slide/catwalk conflict, symmetric held-fall floatiness, missing wall-slide pose). |
+| **3b** | **Huntdown** *(Easy Trigger — Tommy Gustafsson & Andreas Rehnberg)* | Studio/Interviews: `easytrigger.com`, `gamesindustry.biz` | • Strict ~160–256 nocturnal color palette discipline paired with localized dynamic lighting (neon/muzzle/explosions) and multi-layer parallax<br>• Exaggerated silhouette poses, clear attack telegraphing, and heavy upper-body + weapon recoil with damped recovery frames<br>• **Dynamic audio ducking** (attenuating ambient noise during gunfire/impacts) | Aligns 1:1 with Run & Gun's 16-bit cyber-noir run-and-gun identity (`<= 256` LUT palette + dynamic lights) and introduces WebAudio ducking + upper-body recoil for arcade punch. |
+
+*(Additional `freemy.ai/en/types/games/` works inspected during discovery: `afterlight`, `embervale`, `lampward`, `bloom-hop`, `palette-rider`.)*
+
+---
+
+## 2. Internal "Model Project" Lineage (3D -> 2D Standard Transfer)
+
+| Internal Benchmark | Source Artifacts Inspected | Standard Ported to Run & Gun 2D Model |
+|---|---|---|
+| **Flipper NEON 2049** | `G:\Scuola\meucci-giochi\MODELLO_GRAFICA_3D.md`<br>`G:\Scuola\meucci-giochi\flipper-2049\design\LOOK.md`<br>`G:\Scuola\meucci-giochi\flipper-2049\design\verification.md` | • Living model doc + confirmed traps log -> `MODELLO_GRAFICA_2D.md`<br>• Concrete numeric `LOOK.md` + `design/verification.md` audit trail<br>• Automated physics/self-test harness (`simula_2049` / `runSelfTests()`) -> `tools/playtest.mjs`<br>• Anti-stutter contract (progressive loader, pre-warm, no `backdrop-filter: blur()`, `rAF` first + `try/catch`, WebAudio `start` before `stop`)<br>• ElevenLabs SFX pipeline + short punchy combat samples |
+| **Diorama Night Acireale** | `g:\Bot di Trading\trading_system\progetti_personali\acireale-diorama\LOOK.md` & `README.md`<br>`threejs-diorama-playbook/SKILL.md`<br>`threejs-blender-quality-loop/SKILL.md` + `THREEJS.md` | • Single source of truth for layout/collisions<br>• Deterministic `f(t)` / `?t=` capture contracts & before/after strips<br>• Real-GPU visual checks + mobile viewport/HUD overlap verification (`ingombro_comandi.py` equivalent)<br>• **Fresh Independent Visual Critic loop (`<= 5` rounds)**<br>• Reusable playbook packaged as a global skill (`pixel-2d-playbook`) |
+| **Diorama Skill v5.7** | `G:\Progetti_Giochi\_vendor\diorama\SKILL.md` | • Disk-persisted state (`DECISIONS.md`, `LOOK.md`, `refs/SOURCES.md`, `CREDITS.md`, `design/verification.md`) surviving context compaction<br>• 4-beat action timing grammar (`wind-up -> contact -> follow -> recover`) |
+| **Existing 2D Seed** | `G:\Scuola` git `48c0bff:meucci-giochi/MODELLO_GRAFICA_2D.md`<br>`G:\Progetti_Giochi\run_gun\tools\pagella.mjs`<br>`pixelcore-windows-workflow/SKILL.md` | • `pagella.mjs` multi-level visual metrics (`flat`, `largestFlat`, `contrast`, `hueEntropy`, `palette`, live normals %)<br>• 3-backend WebGL2 verification (`vulkan`, `hardware` D3D11, `swiftshader --q=low`) + Mali `S0032` GLSL compliance |
+
+---
+
+## 3. Vendored Tooling & Asset Provenance Ledger
+
+| Component | Source / Local Path | License | Usage in Run & Gun |
+|---|---|---|---|
+| **pixelcore** (0.2.0 + 15 local WebGL2/D3D11/Mali patches) | `github.com/xikhar/pixelcore` (`G:\Progetti_Giochi\_vendor\pixelcore`, patched copy in `run_gun/engine/`) | MIT | Core WebGL2 deferred-lighting 2D pixel engine |
+| **pixelfx** (adapted compact game-ready forks) | `G:\Progetti_Giochi\_vendor\pixelfx` | MIT / local skill library | Procedural combat VFX (`kit/fx_manager.js`, `fx/*.js`), rewritten/trimmed to `<= 128×104` |
+| **sprite-stacking** | `github.com/danielwh2/sprite-stacking` (`G:\Progetti_Giochi\_vendor\sprite-stacking`) | MIT | Pre-sliced 16–32 angle G-buffer vehicles/drones/barricades for `fuga.js` (`tools/stack/veicoli.py` -> `assets/stack_data.js`) |
+| **2d-platformer-jump-lab** (reference parameters only) | `github.com/kumi0708/2d-platformer-jump-lab` (`G:\Progetti_Giochi\_vendor\2d-platformer-jump-lab`) | MIT | Calibration reference for forgiveness timings & physics tests |
+| **Blender 3-Pass Props & Boss Hulls** | Authored Python scripts in `tools/blender/*.py` (Blender 5.2+ headless) | Original | Procedural normal+material+depth pixel assets (`assets/cisterna_blender.js`, boss hulls) |
+| **Audio (SFX, Ambience, Music)** | Generated via ElevenLabs (`tools/genera_suoni.py` + `tools/elabora_suoni.py`) | User-generated / commercial-cleared via ElevenLabs | `audio/*.mp3` + `audio/manifest.json` |
+| **Sprites, Levels, Palettes, UI, Story** | Authored in `run_gun/` (`src/`, `kit/`, `fuga.js`, `menu.js`) | 100% Original | No ripped sprites, no third-party copyrighted art or characters |

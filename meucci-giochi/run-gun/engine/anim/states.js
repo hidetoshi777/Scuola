@@ -429,7 +429,7 @@ export function createClothTail(o = {}) {
     /**
      * One tick with the anchor at world (ax, ay) and the wearer moving at (vx, vy) px/s, facing `facing`.
      * @param {number} dt @param {number} ax @param {number} ay @param {number} vx @param {number} vy @param {number} facing
-     * @param {import('./chain.js').WindFn | null} [windFn] a wind field instead of the built-in breeze
+     * @param {import('../phys/verlet.js').WindFn | null} [windFn] a wind field instead of the built-in breeze
      */
     update(dt, ax, ay, vx, vy, facing, windFn = null) {
       if (!I[0]) tail.reset(ax, ay, facing);
@@ -442,9 +442,9 @@ export function createClothTail(o = {}) {
     },
     /**
      * update() with the anchor read from a figure joint: after R.build(), with the root the figure is drawn at.
-     * @param {{ J: any, H: number, at: (u: number, v: number, out: Float64Array) => any, fig: { facing: number } }} R
+     * @param {{ J: any, H: number, L?: number, at: (u: number, v: number, out: Float64Array) => any, fig: { facing: number } }} R
      * @param {number} x @param {number} y @param {number} dt @param {number} [vx] @param {number} [vy]
-     * @param {import('./chain.js').WindFn | null} [windFn]
+     * @param {import('../phys/verlet.js').WindFn | null} [windFn]
      */
     follow(R, x, y, dt, vx = 0, vy = 0, windFn = null) {
       const J = R.J, i = side ? 1 : 0;
@@ -488,7 +488,7 @@ export function createClothTail(o = {}) {
 // =====================================================================================================
 
 /**
- * @typedef {import('./body.js').BipedOptions & {
+ * @typedef {Partial<import('./body.js').BipedOptions> & {
  *   states?: StatesOptions,
  *   cloth?: ClothTailOptions | false,
  *   ground?: (x: number, y: number) => number,
@@ -517,7 +517,8 @@ export function createClothTail(o = {}) {
  * @param {HeroOptions} o
  */
 export function createHero(o) {
-  const R = o.rig ?? createBiped({ z: Z.HERO, ...o });
+  // without a rig the caller gave the biped options (skin, top, outline...): see HeroOptions
+  const R = o.rig ?? createBiped(/** @type {import('./body.js').BipedOptions} */ ({ z: Z.HERO, ...o }));
   /** @type {BodyPlan | null} */
   const plan = o.plan ?? (o.machine === 'body' ? bipedPlan(R, o.states) : null);
   if (o.rig && !plan) throw new Error('createHero: a `rig` needs a `plan` (its poses and apply(rig, S, a): see anim/bodyplan.js quadrupedPlan)');
@@ -542,7 +543,7 @@ export function createHero(o) {
     },
     /**
      * One fixed tick. `a` is the controller's anim record ({ x, y (feet), vx, vy, facing, grounded, state }).
-     * @param {number} dt @param {StateInput & { x: number, y: number }} a @param {import('./chain.js').WindFn | null} [windFn]
+     * @param {number} dt @param {StateInput & { x: number, y: number }} a @param {import('../phys/verlet.js').WindFn | null} [windFn]
      */
     update(dt, a, windFn = null) {
       if (!I[0]) hero.reset(a.x, a.y, a.facing);

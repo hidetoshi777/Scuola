@@ -29,7 +29,7 @@
 import { hash2, valueNoise } from '../core/rng.js';
 import { scaleOf } from '../core/scale.js';
 
-/** @typedef {import('../world/bake.js').Surface} Surface */
+/** @import { Surface } from '../world/bake.js' */
 
 /**
  * Should this solid px be REMOVED to give the mass a natural silhouette? Undersides erode 0..`under` px in scallops

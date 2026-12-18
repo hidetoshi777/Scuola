@@ -4,7 +4,7 @@ sfx: taglio del silenzio iniziale, mono, picco -3 dBFS, 96k; il gain del manifes
 della sua classe (LUFS-M massimo, references/sound.md par. 7). Letti (ambienza, musica): generati gia' in loop,
 quindi solo un guadagno costante (niente loudnorm, che rompe la cucitura) verso il bersaglio LUFS-I.
 """
-import json, re, subprocess
+import json, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -13,14 +13,15 @@ FF = ["ffmpeg", "-hide_banner", "-nostats", "-y"]
 
 # id sfx -> (file sorgenti, bersaglio LUFS-M, opzioni manifest)
 SFX = {
-    "shot": (["shot"], -22, {"pitchVar": 0.06, "max": 4, "rate": 14, "burst": 4}),
+    "shot": (["shot", "shot_2", "shot_3"], -22, {"pitchVar": 0.06, "max": 4, "rate": 14, "burst": 4}),
     "enemy_shot": (["enemy_shot"], -23, {"pitchVar": 0.08, "max": 4}),
     "explosion": (["explosion", "explosion_2"], -17, {"pitchVar": 0.08, "max": 3}),
-    "hit_metal": (["hit_metal"], -22, {"pitchVar": 0.12, "max": 4, "rate": 16}),
+    "hit_metal": (["hit_metal", "hit_metal_2", "hit_metal_3"], -22, {"pitchVar": 0.12, "max": 4, "rate": 16}),
     "hurt": (["hurt"], -18, {"pitchVar": 0.04}),
     "jump": (["jump"], -28, {"pitchVar": 0.08}),
     "land": (["land"], -27, {"pitchVar": 0.08}),
-    "step": (["step"], -31, {"pitchVar": 0.12, "max": 2, "rate": 8}),
+    "step": (["step", "step_2", "step_3"], -31, {"pitchVar": 0.12, "max": 2, "rate": 8}),
+    "low_hp": (["low_hp"], -25, {"max": 1, "cooldown": 0.4, "rate": 2, "burst": 2}),
     "splash": (["splash"], -19, {}),
     "pickup_heart": (["pickup_heart"], -24, {}),
     "pickup_weapon": (["pickup_weapon"], -22, {}),
@@ -37,7 +38,14 @@ SFX = {
     "crash": (["crash"], -18, {"pitchVar": 0.06, "max": 2}),
 }
 BEDS = {  # id -> (sezione, bersaglio LUFS-I)
-    "rain_harbor": ("ambience", -28), "rain_roof": ("ambience", -28), "storm": ("ambience", -27), "engine": ("ambience", -26), "music": ("music", -22),
+    "rain_harbor": ("ambience", -28),
+    "rain_roof": ("ambience", -28),
+    "storm": ("ambience", -27),
+    "engine": ("ambience", -26),
+    "amb_sea": ("ambience", -28),
+    "music": ("music", -22),
+    "music_day": ("music", -22),
+    "music_boss": ("music", -22),
 }
 STINGERS = {"win": -19}
 
@@ -61,7 +69,8 @@ def lufs_i(path):
 
 
 def durata(path):
-    return float(re.search(r"Duration: (\d+):(\d+):([\d.]+)", run(["ffmpeg", "-hide_banner", "-i", str(path)])).expand(r"\3")) + 0  # < 1 min
+    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", run(["ffmpeg", "-hide_banner", "-i", str(path)]))
+    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
 
 
 def sfx(nome_src, dest):
@@ -73,33 +82,70 @@ def sfx(nome_src, dest):
     tmp.unlink()
 
 
-man = {"meta": {"sfxPeakDb": -3}, "music": {}, "ambience": {}, "sfx": {}, "sets": {"core": list(SFX)},
-       "scenes": {"porto": {"music": "music", "ambience": "rain_harbor"}, "tetti": {"music": "music", "ambience": "rain_roof"}, "centrale": {"music": "music", "ambience": "storm"}, "fuga": {"music": "music", "ambience": "engine"}}}
-rep = []
-for sid, (srcs, target, extra) in SFX.items():
-    files, misure = [], []
-    for k, s in enumerate(srcs):
-        rel = f"sfx/{sid}_{k + 1}.mp3"
-        sfx(s, OUT / rel)
-        files.append(rel)
-        misure.append(lufs_m_max(OUT / rel))
-    m = sum(misure) / len(misure)
-    gain = min(1.25, 10 ** ((target - m) / 20))
-    man["sfx"][sid] = {"files": files, "gain": round(gain, 3), **extra}
-    rep.append(f"{sid:12s} M {m:6.1f} -> gain {gain:.3f}")
-for sid, (sez, target) in BEDS.items():
-    src, rel = SRC / f"{sid}.mp3", f"amb/{sid}.mp3"
-    vol = target - lufs_i(src)
-    run(FF + ["-i", str(src), "-af", f"volume={vol:.2f}dB,alimiter=limit=0.89", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "128k", str(OUT / rel)])
-    d = float(re.search(r"Duration: \d+:\d+:([\d.]+)", run(["ffmpeg", "-hide_banner", "-i", str(OUT / rel)])).group(1))
-    man[sez][sid] = {"file": rel, "duration": round(d, 2), "loop": True, "loopXfade": 0.3, "gain": 1}
-    rep.append(f"{sid:12s} I {target - vol:6.1f} -> {vol:+.1f} dB, {d:.1f} s")
-for sid, target in STINGERS.items():
-    src, rel = SRC / f"{sid}.mp3", f"amb/{sid}.mp3"
-    vol = target - lufs_i(src)
-    run(FF + ["-i", str(src), "-af", f"volume={vol:.2f}dB,alimiter=limit=0.89", "-c:a", "libmp3lame", "-b:a", "128k", str(OUT / rel)])
-    d = float(re.search(r"Duration: \d+:\d+:([\d.]+)", run(["ffmpeg", "-hide_banner", "-i", str(OUT / rel)])).group(1))
-    man["music"][sid] = {"file": rel, "duration": round(d, 2), "loop": False, "gain": 1}
-    rep.append(f"{sid:12s} stinger {vol:+.1f} dB")
-(OUT / "manifest.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
-print("\n".join(rep))
+if __name__ == "__main__":
+    no_manifest = "--no-manifest" in sys.argv
+    skip_existing = "--skip-existing" in sys.argv
+    solo = {a for a in sys.argv[1:] if not a.startswith("--")}
+
+    man = {
+        "meta": {"sfxPeakDb": -3},
+        "music": {},
+        "ambience": {},
+        "sfx": {},
+        "sets": {"core": list(SFX)},
+        "scenes": {
+            "porto": {"music": "music", "ambience": "rain_harbor"},
+            "tetti": {"music": "music", "ambience": "rain_roof"},
+            "centrale": {"music": "music", "ambience": "storm"},
+            "fuga": {"music": "music", "ambience": "engine"},
+            "pescatori": {"music": "music_day", "ambience": "amb_sea"},
+        },
+    }
+    rep = []
+    for sid, (srcs, target, extra) in SFX.items():
+        if solo and sid not in solo:
+            continue
+        files, misure = [], []
+        for k, s in enumerate(srcs):
+            rel = f"sfx/{sid}_{k + 1}.mp3"
+            dest = OUT / rel
+            if not (skip_existing and dest.exists()):
+                sfx(s, dest)
+            files.append(rel)
+            misure.append(lufs_m_max(dest))
+        m = sum(misure) / len(misure)
+        gain = min(1.25, 10 ** ((target - m) / 20))
+        man["sfx"][sid] = {"files": files, "gain": round(gain, 3), **extra}
+        rep.append(f"{sid:12s} M {m:6.1f} -> gain {gain:.3f} ({len(files)} files)")
+    for sid, (sez, target) in BEDS.items():
+        if solo and sid not in solo:
+            continue
+        src, rel = SRC / f"{sid}.mp3", f"amb/{sid}.mp3"
+        dest = OUT / rel
+        if not (skip_existing and dest.exists()):
+            vol = target - lufs_i(src)
+            run(FF + ["-i", str(src), "-af", f"volume={vol:.2f}dB,alimiter=limit=0.89", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "128k", str(dest)])
+        else:
+            vol = 0.0
+        d = durata(dest)
+        man[sez][sid] = {"file": rel, "duration": round(d, 2), "loop": True, "loopXfade": 0.3, "gain": 1}
+        rep.append(f"{sid:12s} I {lufs_i(dest):6.1f} (vol {vol:+.1f} dB), {d:.2f} s")
+    for sid, target in STINGERS.items():
+        if solo and sid not in solo:
+            continue
+        src, rel = SRC / f"{sid}.mp3", f"amb/{sid}.mp3"
+        dest = OUT / rel
+        if not (skip_existing and dest.exists()):
+            vol = target - lufs_i(src)
+            run(FF + ["-i", str(src), "-af", f"volume={vol:.2f}dB,alimiter=limit=0.89", "-c:a", "libmp3lame", "-b:a", "128k", str(dest)])
+        else:
+            vol = 0.0
+        d = durata(dest)
+        man["music"][sid] = {"file": rel, "duration": round(d, 2), "loop": False, "gain": 1}
+        rep.append(f"{sid:12s} stinger {vol:+.1f} dB")
+    if not no_manifest and not solo:
+        (OUT / "manifest.json").write_text(json.dumps(man, indent=2), encoding="utf-8")
+    print("\n".join(rep))
+    if no_manifest:
+        print("--- MANIFEST_SNIPPET ---")
+        print(json.dumps({"music": man["music"], "ambience": man["ambience"], "sfx": man["sfx"]}, indent=2))

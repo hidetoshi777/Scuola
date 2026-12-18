@@ -35,7 +35,7 @@ import { snapPeriod } from '../core/period.js';
 import { instSeed, CT, CLOOP, DSTRIDE, D_GUST } from '../live/core.js';
 import { splashType } from './emitters.js';
 
-/** @typedef {import('../live/core.js').LiveKit} LiveKit @typedef {import('../live/core.js').LiveCtx} LiveCtx */
+/** @import { LiveKit, LiveCtx } from '../live/core.js' */
 
 const GREYS = [0xe0e0e0, 0x8c8c8c, 0x606060];
 const TAU = Math.PI * 2;
@@ -47,7 +47,7 @@ const K_HIT = 0.12, HIT_MAX = 60;
 /**
  * @param {{ x: number, y: number, w: number, cols?: number, tension?: number, damping?: number, spread?: number,
  *   amp?: number, swell?: number, depth?: number, colors?: number[], front?: boolean, z?: number, seed?: number,
- *   gain?: number, splash?: boolean | string | number,
+ *   gain?: number, unit?: any, splash?: boolean | string | number,
  *   mirror?: boolean | { alpha?: number, depth?: number, tint?: number, row?: number, jitter?: number, gap?: number,
  *     stretch?: number, src?: ArrayLike<number> | null, rate?: number } }} o
  *   x, y, w: the rest line (world px); cols: columns (w / 4); tension 1/s^2 (18), damping 1/s (2.4), spread columns/s
