@@ -39,7 +39,7 @@ import { scaleOf } from '../core/scale.js';
 import { bodyOf } from './movers.js';
 import { floatSpan } from '../fxkit/water.js';
 
-/** @typedef {import('./core.js').LiveKit} LiveKit @typedef {import('./core.js').LiveCtx} LiveCtx */
+/** @import { LiveKit, LiveCtx } from './core.js' */
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (v < lo ? lo : v > hi ? hi : v);
 

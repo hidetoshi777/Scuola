@@ -1,14 +1,5 @@
 # Run & Gun (prototipo su pixelcore)
 
-> **Nel repo Giochi Meucci.** Qui c'è la versione web (`index.html`, gioco nel browser col motore pixelcore in
-> `engine/`) e in `godot/` i sorgenti della versione Godot 4.7 (livelli 4 «Il faro» e 6 «La giungla» col boss
-> Guardiano): `godot/progetto` si apre con Godot, `godot/sprites_src` cuoce livelli e boss
-> (`node sprites_src/giungla.mjs`, `node sprites_src/guardiano.mjs`; gli import puntano al motore in `../engine` e
-> agli script di `pixelcore`, da sistemare se si cambia cartella). Il metodo grafico è in
-> [`../MODELLO_GRAFICA_2D.md`](../MODELLO_GRAFICA_2D.md); le foto prima/dopo del giro grafico sono in `grafica/`.
-> Funziona meglio in Chrome (in Windows col backend Vulkan, vedi sotto); senza il server locale la classifica resta
-> nel browser e i livelli Godot non si aprono dal menu.
-
 Doppio clic su `GIOCA.bat`. Apre Chrome a schermo intero (Esc o F per uscire) con il backend grafico Vulkan e un profilo separato:
 con le impostazioni normali di Chrome (Direct3D 11) lo shader principale del motore non si avvia. Il lanciatore toglie anche
 il blocco dell'audio, così i suoni partono anche se si gioca solo col pad.

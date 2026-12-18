@@ -279,6 +279,9 @@ export function prebuildPaletteLUT(palette, o = {}) {
   if (!colors) return Promise.resolve(null);
   const builder = createPaletteLUTBuilder(colors);
   const sliceMs = o.sliceMs ?? 4;
+  // declared before the async body reads it (it reads it only after the first await, when it is set below)
+  /** @type {{ builder: typeof builder, promise: Promise<PaletteLUT|null> }} */
+  let entry;
   const promise = (async () => {
     while (!builder.done) {
       await nextTask();
@@ -289,7 +292,7 @@ export function prebuildPaletteLUT(palette, o = {}) {
     finish(palette, builder.lut);
     return builder.lut;
   })();
-  const entry = { builder, promise };
+  entry = { builder, promise };
   building.set(palette, entry);
   return promise;
 }
@@ -373,7 +376,7 @@ export function oklabToHex(L, A, B) {
  * equal parameter steps along the anchor polyline (so 2 anchors = a straight Oklab gradient, 3+ = a bent one: hue
  * shift across the ramp, e.g. cool shadows → warm lights). With ONE anchor the ramp spreads ±`spread` in L around it
  * (default 0.3), chroma tapering toward both ends.
- * @param {number[]} anchors 0xRRGGBB, at least 1
+ * @param {ReadonlyArray<number>} anchors 0xRRGGBB, at least 1
  * @param {number} steps colours to produce (≥ 2 for a ramp; 1 = the first anchor)
  * @param {{ spread?: number }} [o]
  * @returns {number[]}
@@ -415,7 +418,7 @@ export function greyRamp(n = 16, lo = 0.15, hi = 0.96) {
 
 /**
  * Flatten ramps (and loose colours) into one palette: duplicates removed, order kept, at most 256 colours.
- * @param {{ ramps?: Array<number[] | { anchors: number[], steps: number, spread?: number }>, colors?: number[], grey?: number }} spec
+ * @param {{ ramps?: Array<ReadonlyArray<number> | { anchors: ReadonlyArray<number>, steps: number, spread?: number }>, colors?: number[], grey?: number }} spec
  *   ramps: colour arrays or rampFrom() specs · colors: single entries (accents, the darkest tone…) · grey: add a
  *   neutral ramp of that many steps
  * @returns {number[]}
@@ -435,7 +438,7 @@ export function buildPalette(spec) {
  *     console.log(p.paletteBudget(SPEC).message); })"
  *
  * Keep the spec in a module of its own (no DOM) so this one-liner and the page share it.
- * @param {{ ramps?: Array<number[] | { anchors: number[], steps: number, spread?: number }>, colors?: number[], grey?: number,
+ * @param {{ ramps?: Array<ReadonlyArray<number> | { anchors: ReadonlyArray<number>, steps: number, spread?: number }>, colors?: number[], grey?: number,
  *   names?: string[] }} spec  buildPalette's spec; `names` labels the ramps in the report (default "ramp <i>")
  * @param {{ near?: number, twin?: number }} [o] near = count at which the message warns (224) · twin = Oklab distance
  *   under which two colours count as near-twins (0.012 ≈ invisible after the snap)
@@ -449,7 +452,8 @@ export function paletteBudget(spec, o = {}) {
   const add = (/** @type {number} */ c) => { c = c & 0xffffff; if (seen.has(c)) return 0; seen.add(c); out.push(c); return 1; };
   const names = (spec && spec.names) || [];
   ((spec && spec.ramps) || []).forEach((r, i) => {
-    const cols = Array.isArray(r) ? r : rampFrom(r.anchors, r.steps, { spread: r.spread });
+    // ('anchors' in r, not Array.isArray: that one does not narrow a frozen / readonly ramp)
+    const cols = 'anchors' in r ? rampFrom(r.anchors, r.steps, { spread: r.spread }) : r;
     let a = 0;
     for (const c of cols) a += add(c);
     ramps.push({ name: names[i] ?? `ramp ${i}`, size: cols.length, adds: a });

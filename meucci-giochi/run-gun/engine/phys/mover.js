@@ -37,9 +37,9 @@ export const LIFT_MOMENTUM_TIME = 0.1;
 /** Round half away from zero (Math.round is asymmetric for negatives). */
 const roundSym = (/** @type {number} */ v) => (v >= 0 ? Math.floor(v + 0.5) : -Math.floor(-v + 0.5));
 
+/** @import { Tilemap } from './tilemap.js' */
 /**
  * @typedef {(dir: number, actor: Actor) => void} CollideCallback   dir = -1/+1 along the moved axis
- * @typedef {import('./tilemap.js').Tilemap} Tilemap
  */
 
 export class Actor {
@@ -113,7 +113,7 @@ export class Actor {
     /** dy/dx of the ground underfoot (tile slopes and heightfields; 0 flat or airborne): + = it goes DOWN to the
      *  right. Math.atan(groundSlope) is the angle. */
     this.groundSlope = 0;
-    /** TILE kind underfoot (EMPTY in the air) */
+    /** TILE kind underfoot (EMPTY in the air) @type {number} */
     this.groundKind = TILE.EMPTY;
     /** material id underfoot (grid material or the ridden solid's) — pick footstep / landing sounds from this */
     this.groundMat = 0;
@@ -340,7 +340,7 @@ export class Actor {
     this.riding = riding;
 
     // what is underfoot (centre first, then the corners)
-    let gk = TILE.EMPTY, gm = 0, slope = 0, gslope = 0;
+    let gk = /** @type {number} */ (TILE.EMPTY), gm = 0, slope = 0, gslope = 0;
     if (ground) {
       if (tm.kindAtPx(x + w - 1, footY) === TILE.SLOPE_R) slope = 1;
       else if (tm.kindAtPx(x, footY) === TILE.SLOPE_L) slope = -1;

@@ -37,7 +37,7 @@ import { formPlane, formRidged, formFlat, formBevel } from './form-frame.js';
 import { patternOf } from './form-material.js';
 import { paintSurface } from './form-surface.js';
 
-/** @typedef {import('../gfx/pixelbuf.js').PixelBuf} PixelBuf */
+/** @import { PixelBuf } from '../gfx/pixelbuf.js' */
 
 const nb = (/** @type {number} */ v) => Math.round((v < -1 ? -1 : v > 1 ? 1 : v) * 127 + 128);
 /** one px through the brush (z-tested) with its own normal @param {PixelBuf} pb */

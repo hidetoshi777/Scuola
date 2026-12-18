@@ -277,7 +277,7 @@ function blendKey(out, a, b, key, k) {
 }
 
 /** @param {any} v */
-const isNumArray = (v) => (Array.isArray(v) || ArrayBuffer.isView(v)) && v.length > 0 && typeof v[0] === 'number';
+const isNumArray = (v) => (Array.isArray(v) || ArrayBuffer.isView(v)) && /** @type {ArrayLike<any>} */ (v).length > 0 && typeof v[0] === 'number';
 
 /**
  * SPILLS FROM WHAT GLOWS: the clusters of emissive px of a baked buffer → env.areas entries, so a lit opening, a

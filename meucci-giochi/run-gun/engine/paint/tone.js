@@ -17,7 +17,7 @@ import { hexToOklab, oklabToHex } from '../core/math.js';
 
 /**
  * Ramp colour by integer step, clamped to the ramp. Solves: "shade by steps, not by maths" — every shade a painter
- * writes is a ramp entry. @param {number[]} ramp @param {number} i step (rounded down toward 0 when fractional)
+ * writes is a ramp entry. @param {ArrayLike<number>} ramp @param {number} i step (rounded down toward 0 when fractional)
  */
 export const rampAt = (ramp, i) => ramp[i <= 0 ? 0 : i >= ramp.length - 1 ? ramp.length - 1 : i | 0];
 

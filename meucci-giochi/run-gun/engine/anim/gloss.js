@@ -102,8 +102,8 @@ export function glintStrength(nx, ny, nz, lx, ly, lz, sharp = 16) {
 /**
  * @typedef {Object} GlintLight
  * @property {number} [x] @property {number} [y]   a point light (world px) …
- * @property {number} [h]                         … its height toward the camera, px (default 40: in front of the play plane)
- * @property {number} [reach]                     … and its reach, px (0 or omitted = no falloff)
+ * @property {number} [h]                         - its height toward the camera, px (default 40: in front of the play plane)
+ * @property {number} [reach]                     - and its reach, px (0 or omitted = no falloff)
  * @property {number} [dx] @property {number} [dy] @property {number} [dz]   or a direction TO the light (sun, moon):
  *                                                set dx / dy (screen, y down) and leave x / y undefined
  */

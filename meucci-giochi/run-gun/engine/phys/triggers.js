@@ -15,7 +15,7 @@
 //
 // Boxes are { x, y, w, h } in world px, top-left; touching edges do not overlap (a box covers [x, x + w)).
 
-/** @typedef {{ x: number, y: number, w: number, h: number }} Box */
+/** @import { Box } from '../world/entity.js' */
 
 /**
  * Two boxes overlap (edges that only touch do not). `pad` grows box b on every side (a forgiving pickup).

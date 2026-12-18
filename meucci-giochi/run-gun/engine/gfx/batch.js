@@ -45,7 +45,7 @@ import { Z, zToByte } from './depth.js';
 
 const DEFAULT_ZB = zToByte(Z.ACTOR);
 import {
-  BATCH_VS, BATCH_FS, T_RECT, T_RECT_ROT, T_LINE, T_CAPSULE, T_CIRCLE, T_ELLIPSE, T_QUAD, T_TRI,
+  BATCH_VS, BATCH_FS, T_RECT, T_RECT_ROT, T_LINE, T_CAPSULE, T_CIRCLE, T_ELLIPSE, T_QUAD, T_TRI, T_NRECT,
 } from './shaders/batch.glsl.js';
 
 const WORDS = 12;            // 32-bit words per instance
@@ -187,7 +187,7 @@ export const liveStyle = (s) => /** @type {any} */ (new LiveStyle(s));
  * @property {number} [z]        depth 0..1 (depth.js Z constants). Default: batch.defaultZ (Z.ACTOR of the renderer's depth model)
  * @property {number} [occ]      occluder opacity for the 2D light, 0..255. Default 0
  * @property {number} [emis]     emissive 0..255 (255 = 4× albedo radiance). Default 0
- * @property {number|null} [outline]  0xRRGGBB for a 1 px inner outline band, or null
+ * @property {number|null} [outline]  24-bit RGB for a 1 px inner outline band, or null
  * @property {'flat'|'round'|'bevel'} [shade]  normal mode. Default 'flat'
  * @property {number|null} [emisGI]  0..255: the constant emissive level the 2D light (GI) is fed with instead of
  *   `emis`, which then only drives the pixel's own glow and the bloom (see the header). 0 = casts no light;
@@ -370,6 +370,22 @@ export class Batch {
     u[i + 8] = pack(color, this._s[S_OCC]);
     u[i + 10] = this._s[S_OW];
     f[i + 11] = (w < h ? w : h) * 0.5;
+    return this;
+  }
+
+  /**
+   * (run_gun) Axis-aligned rectangle that carries its OWN normal (nx, ny in -1..1, screen x right / y down; 0, 0 =
+   * facing the viewer): the runs of a pre-baked sprite (sprite stacking) get lit as a solid without a dome per run.
+   */
+  nrect(x, y, w, h, color, nx, ny) {
+    if (w <= 0 || h <= 0) return this;
+    const i = this._next(), f = this._f, u = this._u;
+    f[i] = x; f[i + 1] = y; f[i + 2] = x + w; f[i + 3] = y + h;
+    f[i + 4] = nx; f[i + 5] = ny; f[i + 6] = 0; f[i + 7] = 0;
+    u[i + 8] = pack(color, this._s[S_OCC]);
+    u[i + 9] = ((this._s[S_SW] & ~F_OUTLINE) | (T_NRECT << 16)) >>> 0;
+    u[i + 10] = this._s[S_OW];
+    f[i + 11] = 0.5;
     return this;
   }
 

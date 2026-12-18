@@ -22,9 +22,9 @@
 
 import { unitOf } from '../core/scale.js';
 
+/** @import { WindFn } from '../phys/verlet.js' */
 /**
  * @typedef {(x: number, y: number) => boolean} SolidFn      true where a point may not be (tilemap.solidAt)
- * @typedef {(x: number, y: number, out: Float32Array) => void} WindFn   writes wind velocity px/s into out[0..1]
  *
  * @typedef {Object} ChainOptions
  * @property {number} [gravity]     px/s² (+ = down). Default 300

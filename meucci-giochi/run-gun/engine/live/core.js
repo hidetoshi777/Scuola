@@ -47,7 +47,8 @@ import { createWindField } from '../phys/verlet.js';
 import { DEPTH, zToByte } from '../gfx/depth.js';
 import { makeStyle, LINE_STRIDE } from '../gfx/batch.js';
 
-/** @typedef {(x: number, y: number, out: Float32Array) => void} WindFn
+/** @import { WindFn } from '../phys/verlet.js' */
+/**
  * @typedef {{ sample: WindFn, at: (x: number, y: number) => number, update: (dt: number) => void, time: number,
  *   puff: (x: number, y: number, r: number, vx: number, vy: number, life?: number) => void, loopT: number }} Wind
  *   at(): the x wind in about -1..1

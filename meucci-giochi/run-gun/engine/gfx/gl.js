@@ -159,6 +159,16 @@ void main() {
  * @property {(values: Record<string, any>) => void} set       set uniforms by name (numbers, arrays, textures via {tex, unit})
  */
 
+/** The GPU's name for error messages ('' when the driver hides it). */
+function gpuName(/** @type {WebGL2RenderingContext} */ gl) {
+  try {
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Compile + link a program. Throws with annotated source on error.
  * Uniforms are introspected so `set({u_name: value})` picks the right gl.uniform* call.
@@ -169,15 +179,6 @@ void main() {
  * @param {string} [name]
  * @returns {Program}
  */
-function gpuName(/** @type {WebGL2RenderingContext} */ gl) {
-  try {
-    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-    return String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
-  } catch {
-    return '';
-  }
-}
-
 export function createProgram(gl, vsSource, fsSource, name = 'program') {
   const vs = compileShader(gl, gl.VERTEX_SHADER, vsSource, name + '.vs');
   const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSource, name + '.fs');

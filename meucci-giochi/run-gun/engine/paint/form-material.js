@@ -35,7 +35,7 @@ import { clumpTone, strata, textureStep } from './noise.js';
 import { facetCell, FACET } from './cliff.js';
 
 /** @typedef {typeof import('./form-frame.js').FRAME} Frame */
-/** @typedef {{ receive?: number, gloss?: number, transl?: number, reflect?: number, unlit?: boolean }} LightProps */
+/** @import { LightProps } from '../gfx/material.js' */
 /**
  * @typedef {(F: Frame, M: Material) => number} Pattern   returns a WHOLE ramp-step offset; may fill PAT
  * @typedef {{ ramp: ArrayLike<number>, body?: number, pattern?: Pattern | null,
@@ -379,6 +379,7 @@ export function wearStep(F, M) {
   if ((row & 1) === 1 && hash2(slot, pair, seed + 5) < 0.45) return 0;       // nearly half the marks are one row tall
   return o.step ?? -1;
 }
+/** @type {Readonly<{ amount?: number, run?: number, cluster?: number, step?: number }>} the wear options of a bare number */
 const WEAR_O = Object.freeze({});
 
 /**

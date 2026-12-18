@@ -28,6 +28,7 @@ export const T_CIRCLE = 4;    // g0 = cx, cy, r
 export const T_ELLIPSE = 5;   // g0 = cx, cy, rx, ry   g1 = cos, sin
 export const T_QUAD = 6;      // g0 = v0, v1           g1 = v2, v3   (convex, positive winding)
 export const T_TRI = 7;       // g0 = v0, v1           g1 = v2, v2
+export const T_NRECT = 8;     // (run_gun) axis-aligned with its OWN normal: g0 = x0, y0, x1, y1   g1 = nx, ny (sprite-stack art)
 
 const TYPES = /* glsl */`
 #define T_RECT 0
@@ -38,6 +39,7 @@ const TYPES = /* glsl */`
 #define T_ELLIPSE 5
 #define T_QUAD 6
 #define T_TRI 7
+#define T_NRECT 8
 `;
 
 export const BATCH_VS = /* glsl */`#version 300 es
@@ -67,7 +69,7 @@ void main() {
   vec4 g0 = a_g0, g1 = a_g1;
   vec2 pos;
   const float PAD = 1.5;
-  if (type == T_RECT) {
+  if (type == T_RECT || type == T_NRECT) {
     g0 -= u_origin.xyxy;
     pos = mix(g0.xy - 0.5, g0.zw + 0.5, c);
   } else if (type == T_RECT_ROT || type == T_ELLIPSE) {
@@ -191,6 +193,11 @@ void main() {
     vec2 sg = vec2(p.x * 2.0 < lo.x + hi.x ? -1.0 : 1.0, p.y * 2.0 < lo.y + hi.y ? -1.0 : 1.0);
     if (dq.x > dq.y) { d = dq.x; g = vec2(sg.x, 0.0); } else { d = dq.y; g = vec2(0.0, sg.y); }
     edge = p.x - 1.0 < lo.x || p.y - 1.0 < lo.y || p.x + 1.0 >= hi.x || p.y + 1.0 >= hi.y;
+  } else if (type == T_NRECT) {
+    // (run_gun) a run of a pre-baked sprite: the normal comes with it (g1.xy), no outline, no dome
+    vec2 lo = v_g0.xy, hi = v_g0.zw;
+    if (p.x < lo.x || p.y < lo.y || p.x >= hi.x || p.y >= hi.y) discard;
+    wantOutline = false;
   } else if (type == T_RECT_ROT) {
     vec2 ax = v_g1.xy, ay = vec2(-v_g1.y, v_g1.x);
     vec2 q = pb - v_g0.xy;
@@ -277,6 +284,7 @@ void main() {
   vec2 nrm = vec2(0.0);
   if (shade == 1) nrm = g * clamp(1.0 + d / max(R, 0.5), 0.0, 1.0);
   else if (shade == 2) nrm = g * clamp(1.0 + d / min(max(R, 0.5), BEVEL_W), 0.0, 1.0);
+  if (type == T_NRECT) nrm = clamp(v_g1.xy, vec2(-1.0), vec2(1.0));
 
   float z = float(v_style.x) / 255.0;
   o_albedo = vec4(col, v_color.a);

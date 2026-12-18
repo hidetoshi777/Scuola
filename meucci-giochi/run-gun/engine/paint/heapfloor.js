@@ -35,7 +35,7 @@ import { heapLobes, heapRow, paintHeap, LOBE } from './heap.js';
 import { massField, massRecipe } from './compose-field.js';
 import { paintRecipe } from './compose-recipe.js';
 
-/** @typedef {import('../gfx/pixelbuf.js').PixelBuf} PixelBuf */
+/** @import { PixelBuf } from '../gfx/pixelbuf.js' */
 
 const nb = (/** @type {number} */ v) => Math.round(v * 127 + 128);
 const TILT = Object.freeze([0.4, 0.75]), ROUND = Object.freeze([0.35, 0.75]);

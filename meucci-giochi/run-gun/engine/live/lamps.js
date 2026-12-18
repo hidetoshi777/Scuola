@@ -58,7 +58,7 @@ import { makeStyle } from '../gfx/batch.js';
 import { Z } from '../gfx/depth.js';
 import { instSeed, onPlane, createPlane, CT, CVW, CVH, CLOOP, DSTRIDE, D_BODY } from './core.js';
 
-/** @typedef {import('./core.js').LiveCtx} LiveCtx @typedef {import('./core.js').SpillArea} SpillArea */
+/** @import { LiveCtx, SpillArea } from './core.js' */
 
 /**
  * Light models. `base`: the steady share of the intensity (the main light; it carries the GI). `breath`: +- share of
@@ -182,7 +182,7 @@ const STATE = 0, TICKS = 1, SPEND = 2, NI = 3;
 /**
  * @typedef {Object} LampOpts
  * @property {number} x  @property {number} y   the lamp (and the fixed anchor of its spill), world px
- * @property {number | ArrayLike<number>} [color]   0xRRGGBB or linear [r, g, b] (white)
+ * @property {number | ArrayLike<number>} [color]   24-bit RGB or linear [r, g, b] (white)
  * @property {number} [radius] 80  @property {number} [intensity] 1  @property {string | number} [kind] 'point'
  * @property {string} [model] a FLICKER name ('steady')  @property {boolean} [lit] true
  * @property {string} [preset] wall | hanging | beacon | timed | remote | day (your fields win)
@@ -218,6 +218,7 @@ const STATE = 0, TICKS = 1, SPEND = 2, NI = 3;
  * @property {ArrayLike<number>} [palette] the scene's colours, 0xRRGGBB: the glass, its core and the flame are chosen from them
  * @property {import('./core.js').PlaneOpts | import('./core.js').Plane} [plane] live in a plane's layer px (see the header)
  * @property {[number, number]} [view] the view size for a plane lamp's spill anchor without a manager (the ambient frame)
+ * @property {any} [unit] the frame unit (core/scale.js scaleOf): preset px follow it
  */
 
 /** @param {number | ArrayLike<number> | undefined} c @param {Float32Array} out */

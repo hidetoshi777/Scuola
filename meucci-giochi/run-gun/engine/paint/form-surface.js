@@ -23,9 +23,9 @@ import { FRAME, formAnchor } from './form-frame.js';
 import { PAT, wearStep } from './form-material.js';
 import { shapeHas } from './form-shape.js';
 
-/** @typedef {import('./form-shape.js').Shape} Shape */
-/** @typedef {import('./form-frame.js').Form} Form */
-/** @typedef {import('./form-material.js').Material} Material */
+/** @import { Shape } from './form-shape.js' */
+/** @import { Form } from './form-frame.js' */
+/** @import { Material } from './form-material.js' */
 
 /** the most a form + a pattern may move a px's depth byte off the surface's base */
 export const RELIEF_BYTES = 6;

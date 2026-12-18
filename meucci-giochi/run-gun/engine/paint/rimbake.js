@@ -38,7 +38,7 @@ import { scaleOf } from '../core/scale.js';
  *   a PixelBuf (w, h) or a baked layer (width, height): albedo = r, g, b, occ · aux = z byte, emissive, nx, ny
  * @typedef {Object} RimOptions
  * @property {ArrayLike<number>} [dir]   the direction the light TRAVELS, as env.sun.dir (default [0.35, 0.94])
- * @property {number} [color]            0xRRGGBB the lit edge moves toward: YOUR key colour on this plane (required
+ * @property {number} [color]            24-bit RGB the lit edge moves toward: YOUR key colour on this plane (required
  *   unless mode is 'emissive'; the kit holds no colour of its own)
  * @property {number} [width]            px of the rim line (default 1; 0 = no line, flank only)
  * @property {number} [flank]            px of lit flank behind the line (default 0)

@@ -43,12 +43,12 @@ import { shapeFields, shapeSurface } from './form-shape.js';
 /** Result slot every form writes (no allocation per px). */
 export const FRAME = { u: 0, v: 0, du: 1, dv: 1, nx: 0, ny: 0, dz: 0, k: 1, ux: 1, uy: 0, vx: 0, vy: 1, x: 0, y: 0 };
 
+/** @import { Shape } from './form-shape.js' */
 /**
  * @typedef {{ kind: string, at: (x: number, y: number, F: typeof FRAME) => boolean,
  *   to?: (u: number, v: number, out: Float32Array) => boolean, free?: boolean }} Form
  *   at: fills F for buffer px (x, y); false = the px is off the form · to: surface point → out[0] x, out[1] y, out[2] k
  *   (false = not on the visible side)
- * @typedef {import('./form-shape.js').Shape} Shape
  */
 
 /**

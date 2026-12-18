@@ -12,7 +12,8 @@
 
 import { unitOf } from '../core/scale.js';
 
-/** @typedef {import('../live/core.js').Collider} Collider @typedef {{ x: number, y: number, w: number, h: number }} Box */
+/** @import { Collider } from '../live/core.js' */
+/** @import { Box } from '../world/entity.js' */
 
 /**
  * @param {{ tilemap?: { solidAt: (x: number, y: number) => boolean, waterAt?: (x: number, y: number) => boolean } | null,

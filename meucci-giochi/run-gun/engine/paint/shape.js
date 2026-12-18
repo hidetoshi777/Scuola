@@ -22,8 +22,8 @@ import { rampAt } from './tone.js';
 import { clumpTone, clusterGate } from './noise.js';
 import { scatter } from './scatter.js';
 
-/** @typedef {import('../gfx/pixelbuf.js').PixelBuf} PixelBuf */
-/** @typedef {import('./plate.js').Plate} Plate */
+/** @import { PixelBuf } from '../gfx/pixelbuf.js' */
+/** @import { Plate } from './plate.js' */
 
 /**
  * A fan of tapered BLADES from one root (x, y): outer blades first so inner ones overlap them, each a curved taper

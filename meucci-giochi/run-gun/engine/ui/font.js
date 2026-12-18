@@ -16,7 +16,7 @@
 //   scaleFont(font, n)                           -> integer-scaled copy (cached)
 //   stampText(pixelBuf, text, x, y, { color, font, align, mirror })  -> bake text into a layer (uses its brush)
 
-/** @typedef {import('./uimock.js').UiBatch} UiBatch */
+/** @import { UiBatch } from './uimock.js' */
 /** @typedef {{ bits: Uint8Array|null, w: number, h: number, adv: number, yo: number }} Glyph */
 /**
  * @typedef {object} Font
@@ -32,7 +32,7 @@
 /**
  * @typedef {object} TextOpts
  * @property {Font} [font]
- * @property {number} [color]       0xRRGGBB (default TEXT)
+ * @property {number} [color]       24-bit RGB (default TEXT)
  * @property {number} [alpha]
  * @property {number|null} [shadow] colour of a 1 px drop shadow (down-right), null/undefined = none
  * @property {number|null} [outline] colour of a 1 px outline (4 neighbours)

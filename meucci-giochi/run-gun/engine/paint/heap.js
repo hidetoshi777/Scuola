@@ -27,7 +27,7 @@ import { rampAt } from './tone.js';
 import { ditherThreshold } from './dither.js';
 import { bandShare, bandOf, bandTilt } from './surface.js';
 
-/** @typedef {import('../gfx/pixelbuf.js').PixelBuf} PixelBuf */
+/** @import { PixelBuf } from '../gfx/pixelbuf.js' */
 
 /** floats per lobe: cx, cy, rx, ry, group (front order: a higher group covers a lower one), bias (px it stands in
  *  front inside its group), ax, ay (its axis: unit direction its crown faces; 0, 0 = the painter's light), set (index

@@ -21,8 +21,9 @@
 
 import { createAudio } from './audio.js';
 
+/** @import { AudioEvent } from './audio.js' */
 /**
- * @typedef {import('./audio.js').AudioEvent} AudioEvent
+ * 
  *
  * @typedef {Object} RenderTraceOptions
  * @property {number} seconds               length of the render

@@ -46,7 +46,8 @@ import { zToByte } from '../gfx/depth.js';
 import { scaleOf } from '../core/scale.js';
 import { onPlane, CT, CLOOP } from './core.js';
 
-/** @typedef {import('./core.js').LiveKit} LiveKit @typedef {import('./core.js').LiveCtx} LiveCtx
+/** @import { LiveKit, LiveCtx } from './core.js' */
+/** 
  * @typedef {{ albedo: Uint8Array, aux: Uint8Array, w?: number, h?: number, width?: number, height?: number, x?: number,
  *   y?: number, name?: string }} LayerLike   a PixelBuf (bakeScene's buffers[name]) or a BakedLayer
  * @typedef {{ w: number, h: number, albedo: Uint8Array, aux: Uint8Array }} ArtLike   a PixelBuf / createSprite */

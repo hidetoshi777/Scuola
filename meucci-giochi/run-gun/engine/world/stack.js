@@ -170,7 +170,7 @@ export function layerStack(o = {}) {
     p.slot = i === 0 ? 'bg1' : i === 1 ? 'bg2' : 'bg3';
     if (Number.isNaN(p.detail)) p.detail = r4(1 - 0.6 * (n > 1 ? i / (n - 1) : 0.5));
   }
-  const near = typeof o.near === 'number' || o.near == null ? NEAR_DEFAULT.slice(0, Math.max(0, Math.min(2, o.near ?? 1))) : o.near;
+  const near = typeof o.near === 'number' || o.near == null ? NEAR_DEFAULT.slice(0, Math.max(0, Math.min(2, /** @type {number | undefined} */ (o.near) ?? 1))) : o.near;
   const play = String(o.play ?? 'SURFACE').toUpperCase();
   if (!PLAY_BANDS.includes(play)) throw new Error(`layerStack: play must be one of ${PLAY_BANDS.join(', ')}`);
 
@@ -303,6 +303,7 @@ export function layerStack(o = {}) {
     }
     if (Object.keys(sun).length) env.sun = sun;
     if (lt.shafts !== false) {
+      /** @type {Record<string, any>} */
       const sf = { ...LIGHT_DAY.shafts, ...(lt.shafts || {}) };
       sf.streak = { ...LIGHT_DAY.shafts.streak, ...((lt.shafts && lt.shafts.streak) || {}) };
       // the volume starts behind the nearest plane and is full on the third (the only plane: from the play plane)

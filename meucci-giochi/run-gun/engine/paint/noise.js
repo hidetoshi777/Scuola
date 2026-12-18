@@ -90,7 +90,7 @@ export function clumpTone(x, y, seed, o = {}) {
  * (bounds.length when deeper).
  * Solves: edge band / body / deep interior zoning of terrain, trunks, walls — from a distance field (surface.dist).
  * @param {number} dist px to the nearest air @param {number} x @param {number} y @param {number} seed
- * @param {ArrayLike<number>} [bounds] default [4, 10, 19] @param {number} [warp] ± px of warp (default 3)
+ * @param {ArrayLike<number>} [bounds] default [4, 10, 19] @param {number} [warp] px of warp, either way (default 3)
  */
 export function warpedClass(dist, x, y, seed, bounds = DEFAULT_BOUNDS, warp = 3) {
   const last = bounds[bounds.length - 1];

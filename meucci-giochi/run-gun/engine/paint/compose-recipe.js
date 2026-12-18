@@ -43,9 +43,9 @@ import { shapeEdge } from './form-shape.js';
 import { paintSurface } from './form-surface.js';
 import { regionSign, signLikeness, LIKENESS_TWIN } from './form-likeness.js';
 
-/** @typedef {import('./form-shape.js').Shape} Shape */
-/** @typedef {import('./form-frame.js').Form} Form */
-/** @typedef {import('./form-material.js').Material} Material */
+/** @import { Shape } from './form-shape.js' */
+/** @import { Form } from './form-frame.js' */
+/** @import { Material } from './form-material.js' */
 /**
  * @typedef {{ shape: Shape, form: Form, material: Material, z?: number, dz?: number, lod?: number, keep?: boolean,
  *   edge?: any, far?: Form | null, clip?: Shape | null, part?: number, shade?: any }} RecipePart
@@ -81,6 +81,7 @@ export function createRecipe(parts, spec = {}, o = {}) {
 export function recipeVary(recipe, n, o = {}) { return varySet(n, recipe.spec, { seed: o.seed ?? 0, window: o.window ?? 3, tries: o.tries ?? 10 }); }
 
 const ORG = [0, 0];
+/** @type {Readonly<Record<string, any>>} the neutral variation (recipeVary's shape: every knob at rest) */
 const NEUTRAL = Object.freeze({ wide: 1, tall: 1, lean: 0, sag: 0, wear: 0.5, tone: 0 });
 
 /**

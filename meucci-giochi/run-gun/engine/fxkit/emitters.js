@@ -53,9 +53,8 @@ import { makeStyle } from '../gfx/batch.js';
 import { Z } from '../gfx/depth.js';
 import { instSeed, onPlane, CT, CDT, CCAMX, CCAMY, CLOOP, DSTRIDE, D_BODY } from '../live/core.js';
 
-/** @typedef {import('../phys/particles.js').ParticleDesc} ParticleDesc
- * @typedef {import('../live/core.js').LiveCtx} LiveCtx @typedef {import('../live/core.js').Collider} Collider
- * @typedef {import('../live/core.js').LiveKit} LiveKit */
+/** @import { ParticleDesc } from '../phys/particles.js' */
+/** @import { LiveCtx, Collider, LiveKit } from '../live/core.js' */
 
 const HI = [0xffffff, 0xd8d8d8, 0x9a9a9a], MID = [0xb0b0b0, 0x707070], PALE = [0xe8e8e8, 0xc0c0c0];
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
@@ -363,7 +362,7 @@ const DASH = 12, DASH_LEN = 5, DASH_V = 96;
  * @param {{ x: number, y: number, width?: number, rate?: number, colors?: number[], emissive?: number,
  *   light?: { color: ArrayLike<number>, radius?: number, intensity?: number, gi?: number } | null,
  *   collider?: Collider | null, water?: any, drop?: number, gravity?: number, speed?: number, flow?: number,
- *   z?: number, alpha?: number, seed?: number }} o
+ *   z?: number, alpha?: number, seed?: number, unit?: any }} o
  *   width px (4); rate: loose drops per second at full flow (18); colors: by role, light to dark [streak, body];
  *   emissive 0..1: > 0 = it glows (drawn unlit with gain, particles 'add'); light: colour LINEAR rgb, radius (48);
  *   collider (default ctx.collider) / water: where it lands; drop: px it falls when neither says (160);
@@ -507,7 +506,7 @@ const SHIM = { row: 1, cell: 16, edge: 0.4, parallax: 1 };
  * Puffs are closed-form (a puff shows when the clock was open at its birth), so the jet grows out and trails off by
  * itself. idle + tell = 0: always on (a burner). `on = false` holds it shut.
  * @param {{ x: number, y: number, dir?: number, len?: number, idle?: number, tell?: number, active?: number,
- *   push?: number, preset?: string, colors?: number[], offset?: number, z?: number, seed?: number, puff?: boolean,
+ *   push?: number, preset?: string, colors?: number[], offset?: number, z?: number, seed?: number, unit?: any, puff?: boolean,
  *   light?: number, plane?: import('../live/core.js').PlaneOpts | import('../live/core.js').Plane | null }} o
  *   dir: degrees, 0 = +x, 90 = down, -90 = up (-90); len px (48); idle / tell / active seconds (2, .4, 1); push:
  *   px/s the jet gives a body in it (120); preset: steam | flame | smoke | spray | air; offset: seconds into the clock.

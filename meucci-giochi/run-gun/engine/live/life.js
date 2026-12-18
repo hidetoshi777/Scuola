@@ -43,8 +43,7 @@ import { boxOverlap } from '../world/entity.js';
 import { frameScale, scaleOf } from '../core/scale.js';
 import { CT, CDT, CCAMX, CCAMY, CVW, CVH, CLOOP, CSIZE, DSTRIDE, D_BODY, D_IMPACT, D_GUST, createWind, createDisturbers, planeAt, onPlane, createOffsetBatch, createOffsetFx, planeMismatch } from './core.js';
 
-/** @typedef {import('./core.js').LiveKit} LiveKit @typedef {import('./core.js').LiveCtx} LiveCtx
- * @typedef {import('./core.js').LifeStats} LifeStats @typedef {import('./core.js').Wind} Wind */
+/** @import { LiveKit, LiveCtx, LifeStats, Wind } from './core.js' */
 
 const F_UPDATE = 1, F_DRAW = 2, F_LIGHT = 4, F_SEEN = 8, F_ALL = 15;
 /** impact speed (px/s) that pushes like a body: impact(x, y, r, v) has strength clamp(v / IMPACT_REF, .25, 2) */
