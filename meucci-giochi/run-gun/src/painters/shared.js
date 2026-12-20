@@ -81,38 +81,56 @@ export function paintSubsoil(P, s, L, seed) {
     for (let y = Math.max(0, L.roofMin - 8); y < s.h; y++) if (s.solid[y * s.w + x]) return y;
     return -1;
   };
-  for (let x = 10; x < s.w - 10; x += 36) {
+  // Structural vertical piers & recessed bulkhead arch ribs every 28 px (breaks up dark cutaway flat slabs)
+  for (let x = 8; x < s.w - 10; x += 28) {
     const fy = surfaceY(x);
-    if (fy < 0 || fy + 12 >= s.h) continue;
-    for (let y = fy + 9; y < s.h; y++) {
+    if (fy < 0 || fy + 10 >= s.h) continue;
+    for (let y = fy + 8; y < s.h; y++) {
       if (!s.solid[y * s.w + x] || !s.solid[y * s.w + x + 5]) break;
-      P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: 0, ny: 0 }); P.rect(x, y, 6, 1, STONE[3]);
-      P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: -0.7, ny: 0 }); P.rect(x, y, 1, 1, STONE[6]);
-      if (x + 6 < s.w && s.solid[y * s.w + x + 6]) { P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: 0.7, ny: 0 }); P.rect(x + 6, y, 1, 1, STONE[1]); }
+      const bandTone = ((y - fy) % 10 < 2) ? STONE[5] : STONE[3];
+      P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: 0, ny: ((y - fy) % 10 < 2) ? -0.45 : 0 }); P.rect(x, y, 6, 1, bandTone);
+      P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: -0.75, ny: 0 }); P.rect(x, y, 1, 1, STONE[7]);
+      if (x + 6 < s.w && s.solid[y * s.w + x + 6]) { P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: 0.75, ny: 0 }); P.rect(x + 6, y, 1, 1, STONE[1]); }
+    }
+    // Recessed arched utility bay between adjacent piers
+    const bx = x + 9, bw = 16;
+    if (bx + bw < s.w - 4 && fy + 24 < s.h && s.solid[(fy + 22) * s.w + bx] && s.solid[(fy + 22) * s.w + bx + bw - 1]) {
+      P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: 0, ny: 0.55 });
+      P.rect(bx + 2, fy + 17, bw - 4, 1, STONE[7]);
+      P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: -0.5, ny: 0.35 });
+      P.rect(bx + 1, fy + 18, 2, 1, STONE[6]);
+      P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: 0.5, ny: 0.35 });
+      P.rect(bx + bw - 3, fy + 18, 2, 1, STONE[4]);
+      P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: 0, ny: -0.35 });
+      for (let ry = fy + 22; ry < s.h - 4; ry += 12) {
+        if (!s.solid[ry * s.w + bx] || !s.solid[ry * s.w + bx + bw - 1]) break;
+        P.rect(bx + 1, ry, bw - 2, 2, STONE[2]);
+        P.rect(bx + 1, ry + 2, bw - 2, 1, STONE[5]);
+      }
     }
   }
-  const pipeCol = L.id === 'centrale' ? RUST[2] : STONE[3];
+  const pipeCol = L.id === 'centrale' ? RUST[3] : STONE[4];
   for (let x = 0; x < s.w; x++) {
     const fy = surfaceY(x);
     if (fy < 0) continue;
-    for (const [yOff, col] of [[15, STONE[3]], [27, pipeCol], [40, STONE[3]]]) {
+    for (const [yOff, col] of [[14, STONE[4]], [26, pipeCol], [38, STONE[4]], [52, pipeCol]]) {
       const py = fy + yOff;
       if (py + 2 >= s.h || !s.solid[py * s.w + x] || !s.solid[(py + 2) * s.w + x]) continue;
-      P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: 0, ny: -0.65 }); P.rect(x, py, 1, 1, STONE[6]);
-      P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: 0, ny: 0.45 }); P.rect(x, py + 1, 1, 2, col);
-      if (x % 20 === 0) { P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: -0.45, ny: -0.35 }); P.rect(x, py - 1, 2, 5, STONE[7]); }
+      P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: 0, ny: -0.7 }); P.rect(x, py, 1, 1, STONE[7]);
+      P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: 0, ny: 0.5 }); P.rect(x, py + 1, 1, 2, col);
+      if (x % 18 === 0) { P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: -0.5, ny: -0.35 }); P.rect(x, py - 1, 2, 5, STONE[8]); }
     }
   }
   P.brush({ z: Z.SURFACE - 0.002, occ: 255, nx: 0, ny: 0 });
-  for (let x = 22; x < s.w - 16; x += 64) {
+  for (let x = 18; x < s.w - 16; x += 56) {
     const fy = surfaceY(x);
     if (fy < 0 || fy + 16 >= s.h) continue;
     if (!s.solid[(fy + 8) * s.w + x] || !s.solid[(fy + 13) * s.w + x + 9]) continue;
     P.rect(x, fy + 8, 10, 5, STONE[0]);
-    for (let k = 1; k < 10; k += 2) P.rect(x + k, fy + 8, 1, 5, STONE[4]);
+    for (let k = 1; k < 10; k += 2) P.rect(x + k, fy + 8, 1, 5, STONE[5]);
     // Subterranean maintenance duct indicator (subtle low-emis amber LED in centrale, breaks up blackout flat floor)
     if (L.id === 'centrale' && fy + 22 < s.h && s.solid[(fy + 22) * s.w + x + 4]) {
-      P.brush({ z: Z.SURFACE - 0.003, occ: 255, emis: 55 });
+      P.brush({ z: Z.SURFACE - 0.003, occ: 255, emis: 65 });
       P.rect(x + 3, fy + 21, 3, 2, WARM[1]);
       P.brush({ z: Z.SURFACE - 0.002, occ: 255, emis: 0 });
     }

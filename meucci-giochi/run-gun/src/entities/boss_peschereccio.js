@@ -1,17 +1,38 @@
 // @ts-check
 // Boss 1: IL PESCHERECCIO CORAZZATO (Livello 5 — Porto dei pescatori) + `bossPartDown` condiviso.
-// Extracted 1:1 from main.js (Phase 0 Strangler split — zero behavior change).
+// Phase 3 (A3): 3-pass Blender sculpted hull (assets/peschereccio_blender.js) via bakeBlenderRuns + r.batch.nrect(),
+// keeping dynamic weak points (bow cannon, crane cab/boom, bridge shutters/MG, radar), curling ram foam, PixelFX hooks.
 
-import { clamp, hexToLinear } from '../../engine/pixelcore.js';
+import { clamp, hexToLinear, makeStyle, Z } from '../../engine/pixelcore.js';
 import {
-  WATER_D, glyph, STONE, RUST, WARM, RED, YEL, WOOD, SEA, OCHRE, RED_L,
+  WATER_D, glyph, STONE, RUST, WARM, RED, YEL, WOOD, SEA, OCHRE, LIME, ROSSO_LIG, RED_L,
   ST_ENEMY, ST_ENEMY_B, ST_ENEMY_F, ST_EYE, ST_HOT, ST_CHUNK, ST_WOOD, ST_ROPE, ST_LAMP,
 } from '../palette.js';
+import { MAT } from '../../kit/surfaces.js';
 import { heroHurtbox, pointInHurtbox } from '../../kit/jump_feel.js';
+import { bakeBlenderRuns } from '../painters/blender.js';
+import PESCHERECCIO from '../../assets/peschereccio_blender.js';
+import * as FX_BOOM_MECH from '../../fx/fx_boom_mech.js';
 import { rumble } from './hero.js';
 import { eyY } from './enemies.js';
 
 const BALL_G = 420, NET_G = 300, MG_Y = -24;
+
+// Canonical material style for Blender sculpted hull (reuses MAT.METAL_MATTE — 0 extra material rows!)
+const ST_BOSS_HULL = makeStyle({ z: Z.ACTOR, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat', mat: MAT.METAL_MATTE });
+
+// Material IDs 1..8 mapped strictly to existing 'pescatori' palette ramps (0 new colors!)
+const PESCHERECCIO_MATS = {
+  1: { ramp: STONE, body: 5 },       // acciaio corazzato / fascia rivettata / barbetta / albero
+  2: { ramp: SEA, body: 2 },         // scafo verniciato blu mare
+  3: { ramp: ROSSO_LIG, body: 3 },   // opera viva rossa / fumaiolo / salvagente
+  4: { ramp: LIME, body: 10 },       // plancia crema / fascia fumaiolo
+  5: { ramp: WOOD, body: 3 },        // ponte in legno / reti
+  6: { ramp: RUST, body: 2 },        // ruggine / ancora / scarichi
+  7: { ramp: STONE, body: 1 },       // vetri scuri / vani incassati / oblo'
+  8: { ramp: OCHRE, body: 4 },       // ottone / galleggianti / ralla gru
+};
+const HULL_RUNS = bakeBlenderRuns(PESCHERECCIO, PESCHERECCIO_MATS, { seed: 501 });
 
 /** la quota del ponte alla x di bordo lx (dondolio, rollio, affondamento) */
 export const deckY = (/** @type {any} */ b, /** @type {number} */ lx) => b.D + b.bob + lx * b.tilt + b.sink;
@@ -54,6 +75,8 @@ export function bossPartDown(ctx, e) {
   const { g, L, BOSS, play, rng, explode, dropItem, MAXD, feel, audioDir, addKill } = ctx;
   const b = g.boss;
   explode(e.x, e.y, 1, { noFeel: true });
+  g.fxMgr?.spawn?.(FX_BOOM_MECH, e.x, e.y + 10, { seed: (g.tick * 97 + Math.round(e.x)) | 0 }, 0.9);
+  g.triggerImpactFrame?.(e.x, e.y, 2);
   if (addKill) addKill(500, { x: e.x, y: e.y - 8 });
   else g.score += 500;
   g.msg = e.name + ({ GRU: ' DISTRUTTA', PLANCIA: ' DISTRUTTA', ISOLATORI: ' DISTRUTTI' }[/** @type {string} */ (e.name)] || ' DISTRUTTO'); g.msgT = 1.6;
@@ -228,6 +251,8 @@ export function peschereccioStep(ctx, dt) {
     if (b.stT > 4.4) {
       b.st = 'dead'; b.stT = 0;
       for (const [dx, dy] of [[-30, -10], [10, -20], [40, -6]]) explode(b.x + dx, b.D + dy, 1, { noFeel: true });
+      g.fxMgr?.spawn?.(FX_BOOM_MECH, b.x, b.D - 10, { seed: (g.tick * 131) | 0 }, 1.0);
+      g.triggerImpactFrame?.(b.x, b.D - 16, 3);
       ctx.feel?.trigger?.('bossKill', { x: b.x, y: b.D });
       ctx.audioDir?.duckFor?.('bossKill');
       ctx.audioDir?.exitBoss?.({ fade: 1.4 });
@@ -277,25 +302,25 @@ export function peschereccioDraw(ctx, r) {
   };
   const Y = (/** @type {number} */ lx, /** @type {number} */ ly) => Math.round(deckY(b, lx)) + ly;
   const [cannon, crane, bridge] = b.parts;
-  bb.style(ST_ENEMY_F);
-  for (let lx = -78; lx < 74; lx += 2) {
-    const top = lx < -62 ? -4 - Math.round((-62 - lx) * 0.45) : -4;
-    const bot = lx < -66 ? Math.round((lx + 80) * 2.4) : lx > 66 ? Math.round((74 - lx) * 4) + 6 : 32;
-    if (bot <= top) continue;
-    R(lx, top, 2, bot - top, SEA[1]);
-    R(lx, top, 2, 1, STONE[10]); R(lx, top + 1, 2, Math.max(1, -top - 1), STONE[6]);
-    R(lx, 0, 2, 1, STONE[3]);
-    R(lx, 1, 2, 11, STONE[5]); R(lx, 1, 2, 1, STONE[8]); R(lx, 12, 2, 1, STONE[2]);
-    if (((lx + 78) % 16) === 0) R(lx, 1, 1, 11, STONE[3]);
-    if (((lx + 78) % 4) === 0) { R(lx, 3, 1, 1, STONE[9]); R(lx, 10, 1, 1, STONE[9]); }
-    R(lx, 13, 2, 1, SEA[3]);
-    if (bot > 22) R(lx, 23, 2, Math.min(9, bot - 23), RED[1]);
-    if (bot > 22) R(lx, 23, 2, 1, RED[2]);
+  const lit3 = bridge.hitT > 0 && !bridge.dead;
+
+  // 1. Sculpted 3-pass Blender hull + armored belt + bow barbette + nets + crane ring + wheelhouse + mast + funnel
+  bb.style(ST_BOSS_HULL);
+  for (let k = 0; k < HULL_RUNS.length; k += 6) {
+    const dx = HULL_RUNS[k], dy = HULL_RUNS[k + 1], len = HULL_RUNS[k + 2];
+    const y = Math.round(deckY(b, dx + len * 0.5)) + dy;
+    if (y >= wy + 1) continue;
+    let col = HULL_RUNS[k + 3];
+    // Bridge hit-flash or charred wreck tint strictly inside wheelhouse bounds (x 14..58, y -46..0)
+    if (dx + len > 14 && dx < 58 && dy >= -46 && dy <= 0) {
+      if (lit3) col = STONE[16];
+      else if (bridge.dead) col = STONE[2];
+    }
+    bb.nrect(X + dx, y, len, 1, col, HULL_RUNS[k + 4], HULL_RUNS[k + 5]);
   }
-  for (const sx of [-50, -22, 6, 30, 56]) { R(sx, 12, 1, 6 + (sx & 3), RUST[3]); R(sx + 1, 13, 1, 4, RUST[2]); R(sx - 1, 12, 3, 1, STONE[1]); }
-  for (const sx of [-34, 14, 44]) R(sx, 2, 1, 5, RUST[2]);
-  R(-72, 3, 4, 4, STONE[0]); R(-71, 4, 2, 2, STONE[3]);
-  for (let k = 0; k < 7; k++) R(-71 + (k & 1), 7 + k * 3, 2, 2, RUST[2]);
+
+  // 2. Crisp hull name 'LIBECCIO' painted on the sculpted blue freeboard
+  bb.style(ST_ENEMY_F);
   {
     let cx = -58;
     for (const ch of 'LIBECCIO') {
@@ -304,41 +329,34 @@ export function peschereccioDraw(ctx, r) {
       cx += gl[0].length + 1;
     }
   }
-  bb.style(ST_WOOD);
-  R(-42, -6, 16, 6, WOOD[2]); R(-40, -8, 11, 2, WOOD[3]); R(-38, -9, 6, 1, WOOD[3]);
-  for (const k of [-40, -35, -31]) R(k, -5 + (k & 1), 2, 2, OCHRE[4]);
+
+  // 3. Dynamic bridge window shutters / shattered glass / Phase 3 MG bay (overlays the 4 recessed Blender bays +18..+56, y -25..-15)
   bb.style(ST_ENEMY_B);
-  R(60, -64, 11, 64, RED[1]); R(60, -52, 11, 4, STONE[14]); R(60, -64, 11, 5, STONE[1]); R(61, -63, 2, 60, RED[2]);
-  const lit3 = bridge.hitT > 0 && !bridge.dead;
-  R(14, -44, 44, 44, bridge.dead ? STONE[3] : lit3 ? STONE[17] : STONE[13]);
-  R(14, -44, 44, 1, STONE[15]);
-  R(12, -48, 48, 4, STONE[5]); R(12, -48, 48, 1, STONE[8]);
   for (let k = 0; k < 4; k++) {
     const wx = 18 + k * 10;
     if (b.shut) { R(wx, -25, 8, 10, STONE[6]); R(wx, -25, 8, 1, STONE[9]); R(wx + 1, -23, 1, 1, STONE[9]); R(wx + 6, -17, 1, 1, STONE[9]); }
     else if (bridge.dead) R(wx, -25, 8, 10, STONE[0]);
     else { R(wx, -25, 8, 10, SEA[1]); R(wx + 1, -24, 3, 1, SEA[5]); R(wx + 1, -23, 1, 2, SEA[4]); }
   }
-  R(14, -11, 44, 1, STONE[10]);
-  R(18, -10, 8, 10, STONE[9]); R(19, -9, 6, 9, STONE[7]); R(24, -5, 1, 1, YEL[2]);
+
+  // 4. Spinning radar, fluttering signal pennants & mast warning beacon (above sculpted mast z +85)
   bb.style(ST_ENEMY_F);
-  R(44, -10, 7, 7, RED[2]); R(46, -8, 3, 3, STONE[13]); R(44, -7, 7, 1, STONE[14]);
-  R(38, -86, 1, 38, STONE[7]); R(31, -78, 15, 1, STONE[7]); R(33, -70, 11, 1, STONE[6]);
   const rad = Math.round(Math.abs(Math.cos(b.t * 2.2)) * 9) + 1;
   R(38 - rad, -89, rad * 2, 2, STONE[11]); R(37, -88, 3, 2, STONE[5]);
   for (let k = 0; k < 5; k++) R(40 + k * 3, -77 + k * 2 + Math.round(Math.sin(b.t * 6 + k) * 0.7), 3, 2, [RED[2], YEL[2], STONE[14], SEA[4], RED[2]][k]);
   if (b.st !== 'dying' && ((b.t * 2) % 1) < 0.5) {
     bb.style(ST_LAMP); R(37, -92, 3, 2, YEL[3]);
-    r.addLight({ x: X + 38, y: Y(38, -91), color: hexToLinear(0xffc060), intensity: 1.1, radius: 40, kind: 'point', gi: 0.2 });
+    r.addLight({ x: X + 38, y: Y(38, -91), color: hexToLinear(0xffc060), intensity: 1.0, radius: 38, kind: 'point', gi: 0.2 });
   }
+
+  // 5. Dynamic Phase 2 crane cab & articulated lattice boom (sits atop sculpted brass slewing ring at -11, y -4)
   const lit2 = crane.hitT > 0 && !crane.dead;
   bb.style(ST_ENEMY_B);
-  R(-22, -30, 22, 30, crane.dead ? STONE[2] : lit2 ? STONE[17] : OCHRE[3]);
+  R(-22, -30, 22, 26, crane.dead ? STONE[2] : lit2 ? STONE[17] : OCHRE[3]);
   bb.style(ST_ENEMY_F);
   if (!crane.dead) {
     R(-22, -30, 22, 1, OCHRE[5]);
     R(-18, -25, 10, 7, b.phase >= 2 ? RED[1] : SEA[2]); R(-17, -24, 3, 1, SEA[5]);
-    for (let k = -22; k < 0; k += 4) R(k, -5, 2, 5, STONE[1]);
   } else R(-18, -25, 10, 7, STONE[0]);
   {
     const px0 = X - 11, py0 = Y(-11, -30), boom = crane.dead ? -1.75 : b.boom, L2 = crane.dead ? 54 : 80;
@@ -361,11 +379,10 @@ export function peschereccioDraw(ctx, r) {
     }
     if (b.phase >= 2 && !crane.dead) { bb.style(ST_EYE); bb.rect(px0 - 1, py0 - 2, 3, 3, b.atk === 'net' && ((g.tick >> 2) & 1) ? RED[4] : RED[2]); r.addLight({ x: px0, y: py0 - 2, color: RED_L, intensity: 0.8, radius: 30, kind: 'spark' }); }
   }
+
+  // 6. Dynamic Phase 1 bow cannon dome & recoiling barrel (sits atop sculpted Blender barbette at -58, y -9)
   {
     const cx = X - 58, cy = Y(-58, -15), a = g.ctl.anim, lit = cannon.hitT > 0 && !cannon.dead;
-    bb.style(ST_ENEMY_B);
-    R(-71, -9, 26, 9, STONE[6]); R(-71, -9, 26, 1, STONE[9]);
-    for (let k = -69; k < -46; k += 4) R(k, -5, 1, 1, STONE[3]);
     if (!cannon.dead) {
       const ang = b.phase >= 1 ? Math.atan2(-60, Math.max(20, cx - a.x)) : -0.3, len = 19 - Math.round(b.recoil * 5);
       const ex = cx - Math.cos(ang) * len, ey = cy + Math.sin(ang) * len;
@@ -378,21 +395,25 @@ export function peschereccioDraw(ctx, r) {
       if (b.atk === 'cannon') {
         const k = Math.min(1, b.charge / 0.8);
         bb.style(ST_HOT); bb.rect(Math.round(ex) - 2, Math.round(ey) - 1, 3, 3, k > 0.6 ? YEL[3] : WARM[2]);
-        r.addLight({ x: ex, y: ey, color: hexToLinear(0xff8030), intensity: 0.6 + 1.8 * k, radius: 34 + 34 * k, kind: 'point', gi: 0.2 });
+        r.addLight({ x: ex, y: ey, color: hexToLinear(0xff8030), intensity: 0.6 + 1.4 * k, radius: 34 + 30 * k, kind: 'point', gi: 0.2 });
       }
     } else { bb.style(ST_CHUNK); R(-66, -14, 14, 6, STONE[1]); R(-70, -16, 6, 2, STONE[2]); }
   }
+
+  // 7. Dynamic Phase 3 bridge machine gun & muzzle flash
   if (b.phase === 3 && !bridge.dead) {
     const mx = X + 18, my = L.topY(BOSS.arena[0] + 100) + MG_Y;
     bb.style(ST_ENEMY_B); bb.rect(mx - 6, my - 1, 8, 2, STONE[3]);
     if (b.atk === 'mg' && b.charge > 0.85 && b.mgN > 0 && (g.tick & 2)) {
       r.fx.style({ blend: 'add', lit: false, gain: 2, z: 0 }); r.fx.glow(mx - 8, my, 4, WARM[3], 0.9);
-      r.addLight({ x: mx - 8, y: my, color: hexToLinear(0xffa040), intensity: 2, radius: 60, kind: 'point', gi: 0 });
+      r.addLight({ x: mx - 8, y: my, color: hexToLinear(0xffa040), intensity: 1.6, radius: 56, kind: 'point', gi: 0 });
     }
   }
   for (const p of b.parts) if (p.dead && b.st !== 'dead') {
     r.addLight({ x: p.x, y: p.y, color: hexToLinear(0xff7020), intensity: 0.8 + 0.3 * Math.sin(b.t * 17 + p.dx), radius: 40, kind: 'point', gi: 0.3 });
   }
+
+  // 8. Cannonballs, nets & telegraphs
   bb.style(ST_ENEMY);
   for (const bl of b.balls) {
     const x = Math.round(bl.x), y = Math.round(bl.y);
@@ -426,13 +447,18 @@ export function peschereccioDraw(ctx, r) {
     r.fx.style({ blend: 'add', lit: false, gain: 1, z: 0 });
     r.fx.rect(BOSS.arena[0], my, mx - BOSS.arena[0], 1, RED[2], b.charge < 0.85 ? 0.25 + 0.5 * blink : 0.15);
   }
+  // 9. Ram wave with curling seafoam crest
   if (b.wave >= 0) {
-    const edge = BOSS.x - 108, wx = Math.round(edge - 60 * Math.min(1, b.wave / 0.4)), top = L.topY(edge - 4), al = 0.85 * (1 - Math.max(0, b.wave - 0.5) / 0.5);
+    const edge = BOSS.x - 108, wx = Math.round(edge - 60 * Math.min(1, b.wave / 0.4)), top = L.topY(edge - 4), al = 0.88 * (1 - Math.max(0, b.wave - 0.5) / 0.5);
+    const span = Math.max(1, edge + 4 - wx);
     r.fx.style({ blend: 'alpha', lit: false, gain: 1, z: 0 });
     for (let x = wx; x < edge + 4; x++) {
-      const h = Math.round(4 + 8 * Math.sin(Math.PI * (x - wx) / (edge + 4 - wx)) + Math.sin(x * 0.7 + g.t * 20));
-      r.fx.rect(x, top - h, 1, h, (x + g.tick) % 5 ? STONE[14] : SEA[6], al);
+      const u = (x - wx) / span;
+      const h = Math.round(4 + 9 * Math.sin(Math.PI * u) + Math.sin(x * 0.7 + g.t * 20));
+      r.fx.rect(x, top - h, 1, h, u < 0.3 ? SEA[7] : SEA[5], al);
+      // Curling white foam lip along wave crest & leading nose
+      r.fx.rect(x, top - h - 1, 1, u < 0.25 ? 3 : 2, STONE[16], Math.min(1, al * 1.15));
+      if (u < 0.18 && ((x + g.tick) & 1)) r.fx.pixel(x - 1, top - h - 2, LIME[11], al);
     }
   }
 }
-

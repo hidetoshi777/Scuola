@@ -16,9 +16,9 @@ export function paintCapannone(P, s, x, w, h, base, seed) {
   const y = base - h, ZW = Z.WALL, ZN = Z.WALL - 0.012;
   // Corrugated industrial concrete cladding (replaces flat formFlat shed wall!)
   paintMasonryWall(P, { x, y, w, h: s.h - y }, {
-    ramp: STONE, body: 3, pattern: 'courses', cell: [px(22), px(14)], bevelWidth: 2,
-    ridged: { along: 'v', period: 7, profile: 'step', tilt: 0.36, depth: 0 },
-    wear: 0.08, occ: 0, z: ZW, mat: 'PLAIN', seed: seed + x,
+    ramp: STONE, body: 4, pattern: 'courses', cell: [px(20), px(12)], bevelWidth: 2,
+    ridged: { along: 'v', period: 7, profile: 'step', tilt: 0.42, depth: 0 },
+    wear: 0.12, occ: 0, z: ZW, mat: 'PLAIN', seed: seed + x,
   });
   const SW = 5;
   paintSurface(P, shapeRect(x - SW, y + 3, SW, s.h - y - 3), formPlane({ origin: [x - SW, y], axes: [1, 0, 0, 1], normal: [-0.85, 0] }),
@@ -55,13 +55,13 @@ export function paintCentrale(P, s, L, seed) {
   for (const [x0, w, r] of L.def.segs) {
     paintQuaySlab(P, { x: x0 * 8, y: r * 8, w: w * 8, h: s.h - r * 8 }, {
       ramp: STONE,
-      body: 7,
+      body: 8,
       capHeight: 5,
-      capBody: 10,
-      courseCell: [px(18), px(8)],
-      facetCell: [px(12), px(8)],
-      facetTilt: 0.48,
-      wear: 0.08,
+      capBody: 11,
+      courseCell: [px(16), px(7)],
+      facetCell: [px(10), px(7)],
+      facetTilt: 0.54,
+      wear: 0.14,
       occ: 255,
       z: Z.SURFACE,
       mat: 'PLAIN',

@@ -1,9 +1,11 @@
 // @ts-check
-// Eroina: figura procedurale (A2 giacca avorio + sciarpa ciano), blaster, pose extra, rinculo, mira 8-way,
-// danno/morte con knockback sicuro dai bordi, flash non-hiding e feel bridge.
+// Eroina: rig procedurale single-build (`createActorRig`, machine:'body', A2 giacca avorio + sciarpa ciano),
+// ombra a terra persistente in volo, afterimages su scivolata/wall-jump, blaster, pose extra, rinculo busto/testa,
+// mira 8-way, danno/morte con knockback sicuro dai bordi, flash non-hiding e feel bridge.
 
-import { Z, createHero } from '../../engine/pixelcore.js';
-import { FX } from '../../fx_pixelfx.js';
+import { Z } from '../../engine/pixelcore.js';
+import * as heartLostFx from '../../vendor/pixelfx/fx/ui/heart-lost.js';
+import { createActorRig, aimArmsOnPose } from '../../kit/actor_kit.js';
 import { RUN_GUN_FEEL, FALL_GRAVITY, computeEdgeKnockback } from '../../kit/jump_feel.js';
 import { STONE, SKIN, HERO_IVORY, SCARF_CYAN } from '../palette.js';
 
@@ -12,6 +14,14 @@ export const HERO_H = 34;
 export const AIM = { u: 1, v: 0 };
 /** quanto l'arma è tirata indietro dal rinculo (px di riposo), letto da `add` */
 export const KICK = { k: 0 };
+
+/** Callback dinamico per la quota del terreno sotto (x, y) — aggiornato da ogni livello per l'ombra a terra in volo. */
+let heroGroundFn = (/** @type {number} */ _x, /** @type {number} */ _y) => NaN;
+
+/** @param {(x: number, y: number) => number} fn */
+export function setHeroGround(fn) {
+  heroGroundFn = typeof fn === 'function' ? fn : () => NaN;
+}
 
 /** l'arma lungo la direzione di mira, dalla mano vicina: calcio, corpo, canna (in px di riposo, scala di H)
  * @param {any} fig @param {any} J @param {{ u: number, v: number }} aim @param {number} H @param {any} part @param {any} dark @param {number} kick */
@@ -22,16 +32,28 @@ export function drawGun(fig, J, aim, H, part, dark, kick) {
   fig.capsule(hu + aim.u * 1 * k + aim.v * 1.5 * k, hv + aim.v * 1 * k - aim.u * 1.5 * k, hu + aim.u * 1 * k + aim.v * 3 * k, hv + aim.v * 1 * k - aim.u * 3 * k, 0.8 * k, 0.8 * k, dark);
 }
 
-export const HERO_FIG = createHero({
-  H: HERO_H, skin: SKIN.slice(1, 6), top: HERO_IVORY, legs: STONE.slice(2, 7),
-  hair: STONE.slice(0, 4), brow: STONE[0], outline: STONE[0], head: 0.3, z: Z.HERO, name: 'hero', belt: true,
-  face: true, cloth: { joint: 'neck', ramp: SCARF_CYAN.slice(0, 4), n: 7 },
-  parts: { gun: { ramp: STONE.slice(3, 9), layer: 'front' }, gunDark: { ramp: STONE.slice(1, 5), layer: 'front' } },
-  add(fig, J, layer) { if (layer === 'front') drawGun(fig, J, AIM, HERO_H, fig.part.gun, fig.part.gunDark, KICK.k); },
+export const HERO_FIG = createActorRig({
+  figure: {
+    H: HERO_H, skin: SKIN.slice(1, 6), top: HERO_IVORY, legs: STONE.slice(2, 7),
+    hair: STONE.slice(0, 4), brow: STONE[0], outline: STONE[0], head: 0.3, z: Z.HERO, name: 'hero', belt: true,
+    face: true, cloth: { joint: 'neck', ramp: SCARF_CYAN.slice(0, 4), n: 7 },
+    parts: { gun: { ramp: STONE.slice(3, 9), layer: 'front' }, gunDark: { ramp: STONE.slice(1, 5), layer: 'front' } },
+    add(fig, J, layer) { if (layer === 'front') drawGun(fig, J, AIM, HERO_H, fig.part.gun, fig.part.gunDark, KICK.k); },
+  },
+  ground: (x, y) => heroGroundFn(x, y),
+  afterimages: {
+    slots: 4,
+    maxRects: 96,
+    life: 12,
+    every: 3,
+    states: ['slide', 'wall', 'dash'],
+    ramp: SCARF_CYAN.slice(0, 4),
+    alpha: 0.42,
+  },
 });
 
 /** Snapshot dei colori base della figura eroina (per hit-flash e pulse i-frame senza mai nascondere lo sprite). */
-export const HERO_BASE_COLORS = HERO_FIG.R.fig && HERO_FIG.R.fig.colors ? HERO_FIG.R.fig.colors.slice() : [];
+export const HERO_BASE_COLORS = HERO_FIG.baseColors;
 
 /** sensazione dei comandi (kit/jump_feel.js): salto dal muro, scivolata sul muro, reach preservata */
 export const FEEL_EXTRA = RUN_GUN_FEEL;
@@ -69,12 +91,10 @@ export function muzzle() {
   return MUZ;
 }
 
-/** mani verso la mira: la vicina tiene l'arma, la lontana la sostiene un po' più avanti
+/** mani verso la mira (closed-form pre-build via aimArmsOnPose, zero doppia build)
  * @param {any} R @param {{ u: number, v: number }} aim @param {number} H */
 export function aimArms(R, aim, H) {
-  const J = R.J, p = R.pose, reach = 0.3 * H;
-  p.hands[0] = J.shU[0] + aim.u * reach * 0.75; p.hands[1] = J.shV[0] + aim.v * reach * 0.75 - 1;
-  p.hands[2] = J.shU[0] + aim.u * reach * 1.15; p.hands[3] = J.shV[0] + aim.v * reach * 1.15 - 1;
+  aimArmsOnPose(R, aim, H);
 }
 
 export const setAim = (/** @type {{ u: number, v: number }} */ aim, /** @type {number} */ ax, /** @type {number} */ ay) => {
@@ -100,7 +120,7 @@ export function hurtHero(ctx, fromX) {
   if (g.inv > 0 || g.won || g.sink > 0) return;
   const a = g.ctl.anim;
   g.hp--; g.inv = 1.3; g.kneel = false; g.slide = 0; g.hitFlashT = 2;
-  g.pfxUi.spawn(FX.heartLost, 36 + g.hp * 9, 11, { seed: g.tick });
+  g.pfxUi.spawn(heartLostFx, 36 + g.hp * 9, 11, { seed: g.tick });
 
   const dir = a.x < fromX ? -1 : 1;
   const edgeBehind = !!(gapAt && gapAt(a.x + dir * 16));
@@ -139,19 +159,31 @@ export function die(ctx, kind = 'hit') {
 }
 
 /**
- * Le pose che il kit non ha, sopra quelle dei suoi stati: girata, gesti da ferma, colpo, scivolata, morte.
+ * Single-build pre-`R.build()` overlay pass invoked inside `HERO_FIG.update()` (`createActorRig`).
+ * Applies kneel, facing turn yaw, idle gestures, fire recoil impulse (lean/nod/bow), hurt flinch,
+ * slide, wall-slide, death pose, and closed-form `aimArmsOnPose` BEFORE the one `R.build()` per tick.
+ *
  * @param {any} ctx @param {number} dt @param {any} a @param {any} R @param {boolean} wantFire @param {boolean} lock
  */
 export function heroPose(ctx, dt, a, R, wantFire, lock) {
   const { g, cam, play } = ctx;
   const p = R.pose, H = HERO_H, f = a.facing, PI = Math.PI;
   let yaw = NaN;
+
+  // Smooth kneel blend applied pre-build (no extra R.build())
+  if (g.kneelK > 0.5) {
+    p.feet.fill(NaN); p.toe = 0; p.legs = 'kneel'; p.crouch = 7 * g.kneelK; p.bow = 0.3; p.lean = 0; p.sy = 1;
+  } else if (g.kneelK > 0) {
+    p.crouch = Math.max(p.crouch, 0.2 * H * g.kneelK);
+  }
+
   if (f !== g.lastFacing) { g.turnT = 0.14; g.turnFrom = g.lastFacing; g.lastFacing = f; }
   if (g.turnT > 0) {
     g.turnT -= dt;
     const q = Math.min(4, Math.floor((1 - g.turnT / 0.14) * 4) + 1) / 4;
     if (q < 1 && g.dying < 0 && g.slide <= 0) yaw = g.turnFrom > 0 ? PI * q : PI * (1 - q);
   }
+
   const idle = g.dying < 0 && a.grounded && Math.abs(a.vx) < 4 && !wantFire && !g.kneel && g.slide <= 0 && !lock && g.hurtT <= 0 && !g.won;
   g.idleT = idle ? g.idleT + dt : 0;
   if (idle && g.idleT > 4 && g.gest <= 0 && (g.idleT - 4) % 5 < dt) { g.gest = 1; g.gestKind ^= 1; }
@@ -171,11 +203,23 @@ export function heroPose(ctx, dt, a, R, wantFire, lock) {
       if (t >= 0.7 && t < 0.92) p.look = -1;
     }
   }
+
+  // Upper-body + head recoil impulse on weapon fire (blaster subtle, spread punchier)
+  if (g.recoilT > 0 && g.dying < 0) {
+    const rk = Math.min(1, g.recoilT / 0.09) * (g.weapon ? 1.35 : 0.85);
+    p.lean -= 0.08 * f * rk;
+    p.nod -= 0.14 * rk;
+    p.bow -= 0.06 * rk;
+  }
+
   if (g.hurtT > 0) { g.hurtT -= dt; p.lean = -0.16 * f; p.nod = 0.3; p.bow = -0.12; p.crouch = Math.max(p.crouch, 3); }
   if (g.slide > 0) {
     p.legs = 'free'; p.crouch = 0.3 * H; p.lean = -0.12 * f; p.bow = -0.15; p.toe = 0;
     p.feet[0] = 0.3 * H; p.feet[1] = 0; p.feet[2] = 0.02 * H; p.feet[3] = 0;
+  } else if (a.state === 'wall') {
+    p.nod = -0.12;
   }
+
   if (g.dying >= 0) {
     yaw = NaN; p.hands.fill(NaN);
     if (g.dieMode === 1) {
@@ -192,8 +236,7 @@ export function heroPose(ctx, dt, a, R, wantFire, lock) {
       if (k >= 0.28 && !g.dieThud) { g.dieThud = true; play('body_fall', { x: a.x, y: a.y }); g.ps.burst(g.em.dust, a.x, a.y, 6); cam.addTrauma(0.15); }
     }
   }
+
   p.yaw = yaw;
-  R.build();
-  if (g.dying < 0) { aimArms(R, AIM, HERO_H); R.build(); }
-  HERO_FIG.cloth?.follow(R, a.x, a.y, 1e-4, a.vx, a.vy);
+  if (g.dying < 0) aimArmsOnPose(R, AIM, H);
 }
