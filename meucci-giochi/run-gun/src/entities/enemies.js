@@ -207,6 +207,7 @@ export function stepEnemies(ctx, dt, dying) {
     e.t += dt;
     e.hitT = Math.max(0, e.hitT - dt);
     e.prevHitT = e.hitT;
+    if (e.alertCueT > 0) e.alertCueT = Math.max(0, e.alertCueT - dt);
     if (e.kind === 'bosspart') continue;
     if (e.kbx || e.kby) {
       const nx = e.x + (e.kbx || 0) * dt;
@@ -321,7 +322,7 @@ export function stepEnemies(ctx, dt, dying) {
       e.len = len;
       const hx = a.x - sx, hy = a.y - 14 - sy, along = hx * ux + hy * uy, across = Math.abs(hx * uy - hy * ux);
       if (along > 0 && along < len + 6 && across < 5 + along * 0.2 && g.sink <= 0) {
-        if (e.alarm <= 0) { play('alarm', { x: e.x, y: e.y }); g.msg = 'SCOPERTA!'; g.msgT = 1.2; }
+        if (e.alarm <= 0) { play('alarm', { x: e.x, y: e.y }); g.msg = 'SCOPERTA!'; g.msgT = 1.2; e.alertCueT = 0.70; }
         e.alarm = 2.2; g.spot = 0.3;
       }
       e.cd -= dt;
@@ -329,6 +330,7 @@ export function stepEnemies(ctx, dt, dying) {
       if (e.alarm > 0 && e.cd <= 0 && !tg.busy) {
         if (e.burst % 3 === 0) {
           tg.trigger('burst');
+          spawnEnemyCharge(g.fxMgr, e.x, e.y + 7, { biome: ctx.env?.palette || ctx.L?.id, tick: g.tick, scale: 0.55 });
         } else {
           const d = Math.hypot(dx, dy) || 1;
           fire(e.x, e.y + 6, (dx / d) * 150, (dy / d) * 150, 1);
@@ -372,6 +374,8 @@ export function stepEnemies(ctx, dt, dying) {
       if (e.flinch > 0 && tg.isWindup) tg.cancel();
       tg.update(dt);
       if (sees) {
+        if (!e.wasSeeing) e.alertCueT = 0.50;
+        e.wasSeeing = true;
         e.dir = Math.sign(dx) || e.dir;
         e.shooting = 0.4;
         const up = a.y < e.y - 40 ? -1 : 0;
@@ -381,6 +385,7 @@ export function stepEnemies(ctx, dt, dying) {
           tg.trigger('shot');
         }
       } else {
+        e.wasSeeing = false;
         if (tg.isWindup) tg.cancel();
         e.shooting = Math.max(0, e.shooting - dt);
         e.aimUp = 0;
@@ -539,6 +544,23 @@ function drawDrone(g, r, e, lit) {
   r.addLight({ x: ex, y: ey, color: RED_L, intensity: 1.0 + 0.7 * windup, radius: 40 + 12 * windup, kind: 'spark' });
 }
 
+/** Crisp animated pixel-art `!` exclamation cue above alerted enemies (zero missing vendor file).
+ * @param {any} r @param {number} x @param {number} y @param {number} t remaining seconds */
+function drawAlertCue(r, x, y, t) {
+  if (!(t > 0)) return;
+  const cx = Math.round(x), pop = t > 0.5 ? Math.round((t - 0.5) * 18) : 0;
+  const cy = Math.round(y) - pop;
+  const al = t < 0.16 ? t / 0.16 : 1;
+  r.fx.style({ blend: 'alpha', lit: false, gain: 1, z: 0 });
+  // Dark ink frame + bright red/warm exclamation mark
+  r.fx.rect(cx - 2, cy - 8, 5, 7, STONE[0], 0.85 * al);
+  r.fx.rect(cx - 2, cy, 5, 3, STONE[0], 0.85 * al);
+  r.fx.rect(cx - 1, cy - 7, 3, 5, RED[3], al);
+  r.fx.rect(cx, cy - 7, 1, 5, WARM[4], al);
+  r.fx.rect(cx - 1, cy + 1, 3, 1, RED[3], al);
+  r.fx.pixel(cx, cy + 1, WARM[4], al);
+}
+
 /** @param {any} g @param {any} r @param {any} e @param {boolean} lit */
 function drawSearcher(g, r, e, lit) {
   const b = r.batch, x = Math.round(e.x), y = Math.round(e.y), al = e.alarm > 0;
@@ -550,14 +572,17 @@ function drawSearcher(g, r, e, lit) {
   b.style(ST_ENEMY_F); b.rect(x - 8, y - 1, 16, 1, al ? RED[2] : YEL[1]);
   const sx = e.x, sy = e.y + 7, ux = Math.sin(e.ang), uy = Math.cos(e.ang), ex = sx + ux * e.len, ey = sy + uy * e.len;
   b.style(ST_EYE); b.rect(x - 1, y + 5, 3, 2, windup > 0.5 ? WARM[4] : al ? RED[3] : STONE[17]);
-  r.fx.style({ blend: 'add', lit: false, gain: 1, z: 0 });
+  // Clip spotlight cone cleanly behind solid ground (Z.SURFACE + 0.004) so it never punches through floors
+  r.fx.style({ blend: 'add', lit: false, gain: 1, z: Z.SURFACE + 0.004 });
   r.fx.band(sx, sy, ex, ey, 3, 6 + e.len * 0.4, al ? RED[2] : STONE[14], 0.1);
   r.fx.band(sx, sy, ex, ey, 2, 3 + e.len * 0.16, al ? RED[3] : STONE[16], 0.1);
+  r.fx.style({ z: 0 });
   if (windup > 0) {
     r.fx.style({ blend: 'add', lit: false, gain: 1.9, z: 0 });
     r.fx.ring(sx, sy, Math.max(2, 10 * (1 - windup)), 1, RED[3], 0.4 + 0.5 * windup, 1);
     r.fx.glow(sx, sy, 4 + 4 * windup, windup > 0.7 ? WARM[4] : RED[3], 0.55 + 0.4 * windup);
   }
+  if (e.alertCueT > 0) drawAlertCue(r, x, y - 13, e.alertCueT);
   r.addLight({ x: ex, y: ey - 5, color: al ? RED_L : SEARCH_L, intensity: 1.85, radius: 50, kind: 'point', soft: true, aspect: 0.6, gi: 0.3, important: true, name: 'faro' });
   r.addLight({ x: sx + ux * e.len * 0.5, y: sy + uy * e.len * 0.5, color: al ? RED_L : SEARCH_L, intensity: 0.6, radius: 30, kind: 'point', soft: true, gi: 0 });
 }
@@ -669,6 +694,7 @@ export function drawEnemies(g, r) {
       b.rect(Math.round(e.x + TMP[0]) - 1, Math.round(e.y + TMP[1]), 2, 1, (lit || windup > 0.55) ? WARM[4] : windup > 0 ? RED[4] : RED[2]);
       r.addLight({ x: e.x + TMP[0], y: e.y + TMP[1], color: RED_L, intensity: 0.6 + 0.6 * windup, radius: 26 + 10 * windup, kind: 'spark' });
 
+      if (e.alertCueT > 0) drawAlertCue(r, e.x, e.y - TROOP_H - 5, e.alertCueT);
       if (windup > 0) {
         // Muzzle glint telegraph before trooper shot
         e.fig.R.at(e.fig.R.J.handU[0] + e.fig.aim.u * 13, e.fig.R.J.handV[0] + e.fig.aim.v * 13, TMP);

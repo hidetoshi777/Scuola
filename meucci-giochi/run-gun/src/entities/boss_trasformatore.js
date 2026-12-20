@@ -1,16 +1,45 @@
 // @ts-check
 // Boss 2: IL TRASFORMATORE (Livello 3 — La Centrale).
-// Extracted 1:1 from main.js (Phase 0 Strangler split — zero behavior change).
+// Phase 3 (A3): 3-pass Blender sculpted torso (assets/trasformatore_blender.js) via bakeBlenderRuns with flipX: b.f > 0,
+// reverse-knee articulated legs, stomp apex hold, smooth turn anticipation, clipped spotlight (z: Z.SURFACE + 0.004), PixelFX hooks.
 
-import { hash1, clamp, hexToLinear } from '../../engine/pixelcore.js';
+import { hash1, clamp, hexToLinear, makeStyle, Z } from '../../engine/pixelcore.js';
 import {
-  STONE, RUST, WARM, CYAN, RED, YEL, RED_L, SEARCH_L,
+  STONE, RUST, TEAL, WARM, CYAN, RED, YEL, RED_L, SEARCH_L,
   ST_BOLT, ST_ENEMY_B, ST_ENEMY_F, ST_EYE, ST_HOT, ST_CHUNK,
 } from '../palette.js';
+import { MAT } from '../../kit/surfaces.js';
+import { bakeBlenderRuns } from '../painters/blender.js';
+import TRASFORMATORE from '../../assets/trasformatore_blender.js';
+import * as FX_BOOM_MECH from '../../fx/fx_boom_mech.js';
+import * as FX_CHARGE_BOLT from '../../fx/fx_charge_bolt.js';
+import * as FX_LAND_DUST from '../../fx/fx_land_dust.js';
 import { rumble } from './hero.js';
 import { eyY } from './enemies.js';
 
 const mechBB = (/** @type {any} */ b) => b.gy - 26 + b.crouch - b.lift;
+
+// Canonical material style (reuses MAT.METAL_MATTE — 0 extra material rows!)
+const ST_MECH_HULL = makeStyle({ z: Z.ACTOR, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat', mat: MAT.METAL_MATTE });
+
+// Material IDs 1..7 mapped strictly to existing 'porto' palette ramps (0 new colors!)
+const MECH_MATS = {
+  1: { ramp: STONE, body: 4 },       // telaio acciaio pesante
+  2: { ramp: STONE, body: 6 },       // piastre corazzate / coperchio / alette
+  3: { ramp: STONE, body: 1 },       // acciaio scuro incassato / cavita' nucleo
+  4: { ramp: RUST, body: 5 },        // isolatori di porcellana / tubo rame
+  5: { ramp: TEAL, body: 3 },        // pannelli cassa trasformatore
+  6: { ramp: YEL, body: 2 },         // segnaletica alta tensione
+  7: { ramp: STONE, body: 10 },      // cappucci cromati / bulloni / perni
+};
+const MECH_MATS_DEAD = {
+  1: { ramp: STONE, body: 2 }, 2: { ramp: STONE, body: 3 }, 3: { ramp: STONE, body: 0 },
+  4: { ramp: RUST, body: 2 },  5: { ramp: TEAL, body: 1 },  6: { ramp: YEL, body: 1 }, 7: { ramp: STONE, body: 5 },
+};
+const MECH_RUNS_L = bakeBlenderRuns(TRASFORMATORE, MECH_MATS, { flipX: false, seed: 301 });
+const MECH_RUNS_R = bakeBlenderRuns(TRASFORMATORE, MECH_MATS, { flipX: true, seed: 301 });
+const MECH_RUNS_DEAD_L = bakeBlenderRuns(TRASFORMATORE, MECH_MATS_DEAD, { flipX: false, seed: 301 });
+const MECH_RUNS_DEAD_R = bakeBlenderRuns(TRASFORMATORE, MECH_MATS_DEAD, { flipX: true, seed: 301 });
 
 /** @param {any} ctx */
 export function mechSpawn(ctx) {
@@ -49,6 +78,7 @@ function mechQuake(ctx, b, big) {
   const { g, cam, play, feel, audioDir } = ctx;
   b.waves.push({ x: b.x - 16, d: -1, t: 0 }, { x: b.x + 16, d: 1, t: 0 });
   g.ps.burst(g.em.dust, b.x - 14, b.gy, 8); g.ps.burst(g.em.dust, b.x + 14, b.gy, 8);
+  g.fxMgr?.spawn?.(FX_LAND_DUST, b.x, b.gy, { seed: (g.tick * 71) | 0 }, 0.9);
   play('land', { x: b.x, y: b.gy, gain: 1 }); play('explosion', { x: b.x, y: b.gy, gain: 0.35 * big });
   if (feel) feel.trigger('mechStomp', { x: b.x, y: b.gy, scale: 0.7 + 0.3 * big });
   else { cam.addTrauma(0.3 + 0.25 * big); rumble(0.5, 0.7, 220); }
@@ -103,8 +133,12 @@ export function mechStep(ctx, dt) {
     b.atkT -= dt; b.alarm = Math.max(0, b.alarm - dt); b.cd -= dt;
     if (!b.atk && b.atkT <= 0 && Math.abs(dx) < 62 && !b.jump) { b.atk = 'stomp'; b.charge = 0; }
     if (b.atk === 'stomp') {
-      b.charge += dt; b.stomp = Math.min(1, b.charge / 0.5);
-      if (b.charge > 0.55) { b.stomp = 0; mechQuake(ctx, b, 0.6); b.atk = ''; b.atkT = 1.2; }
+      // Stomp telegraph with brief apex hold (0.38s lift -> 0.14s apex hold -> slam at 0.56s)
+      b.charge += dt;
+      if (b.charge < 0.38) b.stomp = Math.min(1, b.charge / 0.38);
+      else if (b.charge < 0.52) b.stomp = 1;
+      else b.stomp = Math.max(0, 1 - (b.charge - 0.52) / 0.04);
+      if (b.charge > 0.56) { b.stomp = 0; mechQuake(ctx, b, 0.6); b.atk = ''; b.atkT = 1.2; }
     }
     if (ph === 1) {
       const eye = b.parts[0], sx = eye.x + b.f * 3, sy = eye.y;
@@ -129,6 +163,7 @@ export function mechStep(ctx, dt) {
         const hx = clamp(a.x, BOSS.arena[0] + 12, BOSS.arena[1] - 12);
         b.spots = [hx, hx - 46, hx + 46].map((x) => clamp(x, BOSS.arena[0] + 8, BOSS.arena[1] - 8));
         if (angry) b.spots.push(clamp(hx + (rng() < 0.5 ? -92 : 92), BOSS.arena[0] + 8, BOSS.arena[1] - 8));
+        g.fxMgr?.spawn?.(FX_CHARGE_BOLT, b.x, BB0 - 52, { seed: (g.tick * 53) | 0 }, 0.85);
         play('zap', { x: b.x, y: BB0 - 40, gain: 0.5 });
       }
       if (b.atk === 'storm') {
@@ -191,6 +226,8 @@ export function mechStep(ctx, dt) {
     if (b.stT > 4.4) {
       b.st = 'dead'; b.stT = 0;
       for (const [dx, dy] of [[-20, -30], [16, -14], [0, -50]]) explode(b.x + dx, mechBB(b) + dy, 1, { noFeel: true });
+      g.fxMgr?.spawn?.(FX_BOOM_MECH, b.x, mechBB(b) - 24, { seed: (g.tick * 139) | 0 }, 1.0);
+      g.triggerImpactFrame?.(b.x, mechBB(b) - 24, 3);
       ctx.feel?.trigger?.('bossKill', { x: b.x, y: mechBB(b) - 24 });
       ctx.audioDir?.duckFor?.('bossKill');
       ctx.audioDir?.exitBoss?.({ fade: 1.4 });
@@ -234,13 +271,18 @@ export function mechDraw(ctx, r) {
   const { g, L, near2 } = ctx;
   const b = g.boss;
   if (b.st === 'wait' && !near2(b.x)) return;
-  const bb = r.batch, X = Math.round(b.x), f = b.f, gy = b.gy, BB = Math.round(mechBB(b)), BT = BB - 46;
+  const bb = r.batch, f = b.f, gy = b.gy;
+  // Subtle anticipation shift while turning (b.turnT 0..0.5 s)
+  const turnShift = b.turnT > 0 ? Math.round(-f * Math.sin((b.turnT / 0.5) * Math.PI) * 2) : 0;
+  const X = Math.round(b.x) + turnShift, BB = Math.round(mechBB(b)), BT = BB - 46;
   const [eye, ins, core] = b.parts, dead = b.st === 'dead';
+
+  // 1. Reverse-knee articulated hydraulic legs (drawn behind sculpted torso)
   for (const s of [-1, 1]) {
     const p = b.walk / 9 + (s > 0 ? Math.PI : 0), hipX = X + s * 14, hipY = BB - 4;
     let fx = hipX + Math.round(Math.sin(p) * 5), fy = gy - Math.max(0, Math.round(Math.cos(p) * 3));
     if (b.walk === 0 || b.jump) { fx = hipX; fy = gy; }
-    if (b.atk === 'stomp' && s === f) fy = gy - Math.round(b.stomp * 12);
+    if (b.atk === 'stomp' && s === f) fy = gy - Math.round(b.stomp * 14);
     if (b.lift > 0) fy = Math.min(fy, BB + 20);
     const kx = (hipX + fx) / 2 - f * 7, ky = (hipY + fy) / 2 - 1;
     bb.style(ST_ENEMY_B);
@@ -249,57 +291,59 @@ export function mechDraw(ctx, r) {
     bb.style(ST_ENEMY_F); bb.line(hipX + f * 3, hipY + 2, fx + f * 2, fy - 4, 1, STONE[11]);
     bb.style(ST_ENEMY_B); bb.rect(fx - 7, fy - 3, 14, 3, STONE[3]); bb.rect(Math.round(kx) - 3, Math.round(ky) - 3, 6, 6, STONE[6]);
   }
-  bb.style(ST_ENEMY_B);
-  bb.rect(X - 30, BT, 60, 46, dead ? STONE[2] : STONE[4]);
-  bb.rect(X - 32, BT - 3, 64, 4, STONE[6]);
-  bb.style(ST_ENEMY_F);
-  for (let k = -26; k < 26; k += 3) if (k * f < 8) bb.rect(X + k, BT + 5, 1, 36, (k & 1) ? STONE[2] : STONE[6]);
-  bb.rect(X - 30, BT + 2, 60, 1, STONE[7]); bb.rect(X - 30, BB - 2, 60, 2, STONE[2]);
-  {
-    const tx = X + f * 12, ty = BT + 10;
-    for (let k = 0; k < 9; k++) bb.rect(tx - (k >> 1), ty + k, (k >> 1) * 2 + 1, 1, YEL[2]);
-    bb.rect(tx, ty + 3, 1, 2, STONE[0]); bb.rect(tx - 1, ty + 5, 2, 1, STONE[0]); bb.rect(tx - 1, ty + 6, 1, 2, STONE[0]);
+
+  // 2. Sculpted 3-pass Blender torso (flipX mirrors X and negates nx cleanly for f > 0!)
+  const runs = dead
+    ? (f > 0 ? MECH_RUNS_DEAD_R : MECH_RUNS_DEAD_L)
+    : (f > 0 ? MECH_RUNS_R : MECH_RUNS_L);
+  bb.style(ST_MECH_HULL);
+  for (let k = 0; k < runs.length; k += 6) {
+    bb.nrect(X + runs[k], BB + runs[k + 1], runs[k + 2], 1, runs[k + 3], runs[k + 4], runs[k + 5]);
   }
-  for (const k of [-14, 0, 14]) {
-    for (let d = 0; d < 5; d++) bb.rect(X + k - (d & 1 ? 2 : 3), BT - 4 - d * 3, d & 1 ? 5 : 7, 2, d & 1 ? RUST[5] : RUST[6]);
-    bb.rect(X + k - 1, BT - 18, 3, 3, STONE[9]);
-  }
+
+  // 3. Dynamic Phase 2 destructible shoulder insulator coils (attached to sculpted pauldrons at +-38, BT+4)
   for (const s of [-1, 1]) {
     const sx = X + s * 38, sy = BT + 4, live = !ins.dead, lit = ins.hitT > 0 && live, hot = b.atk === 'storm' && live;
-    bb.style(ST_ENEMY_B); bb.rect(s < 0 ? X - 36 : X + 30, sy + 2, 6, 5, STONE[5]);
     if (live) {
       bb.style(hot ? ST_EYE : ST_ENEMY_F);
       for (let d = 0; d < 4; d++) bb.rect(sx - 4 + s * d, sy + 4 - d * 4, 8, 2, lit ? STONE[17] : hot ? CYAN[(d + (g.tick >> 2)) % 3 + 1] : RUST[5 + (d & 1)]);
       bb.style(ST_ENEMY_B); bb.rect(sx - 2 + s * 4, sy - 11, 4, 3, STONE[9]);
-      if (hot) r.addLight({ x: sx, y: sy - 4, color: hexToLinear(0x60c0ff), intensity: 0.8 + b.charge, radius: 46, kind: 'point', gi: 0.3 });
+      if (hot) r.addLight({ x: sx, y: sy - 4, color: hexToLinear(0x60c0ff), intensity: 0.8 + b.charge * 0.7, radius: 44, kind: 'point', gi: 0.3 });
     } else { bb.style(ST_CHUNK); bb.rect(sx - 3, sy + 1, 5, 4, STONE[1]); }
   }
-  bb.style(ST_ENEMY_B);
-  bb.rect(f > 0 ? X + 22 : X - 36, BB - 2, 14, 14, eye.dead ? STONE[2] : STONE[5]);
+
+  // 4. Dynamic Phase 1 jaw searchlight eye (nested inside sculpted chrome bezel at eye.x, eye.y)
   if (!eye.dead && b.st !== 'wait' && !dead) {
     const lit = eye.hitT > 0, al = b.alarm > 0;
-    bb.style(ST_EYE); bb.rect(eye.x - 3, eye.y - 3, 6, 6, lit ? STONE[17] : al ? RED[3] : b.st === 'enter' && b.stT < 1.6 ? STONE[3] : YEL[3]);
+    bb.style(ST_EYE); bb.rect(eye.x + turnShift - 3, eye.y - 3, 6, 6, lit ? STONE[17] : al ? RED[3] : b.st === 'enter' && b.stT < 1.6 ? STONE[3] : YEL[3]);
     if (b.phase === 1 && b.st === 'fight') {
-      const sx = eye.x + f * 3, sy = eye.y, ux = f * Math.cos(b.ang), uy = Math.sin(b.ang), ex = sx + ux * b.len, ey = sy + uy * b.len;
-      r.fx.style({ blend: 'add', lit: false, gain: 1, z: 0 });
+      const sx = eye.x + turnShift + f * 3, sy = eye.y, ux = f * Math.cos(b.ang), uy = Math.sin(b.ang), ex = sx + ux * b.len, ey = sy + uy * b.len;
+      // Clipped behind solid ground (z: Z.SURFACE + 0.004) so spotlight never punches through floors!
+      r.fx.style({ blend: 'add', lit: false, gain: 1, z: Z.SURFACE + 0.004 });
       r.fx.band(sx, sy, ex, ey, 4, 8 + b.len * 0.42, al ? RED[2] : STONE[14], 0.1);
       r.fx.band(sx, sy, ex, ey, 2, 3 + b.len * 0.16, al ? RED[3] : STONE[16], 0.12);
-      r.addLight({ x: ex, y: ey - 5, color: al ? RED_L : SEARCH_L, intensity: 2.4, radius: 56, kind: 'point', soft: true, aspect: 0.6, gi: 0.3, important: true, name: 'faro' });
+      r.addLight({ x: ex, y: ey - 5, color: al ? RED_L : SEARCH_L, intensity: 1.5, radius: 52, kind: 'point', soft: true, aspect: 0.6, gi: 0.25, important: true, name: 'faro' });
     }
-  } else if (eye.dead && !dead && g.tick % 9 < 2) { bb.style(ST_EYE); bb.rect(eye.x - 1, eye.y, 2, 2, CYAN[3]); }
-  if (b.shut) { bb.style(ST_ENEMY_B); bb.rect(core.x - 7, core.y - 8, 14, 14, STONE[6]); bb.style(ST_ENEMY_F); for (const [u, v] of [[-5, -6], [4, -6], [-5, 4], [4, 4]]) bb.rect(core.x + u, core.y + v, 1, 1, STONE[10]); }
-  else if (!core.dead && !dead) {
+  } else if (eye.dead && !dead && g.tick % 9 < 2) { bb.style(ST_EYE); bb.rect(eye.x + turnShift - 1, eye.y, 2, 2, CYAN[3]); }
+
+  // 5. Dynamic Phase 3 reactor hatch & glowing core (nested inside spotless 4-bolt Blender bezel at core.x, core.y)
+  const cx = core.x + turnShift;
+  if (b.shut) {
+    bb.style(ST_ENEMY_B); bb.rect(cx - 6, core.y - 7, 12, 12, STONE[6]);
+    bb.style(ST_ENEMY_F); for (const [u, v] of [[-4, -5], [3, -5], [-4, 3], [3, 3]]) bb.rect(cx + u, core.y + v, 1, 1, STONE[10]);
+  } else if (!core.dead && !dead) {
     const pulse = 0.5 + 0.5 * Math.sin(b.t * 9), lit = core.hitT > 0;
-    bb.style(ST_ENEMY_B); bb.rect(core.x - 7, core.y - 8, 14, 14, STONE[1]);
-    bb.style(ST_HOT); bb.circle(core.x, core.y, 5, lit ? STONE[17] : pulse > 0.5 ? YEL[3] : WARM[2]);
-    r.addLight({ x: core.x, y: core.y, color: hexToLinear(0xff9030), intensity: 1.4 + pulse, radius: 70, kind: 'point', gi: 0.4 });
+    bb.style(ST_HOT); bb.circle(cx, core.y, 5, lit ? STONE[17] : pulse > 0.5 ? YEL[3] : WARM[2]);
+    r.addLight({ x: cx, y: core.y, color: hexToLinear(0xff9030), intensity: 1.2 + pulse * 0.6, radius: 64, kind: 'point', gi: 0.35 });
   }
+
+  // 6. Rooftop clearance lights, insulator arcs, storm strikes, leap marker & shockwaves
   if (!dead && b.st !== 'wait' && (g.tick >> 4) & 1) {
     bb.style(ST_EYE); bb.rect(X - 31, BT - 5, 2, 2, RED[3]); bb.rect(X + 29, BT - 5, 2, 2, RED[3]);
-    r.addLight({ x: X, y: BT - 6, color: RED_L, intensity: 0.7, radius: 50, kind: 'point', gi: 0.2 });
+    r.addLight({ x: X, y: BT - 6, color: RED_L, intensity: 0.65, radius: 46, kind: 'point', gi: 0.2 });
   }
   bb.style(ST_BOLT);
-  if (!dead) for (const ar of b.arcs) if (ar[6] < 0.12) { bb.line(ar[0], ar[1], Math.round(ar[2]), Math.round(ar[3]), 1, CYAN[3]); bb.line(Math.round(ar[2]), Math.round(ar[3]), ar[4], ar[5], 1, CYAN[2]); r.addLight({ x: ar[2], y: ar[3], color: hexToLinear(0x80d0ff), intensity: 0.9, radius: 40, kind: 'spark' }); }
+  if (!dead) for (const ar of b.arcs) if (ar[6] < 0.12) { bb.line(ar[0], ar[1], Math.round(ar[2]), Math.round(ar[3]), 1, CYAN[3]); bb.line(Math.round(ar[2]), Math.round(ar[3]), ar[4], ar[5], 1, CYAN[2]); r.addLight({ x: ar[2], y: ar[3], color: hexToLinear(0x80d0ff), intensity: 0.85, radius: 36, kind: 'spark' }); }
   if (b.atk === 'storm') {
     r.fx.style({ blend: 'add', lit: false, gain: 1, z: 0 });
     for (const s of b.spots) {
@@ -314,7 +358,7 @@ export function mechDraw(ctx, r) {
           const u = k / 6, nx = Math.round(ins.x + (s - ins.x) * u + (k < 6 ? (hash1(k * 13 + s, g.tick >> 1) - 0.5) * 16 : 0)), ny = Math.round(py0 + (y - (ins.y - 10)) * u);
           bb.line(Math.round(px0), Math.round(py0 + 0), nx, ny, 2, k & 1 ? CYAN[3] : STONE[17]); px0 = nx; py0 = ny;
         }
-        r.addLight({ x: s, y: y - 20, color: hexToLinear(0xa0e0ff), intensity: 3, radius: 90, kind: 'point', gi: 0.4 });
+        r.addLight({ x: s, y: y - 20, color: hexToLinear(0xa0e0ff), intensity: 2.0, radius: 84, kind: 'point', gi: 0.35 });
       }
     }
   }
@@ -331,4 +375,3 @@ export function mechDraw(ctx, r) {
     r.addLight({ x, y: y - 6, color: hexToLinear(0x80c0ff), intensity: 0.8 * al, radius: 30, kind: 'spark' });
   }
 }
-

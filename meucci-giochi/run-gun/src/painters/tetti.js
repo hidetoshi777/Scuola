@@ -106,7 +106,17 @@ export function paintTetti(P, s, L, seed) {
     } else if (bh === 1) {
       paintBox(P, x, y, w, h, Z.SURFACE - 0.01, TEAL, seed + 50 + i, OCC_CAST, 'none');
       P.brush({ z: Z.SURFACE - 0.02, occ: 255 });
-      for (let k = x + 3; k < x + w - 2; k += 2) P.rect(k, y + 2, 1, h - 3, TEAL[1]);
+      const fanW = Math.min(6, Math.max(4, h - 2)), fx0 = x + 2;
+      if (w >= 16) {
+        // Recessed rooftop AC exhaust fan louver housing + fins
+        P.rect(fx0, y + 1, fanW, fanW, STONE[1]);
+        P.rect(fx0 + 1, y + 1 + Math.floor(fanW / 2), fanW - 2, 1, TEAL[5]);
+        P.rect(fx0 + Math.floor(fanW / 2), y + 2, 1, fanW - 2, TEAL[5]);
+        P.rect(fx0 + Math.floor(fanW / 2), y + 1 + Math.floor(fanW / 2), 1, 1, STONE[9]);
+        for (let k = fx0 + fanW + 2; k < x + w - 2; k += 2) P.rect(k, y + 2, 1, h - 3, TEAL[1]);
+      } else {
+        for (let k = x + 3; k < x + w - 2; k += 2) P.rect(k, y + 2, 1, h - 3, TEAL[1]);
+      }
     } else {
       paintBox(P, x, y, w, h, Z.SURFACE - 0.01, STONE, seed + 50 + i, OCC_CAST, 'none');
       P.brush({ z: Z.SURFACE - 0.02, occ: 255 });

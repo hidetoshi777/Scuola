@@ -47,20 +47,20 @@ export function skyStage(L, seed) {
         paintSkyLayer(K, {
           tones: SKY_CITY,
           seed: seed + 202,
-          seam: 3,
-          warp: 10,
+          seam: 2,
+          warp: 11,
           curve: 0.78,
           glow: { x: Math.round(W * 0.52), y: Math.round(H * 0.78), r: Math.round(W * 0.62), ry: Math.round(H * 0.56), steps: 3 },
-          stars: { colors: [STONE[9], STONE[12], STONE[14]], top: 2, bottom: Math.round(H * 0.48), density: 8, bright: 0.3, emis: 55 },
+          stars: { colors: [STONE[9], STONE[12], STONE[14]], top: 2, bottom: Math.round(H * 0.44), density: 3, bright: 0.6, emis: 55 },
           clouds: {
             top: 0,
-            bottom: Math.round(H * 0.72),
+            bottom: Math.round(H * 0.76),
             palette: [SKY_CITY[2], SKY_CITY[4], SKY_CITY[6], SKY_CITY[7]],
-            cover: 0.54,
-            cell: [px(46), px(12)],
+            cover: 0.66,
+            cell: [px(36), px(10)],
             light: [-0.8, -0.4],
             belly: 3,
-            soft: 0.28,
+            soft: 0.22,
           },
         });
         // Sculpted 3-tone moon (soft crescent/terminator, emis 95 — never a flat emis:170 bullseye disc)
@@ -76,19 +76,19 @@ export function skyStage(L, seed) {
         paintSkyLayer(K, {
           tones: SKY_STORM,
           seed: seed + 303,
-          seam: 3,
-          warp: 9,
+          seam: 2,
+          warp: 10,
           curve: 0.8,
           glow: { x: Math.round(W * 0.38), y: Math.round(H * 0.82), r: Math.round(W * 0.62), ry: Math.round(H * 0.55), steps: 3 },
           clouds: {
             top: 0,
-            bottom: Math.round(H * 0.76),
+            bottom: Math.round(H * 0.78),
             palette: [SKY_STORM[2], SKY_STORM[4], SKY_STORM[6], SKY_STORM[7]],
-            cover: 0.58,
-            cell: [px(48), px(13)],
+            cover: 0.65,
+            cell: [px(38), px(11)],
             light: [-0.7, -0.45],
             belly: 4,
-            soft: 0.25,
+            soft: 0.22,
           },
         });
         return;
@@ -97,20 +97,20 @@ export function skyStage(L, seed) {
       paintSkyLayer(K, {
         tones: SKY_NIGHT,
         seed: seed + 404,
-        seam: 3,
-        warp: 9,
+        seam: 2,
+        warp: 11,
         curve: 0.78,
         glow: { x: Math.round(W * 0.52), y: Math.round(H * 0.82), r: Math.round(W * 0.62), ry: Math.round(H * 0.58), steps: 4 },
-        stars: { colors: [STONE[9], STONE[11], STONE[13]], top: 2, bottom: Math.round(H * 0.34), density: 6, bright: 0.3, emis: 48 },
+        stars: { colors: [STONE[9], STONE[11], STONE[13]], top: 2, bottom: Math.round(H * 0.32), density: 3, bright: 0.55, emis: 48 },
         clouds: {
           top: 0,
-          bottom: Math.round(H * 0.72),
+          bottom: Math.round(H * 0.76),
           palette: [SKY_NIGHT[3], SKY_NIGHT[6], SKY_NIGHT[9], SKY_NIGHT[11]],
-          cover: 0.56,
-          cell: [px(48), px(12)],
+          cover: 0.66,
+          cell: [px(36), px(10)],
           light: [0.4, 0.85],
           belly: 3,
-          soft: 0.28,
+          soft: 0.22,
         },
       });
     },
@@ -150,8 +150,18 @@ export function farDay(L, seed) {
       }
       for (let fx = px(140); fx < F.w - 10; fx += px(620)) {
         const ty = top[fx] - px(14);
-        F.brush({ nx: 0.4, ny: 0 }); F.rect(fx, ty, 3, px(14), LIME[11]); F.rect(fx, ty + 3, 3, 1, RED[1]); F.rect(fx, ty + 7, 3, 1, RED[1]);
+        // Subtle rigid baked golden lighthouse beam fanning seaward from lantern room
+        F.brush({ occ: 0, emis: 48, nx: 0, ny: -0.3 });
+        for (let step = 1; step <= px(22); step++) {
+          const halfH = Math.max(1, Math.round(step * 0.22));
+          if ((step & 1) === 0 || step < px(10)) {
+            F.rect(fx + 3 + step, ty - 2 - Math.floor(halfH * 0.6), 1, halfH, step < px(9) ? WARM[3] : WARM[2]);
+          }
+        }
+        F.brush({ occ: 0, emis: 0, nx: 0.4, ny: 0 }); F.rect(fx, ty, 3, px(14), LIME[11]); F.rect(fx, ty + 3, 3, 1, RED[1]); F.rect(fx, ty + 7, 3, 1, RED[1]);
         F.rect(fx - 1, ty - 2, 5, 2, STONE[3]);
+        F.brush({ occ: 0, emis: 65, nx: 0, ny: 0 }); F.rect(fx, ty - 3, 3, 1, WARM[3]);
+        F.brush({ emis: 0 });
       }
       // Horizon sea painted with ridged wave normals (eliminates flat horizontal stripes & adds bg2 live normals)
       const seaRect = shapeRect(0, sea, F.w, F.h - sea);
@@ -346,6 +356,19 @@ export function midStage(L, seed) {
         const tower = shapeFn(Math.round(cx - w), top, w * 2, h, (xx, yy) => (Math.abs(xx + 0.5 - cx) <= half(yy) ? 1 : 0));
         paintSurface(M, tower, formRound({ of: 'cylinder', box: [Math.round(cx - w / 2), top, w, h] }), stuff(STONE, 4, 'courses', [px(30), px(8)], seed + i, { detail }));
         M.brush({ occ: 0, nx: 0, ny: -0.7 }); M.rect(Math.round(cx - half(top)), top, Math.round(half(top) * 2), 2, STONE[7]);
+        // Subtle rigid baked steam plume wisps drifting up from each cooling tower
+        const rimW = Math.round(half(top) * 1.4);
+        for (let p = 0; p < 5; p++) {
+          const py = top - 3 - p * px(5);
+          if (py < 4) break;
+          const pw = Math.max(8, Math.round(rimW * (0.72 + p * 0.14)));
+          const drift = Math.round(p * px(3) + (hash1(i * 19 + p, seed) - 0.3) * 4);
+          const col = p < 2 ? STONE[6] : p < 4 ? STONE[5] : STONE[4];
+          M.brush({ occ: 0, nx: -0.25, ny: -0.55 });
+          M.rect(Math.round(cx - pw * 0.5 + drift), py, pw, px(3), col);
+          M.brush({ occ: 0, nx: 0.25, ny: 0.35 });
+          M.rect(Math.round(cx - pw * 0.42 + drift + 2), py + px(3), Math.max(4, Math.round(pw * 0.84)), 1, STONE[3]);
+        }
         x += w + px(260) + Math.round(hash1(i + 9, seed) * px(200));
       }
       for (let i = 0, x = px(240); x < M.w - px(40); i++) {

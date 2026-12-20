@@ -6,10 +6,17 @@ import {
   Z, hexToLinear, hash1, clamp, addAreaLight,
   createParticles, createTilemap, createMoverWorld, createPlatformer, createPilot, createCamera,
   createWind, createLife, bridgeLife, createCollider, defineEmitters, createBlades, createLamp, createWeather,
-  createCloudDrift, liveFromLayer, createSpan, createNet,
+  createCloudDrift, liveFromLayer, createSpan, createNet, createCritters, createAmbience,
 } from '../engine/pixelcore.js';
-import { createPixelFx, FX } from '../fx_pixelfx.js';
-import { computeAim8Way, applyActorFlash, restoreActorColors } from '../kit/actor_kit.js';
+import { createFxManager, impactFrame, fxSeed, palettesForBiome } from '../kit/fx_manager.js';
+import * as fxBlasterCentered from '../fx/fx_blaster_centered.js';
+import * as fxBoomMech from '../fx/fx_boom_mech.js';
+import * as fxBoomPlasma from '../fx/fx_boom_plasma.js';
+import * as fxRicochet from '../fx/fx_ricochet.js';
+import * as fxLandDust from '../fx/fx_land_dust.js';
+import * as hitSparkFx from '../vendor/pixelfx/fx/impacts/hit-spark.js';
+import * as splashFx from '../vendor/pixelfx/fx/water/splash.js';
+import { computeAim8Way } from '../kit/actor_kit.js';
 import { createFeelBridge } from '../kit/feel_bridge.js';
 import { createAudioDirector } from '../kit/audio_director.js';
 import { createScoreLoop, saveScoreWithRank } from '../kit/score_loop.js';
@@ -24,7 +31,7 @@ import {
 } from '../kit/jump_feel.js';
 import {
   S, px, isMobile, WATER_D, STACK,
-  STONE, RUST, TEAL, WARM, CYAN, RED, MAG, YEL, OLIVE, WOOD, GREEN,
+  STONE, RUST, TEAL, WARM, CYAN, RED, MAG, YEL, OLIVE, WOOD, GREEN, SCARF_CYAN,
   SKY_NIGHT, SKY_STORM, LIME, SEA, ROSE, SKY_DAY,
   FLARE_L, SODIUM, BLUE_L, RED_L, BOOM_L, GREEN_L,
   PFX_BLASTER, PFX_WATER,
@@ -32,8 +39,8 @@ import {
 } from './palette.js';
 import { schiera, bucatoDi } from './painters/index.js';
 import {
-  HERO_H, AIM, KICK, HERO_FIG, HERO_BASE_COLORS, NULL_INPUT, RUMBLE, rumble,
-  muzzle, aimArms, setAim, createHoldInput, hurtHero as hurtHeroFn, die as dieFn, heroPose,
+  HERO_H, AIM, KICK, HERO_FIG, setHeroGround, NULL_INPUT, RUMBLE, rumble,
+  muzzle, setAim, createHoldInput, hurtHero as hurtHeroFn, die as dieFn, heroPose,
 } from './entities/hero.js';
 import {
   TROOP_H, makeTrooper, eyY, downGull as downGullFn, killTrooper as killTrooperFn,
@@ -96,8 +103,23 @@ export function createGame(L, app, env, startScore, opts = {}) {
     return { gp, x0, x1, wy, bw, boat: !!gp.deco.boat, ph: i * 2.1, sail: /** @type {any} */ (null), solid: world.addSolid(Math.round((x0 + x1) / 2), wy - 4, bw, 4, { oneWay: true }) };
   });
   const buoys = L.gaps.filter((/** @type {any} */ gp) => gp.deco.buoy).map((/** @type {any} */ gp, /** @type {number} */ i) => ({ x: (gp.x0 + gp.w / 2) * 8, wy: gp.rl * 8 + WATER_D, green: gp.deco.buoy === 'green', ph: i * 1.3 }));
+  const pfxKill = String(app.param('pfx', '1')) === '0';
+  const biomeId = env.palette || L.id;
+  const biomePals = palettesForBiome(biomeId);
+  const pfx = createFxManager({ biome: biomeId, isMobile, max: pfxKill ? 0 : (isMobile ? 8 : 14), seed: seed * 17 + 13 });
+  const pfxUi = createFxManager({ biome: biomeId, isMobile, max: pfxKill ? 0 : 4, seed: seed * 29 + 7 });
+  if (!pfxKill) pfx.prewarm([[64, 64, 3], [72, 56, 2], [96, 40, 2], [96, 96, 2], [112, 96, 2]]);
+  const rng = (() => { let s = seed * 9301 + 49297; return () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296); })();
+  const rngFx = (() => { let s = seed * 7919 + 104729; return () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296); })();
+  const impFrame = { x: 0, y: 0, t: 0, frames: 0 };
+  /** @param {number} x @param {number} y @param {number} [frames] */
+  const triggerImpactFrame = (x, y, frames = 2) => {
+    impFrame.x = x; impFrame.y = y; impFrame.t = 0;
+    impFrame.frames = Math.max(impFrame.frames, Math.max(1, frames | 0));
+  };
+
   const g = {
-    pfx: createPixelFx({ max: String(app.param('pfx', '1')) === '0' ? 0 : isMobile ? 6 : 12 }), pfxUi: createPixelFx({ max: String(app.param('pfx', '1')) === '0' ? 0 : 4 }), muzT: 0,
+    pfx, fxMgr: pfx, pfxUi, rngFx, impFrame, triggerImpactFrame, muzT: 0,
     ctl: /** @type {any} */ (null), pilot: /** @type {any} */ (null), life: /** @type {any} */ (null),
     ps: /** @type {any} */ (null), wind: /** @type {any} */ (null), col: /** @type {any} */ (null), em: /** @type {any} */ (null),
     bridge: /** @type {any} */ (null), boss: /** @type {any} */ (null), cam,
@@ -110,17 +132,37 @@ export function createGame(L, app, env, startScore, opts = {}) {
     enemies: /** @type {any[]} */ ([]), booms: /** @type {any[]} */ ([]), falls: /** @type {any[]} */ ([]), feath: /** @type {number[][]} */ ([]), ripples: /** @type {number[][]} */ ([]),
     hp: 5, inv: 0, cool: 0, flash: 0, score: startScore, spawnX: 40, deaths: 0, won: false, wonT: 0, tick: 0, t: 0,
     weapon: 0, items: /** @type {any[]} */ ([]), msg: '', msgT: 0, falling: false,
-    ax: 1, ay: 0, stop: 0, kneel: false, kneelK: 0, kick: 0, sink: 0, sinkY: 0, paused: false, titleT: 3, stepPh: 0, next: false,
+    ax: 1, ay: 0, stop: 0, kneel: false, kneelK: 0, kick: 0, recoilT: 0, prevVx: 0, wallJumpTrailT: 0,
+    sink: 0, sinkY: 0, paused: false, titleT: 3, stepPh: 0, next: false,
     flares: 3, flareList: /** @type {any[]} */ ([]), flareCd: 0, light: 0, seen: true, reveal: 0, spot: 0,
     flashK: 0, flashSeq: -1, ltT: 4, thunderT: 0, bolt: /** @type {number[] | null} */ (null), arcs: /** @type {any[]} */ ([]),
     dying: -1, dieMode: 0, dieThud: false, dieLand: -1, hurtT: 0, slide: 0, slideDir: 1, turnT: 0, turnFrom: 1, lastFacing: 1, idleT: 0, gest: 0, gestKind: 1,
     corpses: /** @type {any[]} */ ([]), guns: /** @type {any[]} */ ([]), splashes: /** @type {number[][]} */ ([]),
-    gustK: 0, gustDir: 1, gustWarn: 0, gustN: -1, trampo: /** @type {any} */ (null), bounceT: 0,
+    gustK: 0, gustDir: 1, gustWarn: 0, gustN: -1, trampo: /** @type {any} */ (null), bounceT: 0, awningDip: /** @type {any} */ (null),
     hitFlashT: 0, scoreLoop, audioDir, feel, rank: /** @type {string | null} */ (null),
     rankSummary: /** @type {any} */ (null), totalEnemies: 0, hurtbox: { x: 0, y: 0, w: 6, h: 20 },
+    birdFlocks: /** @type {any[]} */ ([]), amb: /** @type {any} */ (null), ambByType: /** @type {any[] | null} */ (null), ambBound: false,
   };
   const AIM_OUT = { ax: 1, ay: 0, angle: 0, muzzleDir: { x: 1, y: 0, u: 1, v: 0 } };
   const GRAV_OUT = { gravity: 900, maxFall: 300 };
+  const HERO_ANIM = { x: 0, y: 0, vx: 0, vy: 0, facing: 1, grounded: true, state: 'idle' };
+  const HERO_OVERLAY = {
+    trail: false,
+    dt: 1 / 60,
+    wantFire: false,
+    lock: false,
+    apply(/** @type {any} */ R, /** @type {any} */ _S, /** @type {any} */ anim) {
+      heroPose(ctx, HERO_OVERLAY.dt, anim, R, HERO_OVERLAY.wantFire, HERO_OVERLAY.lock);
+    },
+  };
+  const FX_PS_ALPHA = Object.freeze({ blend: 'alpha', lit: false, gain: 1, z: 0, air: false });
+  const FX_PS_ADD = Object.freeze({ blend: 'add', lit: false, gain: 1.4, z: 0, air: false });
+  const FX_AMB_ALPHA = Object.freeze({ blend: 'alpha', lit: false, gain: 1, z: 0, air: true });
+  const FX_AMB_ADD = Object.freeze({ blend: 'add', lit: false, gain: 1, z: 0, air: true });
+  const VENT_STEAM_DESC = Object.freeze({
+    angle: -90, spread: 24, speed: [14, 26], life: [1.8, 3.0], gravity: -10, drag: 0.9, wind: 2.0,
+    size: [2.5, 5.5], colors: [STONE[11], STONE[9]], alpha: [0, 0.42, 0.22, 0], blend: 'alpha',
+  });
   const addKill = (/** @type {number} */ pts, /** @type {{ x?: number, y?: number, color?: number } | undefined} */ pos = undefined) => {
     const res = scoreLoop.addKill(pts, pos);
     g.score = scoreLoop.score;
@@ -131,8 +173,9 @@ export function createGame(L, app, env, startScore, opts = {}) {
     g.score = scoreLoop.score;
     return res;
   };
-  const rng = (() => { let s = seed * 9301 + 49297; return () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296); })();
-  const rngFx = (() => { let s = seed * 7919 + 104729; return () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296); })();
+  const scatterBirds = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r) => {
+    for (let i = 0; i < g.birdFlocks.length; i++) g.birdFlocks[i].scatter(x, y, r);
+  };
   const EV = { x: 0, y: 0, dir: 1 };
   const emitEv = (/** @type {string} */ t, /** @type {number} */ x, /** @type {number} */ y) => { EV.x = x; EV.y = y; app.events.emit(t, EV); };
   const BOSS = L.def.boss || null;
@@ -162,13 +205,13 @@ export function createGame(L, app, env, startScore, opts = {}) {
     if (owner) play('enemy_shot', { x, y });
   }
   function pfxHit(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ vx, /** @type {number} */ kind) {
-    g.pfx.spawn(FX.hitSpark, x, y + 12, { flip: vx > 0, height: 12, seed: Math.floor(hash1(g.tick, 977) * 1e6), ...(kind ? {} : { palette: PFX_BLASTER }) }, 0.85);
+    g.pfx.spawn(hitSparkFx, x, y + 12, { flip: vx > 0, height: 12, seed: fxSeed(g.tick, 977), ...(kind ? {} : { palette: PFX_BLASTER }) }, 0.85);
   }
   function killBullet(/** @type {number} */ i) {
     const j = --g.bn;
     g.bx[i] = g.bx[j]; g.by[i] = g.by[j]; g.bvx[i] = g.bvx[j]; g.bvy[i] = g.bvy[j]; g.bt[i] = g.bt[j]; g.bo[i] = g.bo[j]; g.bw[i] = g.bw[j];
   }
-  function explode(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ big, /** @type {{ noFeel?: boolean, hitstop?: number }} */ o = {}) {
+  function explode(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ big, /** @type {{ noFeel?: boolean, hitstop?: number, plasma?: boolean }} */ o = {}) {
     g.booms.push({ x, y, t: 0, big });
     const nS = big ? 11 : 5;
     for (let k = 0; k < nS && g.sn < MAXP; k++) {
@@ -181,6 +224,13 @@ export function createGame(L, app, env, startScore, opts = {}) {
       g.dx[i] = x; g.dy[i] = y; g.dvx[i] = Math.cos(a) * v; g.dvy[i] = Math.sin(a) * v; g.dt[i] = 0; g.ds[i] = 1 + Math.floor(rng() * 3);
     }
     g.ps.burst(g.em.fire, x, y, big ? 26 : 12);
+    const bSeed = fxSeed(g.tick, (Math.round(x) * 31) ^ Math.round(y));
+    if (o.plasma || !big) {
+      g.pfx.spawn(fxBoomPlasma, x, y, { palette: biomePals.plasma, accent: biomePals.plasmaAccent, seed: bSeed }, big ? 0.92 : 0.72);
+    } else {
+      g.pfx.spawn(fxBoomMech, x, y + 10, { palette: biomePals.fire, seed: bSeed }, 0.92);
+    }
+    scatterBirds(x, y, big ? 200 : 140);
     emitEv('boom', x, y);
     play('explosion', { x, y, gain: big ? 1 : 0.7 });
     if (!o.noFeel) {
@@ -271,8 +321,81 @@ export function createGame(L, app, env, startScore, opts = {}) {
       colors: [0x8a6a4a, 0xc8a878, 0xf0dcb0, 0xfff4dc], seed: seed + rf.gp.x0 }));
   }
 
+  function addLivingWorld() {
+    g.birdFlocks.length = 0;
+    g.amb = null;
+    g.ambByType = null;
+    g.ambBound = false;
+
+    // Critters: harbor birds on porto/pescatori roofs (scatter on gunfire/explosions)
+    if (L.id === 'porto' || L.id === 'pescatori') {
+      const birdCols = day ? [LIME[11], STONE[9], YEL[2]] : [STONE[8], STONE[5], STONE[12]];
+      for (let x = 150; x < L.worldW - 180; x += 310) {
+        if (gapAt(x) || gapAt(x + 28)) continue;
+        const ry = L.roofY(x);
+        if (ry <= 0) continue;
+        const fl = g.life.add(createCritters({
+          x, y: ry, count: 3, spacing: 11, preset: 'birds', colors: birdCols,
+          scare: 64, seed: seed + (x | 0),
+        }));
+        g.birdFlocks.push(fl);
+      }
+    }
+    // Dock fish in pescatori water gaps
+    if (L.id === 'pescatori') {
+      for (const gp of L.gaps) {
+        const x0 = gp.x0 * 8 + 14, w = gp.w * 8 - 28, wy = gp.rl * 8 + WATER_D + 6;
+        if (w < 24) continue;
+        g.life.add(createCritters({
+          x: x0, y: wy, count: Math.min(4, Math.max(2, Math.floor(w / 24))), spacing: 16,
+          preset: 'fish', colors: [TEAL[5], TEAL[7], LIME[10]], scare: 48, roam: 8, seed: seed + gp.x0 * 19,
+        }));
+      }
+    }
+    // Lamp moths around lit streetlamps in tetti & centrale
+    if (L.id === 'tetti' || L.id === 'centrale') {
+      for (let i = 0; i < lampObjs.length; i += 2) {
+        const lo = lampObjs[i];
+        if (!lampAlive[lo.i]) continue;
+        g.life.add(createCritters({
+          x: lo.gx, y: lo.gy + 2, count: 3, spacing: 5, preset: 'insects',
+          colors: [WARM[3], WARM[2], WARM[4]], emis: 120, roam: 7, scare: 40, seed: seed + 500 + i * 17,
+        }));
+      }
+    }
+
+    // Ambience: lamp rain-mist, tetti vent steam, pescatori sunset dust shafts (all drawn air: true for rigid.mjs --noair)
+    /** @type {any[]} */
+    const rows = [];
+    if (day) {
+      for (let x = 180; x < L.worldW - 140; x += 340) {
+        const y1 = L.roofMin + 12;
+        rows.push({ source: 'shaft', x, w: 38, y0: Math.max(16, y1 - 150), y1, slant: 0.25, emit: 'motes', rate: 3.5, colors: [WARM[3], WARM[2]] });
+      }
+    } else {
+      for (let i = 0; i < lampObjs.length; i += 2) {
+        const lo = lampObjs[i];
+        if (!lampAlive[lo.i]) continue;
+        rows.push({ source: 'light', lamp: lo.lamp, r: px(64), emit: 'motes', rate: 2.8, colors: [WARM[2], STONE[13]] });
+      }
+      if (L.id === 'tetti') {
+        for (let i = 0; i < L.blocks.length; i += 2) {
+          const [b0, bw, _bh, top] = L.blocks[i];
+          const vx = (b0 + bw * 0.5) * 8, vy = top * 8 - 2;
+          rows.push({ source: 'emitter', x: vx, y: vy, emit: VENT_STEAM_DESC, puff: [2, 2.2, 4.4], mask: false, _alpha: true });
+        }
+      }
+    }
+    if (rows.length > 0) {
+      g.amb = g.life.add(createAmbience(g.ps, rows, { seed: seed + 911 }));
+      g.ambRows = rows;
+      g.ambByType = [];
+    }
+  }
+
   function reset(full = true) {
     clearInputBuffers(app.input);
+    setHeroGround((x) => L.topY(x));
     if (full) g.spawnX = Number(app.param('start', 40)) || 40;
     else if (g.boss && g.boss.st !== 'wait' && g.boss.st !== 'dead') g.spawnX = BOSS.arena[0] + 16;
     if (g.bridge) g.bridge.dispose();
@@ -280,10 +403,11 @@ export function createGame(L, app, env, startScore, opts = {}) {
     g.ctl = createPlatformer(world, g.spawnX, L.roofY(g.spawnX) - 40, { feel: { ...RUN_GUN_FEEL },
       onEvent: (t, e) => {
         if (t === 'land' && e) {
-          for (const [x0, x1, ty] of L.stalls) if (e.x >= x0 - 3 && e.x <= x1 + 3 && Math.abs(e.y - ty) < 3) g.trampo = { x: e.x, y: ty, speed: e.speed };
+          for (const [x0, x1, ty] of L.stalls) if (e.x >= x0 - 3 && e.x <= x1 + 3 && Math.abs(e.y - ty) < 3) g.trampo = { x: e.x, y: ty, x0, x1, speed: e.speed };
           if (e.hard || e.speed > 200) {
             emitEv('land', g.ctl.anim.x, g.ctl.anim.y);
             feel.trigger('hardLand', { x: g.ctl.anim.x, y: g.ctl.anim.y });
+            g.pfx.spawn(fxLandDust, g.ctl.anim.x, g.ctl.anim.y, { palette: biomePals.dust, seed: fxSeed(g.tick, 419) }, 0.9);
           } else if (e.speed > 80 && g.ps) g.ps.burst(g.em.dust, g.ctl.anim.x, g.ctl.anim.y, 2);
           play('land', { x: g.ctl.anim.x, y: g.ctl.anim.y, gain: clamp(e.speed / 380, 0.35, 1) });
         }
@@ -291,6 +415,8 @@ export function createGame(L, app, env, startScore, opts = {}) {
         if (t === 'walljump' && e) {
           play('jump', { x: g.ctl.anim.x, y: g.ctl.anim.y });
           if (g.ps) g.ps.burst(g.em.dust, g.ctl.anim.x - e.dir * 5, g.ctl.anim.y - 10, 5);
+          g.wallJumpTrailT = 0.14;
+          HERO_FIG.captureAfterimage();
           rumble(0.1, 0.3, 60);
         }
       } });
@@ -342,8 +468,11 @@ export function createGame(L, app, env, startScore, opts = {}) {
         size: [px(80), px(200)], colors: L.id === 'porto' ? [R[3], R[5], R[7]] : [R[2], R[4], R[5]], plane: STACK.planes[1], seed: seed + 77 }));
     }
     if (day) addCloth();
+    addLivingWorld();
     g.bridge = bridgeLife(app.events, g.life, BRIDGE);
-    g.dying = -1; g.hurtT = 0; g.hitFlashT = 0; g.slide = 0; g.turnT = 0; g.idleT = 0; g.gest = 0; g.guns.length = 0; g.splashes.length = 0;
+    g.dying = -1; g.hurtT = 0; g.hitFlashT = 0; g.recoilT = 0; g.prevVx = 0; g.wallJumpTrailT = 0; g.awningDip = null;
+    g.impFrame.frames = 0; g.impFrame.t = 0;
+    g.slide = 0; g.turnT = 0; g.idleT = 0; g.gest = 0; g.guns.length = 0; g.splashes.length = 0;
     if (full) g.corpses.length = 0;
     g.flareList.length = 0; g.arcs.length = 0; g.flares = full ? 3 : Math.max(g.flares, 2); g.reveal = 0; g.spot = 0;
     g.bn = 0; g.sn = 0; g.dn = 0; g.booms.length = 0; g.falls.length = 0; g.feath.length = 0; g.pfx.clear(); g.pfxUi.clear(); g.hp = 5; g.inv = 1; g.cool = 0; g.flash = 0; g.stop = 0; g.sink = 0; g.kneel = false; g.kneelK = 0; g.weapon = 0; g.falling = false;
@@ -377,7 +506,12 @@ export function createGame(L, app, env, startScore, opts = {}) {
   }
 
   function frozenStep(/** @type {number} */ dt) {
+    g.pfx.update(dt);
     g.pfxUi.update(dt);
+    if (g.impFrame.frames > 0) {
+      g.impFrame.t++;
+      if (g.impFrame.t >= g.impFrame.frames) g.impFrame.frames = 0;
+    }
     audioDir?.update(dt);
     cam.shake(dt);
   }
@@ -391,6 +525,10 @@ export function createGame(L, app, env, startScore, opts = {}) {
     if (g.paused) return;
     g.tick++; g.t += dt; g.titleT = Math.max(0, g.titleT - dt);
     if (g.hitFlashT > 0) g.hitFlashT--;
+    if (g.impFrame.frames > 0) {
+      g.impFrame.t++;
+      if (g.impFrame.t >= g.impFrame.frames) g.impFrame.frames = 0;
+    }
     g.pfxUi.update(dt);
     audioDir?.update(dt);
     scoreLoop.update(dt);
@@ -472,13 +610,15 @@ export function createGame(L, app, env, startScore, opts = {}) {
       const held = src.down('jump'), v = held ? 440 : g.trampo.speed * 0.55;
       if (held || v > 150) {
         ctl.vy = -v; g.bounceT = 0.25;
+        g.awningDip = { x0: g.trampo.x0, x1: g.trampo.x1, ty: g.trampo.y, t: 0 };
         g.life.impact(g.trampo.x, g.trampo.y + 4, 16, 220);
-        g.ps.burst(g.em.dust, g.trampo.x, g.trampo.y, 3);
+        g.ps.burst(g.em.dust, g.trampo.x, g.trampo.y, 4);
         play('jump', { x: g.trampo.x, y: g.trampo.y, gain: 0.8 });
       }
       g.trampo = null;
     }
     g.bounceT = Math.max(0, g.bounceT - dt);
+    if (g.awningDip) { g.awningDip.t += dt; if (g.awningDip.t > 0.45) g.awningDip = null; }
     let wantFire = false;
     g.ax = a.facing; g.ay = 0;
     if (demo) {
@@ -501,26 +641,55 @@ export function createGame(L, app, env, startScore, opts = {}) {
     if (dying) wantFire = false;
     setAim(AIM, g.ax, g.ay);
     g.inv = Math.max(0, g.inv - dt);
-    HERO_FIG.update(dt, a, g.wind.sample);
     g.kneelK = clamp(g.kneelK + (g.kneel ? dt : -dt) * 12, 0, 1);
-    const R = HERO_FIG.R;
-    if (g.kneelK > 0.5) { R.pose.feet.fill(NaN); R.pose.toe = 0; R.pose.legs = 'kneel'; R.pose.crouch = 7 * g.kneelK; R.pose.bow = 0.3; R.pose.lean = 0; R.pose.sy = 1; R.build(); }
-    else if (g.kneelK > 0) { R.pose.crouch = Math.max(R.pose.crouch, 0.2 * HERO_H * g.kneelK); R.build(); }
     g.kick = Math.max(0, g.kick - dt * 30); KICK.k = g.kick;
-    aimArms(R, AIM, HERO_H); R.build();
-    heroPose(ctx, dt, a, R, wantFire, lock);
+    g.recoilT = Math.max(0, g.recoilT - dt);
+    g.wallJumpTrailT = Math.max(0, g.wallJumpTrailT - dt);
+    // Single-build hero update: kneel + gestures + recoil + aimArmsOnPose run BEFORE ONE R.build()
+    HERO_ANIM.x = a.x; HERO_ANIM.y = a.y; HERO_ANIM.vx = a.vx; HERO_ANIM.vy = a.vy;
+    HERO_ANIM.facing = a.facing; HERO_ANIM.grounded = a.grounded;
+    HERO_ANIM.state = g.slide > 0 ? 'slide' : a.state;
+    HERO_OVERLAY.trail = g.wallJumpTrailT > 0;
+    HERO_OVERLAY.dt = dt;
+    HERO_OVERLAY.wantFire = wantFire;
+    HERO_OVERLAY.lock = lock;
+    HERO_FIG.update(dt, HERO_ANIM, HERO_OVERLAY, g.wind.sample);
+
+    // Footstep dust / wet rain splashes on run contacts
     if (a.state === 'run' && a.grounded) {
       const ph = Math.floor(HERO_FIG.states.phase * 2);
-      if (ph !== g.stepPh) { g.stepPh = ph; play('step', { x: a.x, y: a.y }); }
+      if (ph !== g.stepPh) {
+        g.stepPh = ph;
+        play('step', { x: a.x, y: a.y });
+        g.ps.burst(weather === 'rain' ? g.em.splash : g.em.dust, a.x - a.facing * 2, a.y, 2);
+      }
     }
+    // Direction-reversal skid dust
+    if (a.grounded && Math.abs(g.prevVx) > 65 && ix !== 0 && Math.sign(ix) !== Math.sign(g.prevVx)) {
+      g.ps.burst(g.em.dust, a.x + Math.sign(g.prevVx) * 4, a.y, 4);
+    }
+    // Wall-slide friction sparks
+    if (ctl.wallSliding && a.vy > 15 && (g.tick % 4 === 0)) {
+      g.ps.burst(g.em.sparks, a.x + a.facing * 5, a.y - 16, 2);
+    }
+    g.prevVx = a.vx;
+
     g.cool -= dt;
     if (wantFire && g.cool <= 0 && !g.won && !dying) {
       const m = muzzle();
       g.reveal = 0.4;
-      if (g.ax && g.t - g.muzT >= (g.weapon ? 0.2 : 0.1)) {
+      g.recoilT = g.weapon ? 0.11 : 0.08;
+      // 8-way centered-origin PixelFX muzzle flash (including straight up ax===0; plasma spread has zero brass shell)
+      if (g.t - g.muzT >= (g.weapon ? 0.18 : 0.10)) {
         g.muzT = g.t;
-        g.pfx.spawn(g.weapon ? FX.muzzlePistol : FX.blaster, m.x, a.y, { flip: g.ax < 0, height: Math.max(4, Math.round(a.y - m.y)), seed: Math.floor(hash1(g.tick, 811) * 1e6) }, 0.9);
+        g.pfx.spawn(fxBlasterCentered, m.x, m.y, {
+          angle: Math.atan2(g.ay, g.ax),
+          mode: g.weapon ? 'spread' : 'blaster',
+          palette: g.weapon ? biomePals.spread : biomePals.blaster,
+          seed: fxSeed(g.tick, 811),
+        }, 0.92);
       }
+      scatterBirds(m.x, m.y, 140);
       if (g.weapon === 1) {
         const base = Math.atan2(g.ay, g.ax);
         for (const d of [-0.4, -0.2, 0, 0.2, 0.4]) fire(m.x, m.y, Math.cos(base + d) * 290, Math.sin(base + d) * 290, 0, 1);
@@ -576,15 +745,19 @@ export function createGame(L, app, env, startScore, opts = {}) {
             if (e.hp <= 0) {
               e.dead = true;
               const killPreset = g.bw[i] ? 'spreadKill' : 'blasterKill';
-              if (e.kind === 'capsule') { addBonus(50, { x: e.x, y: cy - 6 }); explode(e.x, cy, 0); ctx.dropItem('spread', e.x, cy); }
-              else if (e.kind === 'bosspart') bossPartDown(ctx, e);
+              if (e.kind === 'capsule') { addBonus(50, { x: e.x, y: cy - 6 }); explode(e.x, cy, 0, { plasma: true }); ctx.dropItem('spread', e.x, cy); }
+              else if (e.kind === 'bosspart') {
+                bossPartDown(ctx, e);
+                const allDead = !!(g.boss && g.boss.parts && g.boss.parts.every((/** @type {any} */ q) => q.dead));
+                triggerImpactFrame(e.x, cy, allDead ? 3 : 2);
+              }
               else {
                 const pts = e.kind === 'drone' ? 100 : e.kind === 'turret' || e.kind === 'gull' ? 150 : e.kind === 'searcher' ? 300 : e.kind === 'diver' ? 250 : 200;
                 addKill(pts, { x: e.x, y: cy - 6 });
                 if (e.kind === 'trooper') { ctx.killTrooper(e); feel.trigger(killPreset, { x: e.x, y: cy, dir: hitDir }); }
-                else if (e.kind === 'diver') { g.ps.burst(g.em.splash, e.x, e.wy, 16); g.pfx.spawn(FX.splash, e.x, e.wy, { stone: false, palette: PFX_WATER, seed: g.tick }, 0.7); g.ps.burst(g.em.bubbles, e.x, e.wy + 4, 6); play('splash', { x: e.x, y: e.wy }); feel.trigger(killPreset, { x: e.x, y: e.wy, dir: hitDir }); }
+                else if (e.kind === 'diver') { g.ps.burst(g.em.splash, e.x, e.wy, 16); g.pfx.spawn(splashFx, e.x, e.wy, { stone: false, palette: PFX_WATER, seed: fxSeed(g.tick, 503) }, 0.7); g.ps.burst(g.em.bubbles, e.x, e.wy + 4, 6); play('splash', { x: e.x, y: e.wy }); feel.trigger(killPreset, { x: e.x, y: e.wy, dir: hitDir }); }
                 else if (e.kind === 'gull') { ctx.downGull(e); feel.trigger(killPreset, { x: e.x, y: cy, dir: hitDir, hitstop: 1 }); }
-                else { explode(e.x, cy, 1, { noFeel: true }); feel.trigger(killPreset, { x: e.x, y: cy, dir: hitDir, trauma: 0.28 }); audioDir?.duckFor?.('explosion'); }
+                else { explode(e.x, cy, 1, { noFeel: true, plasma: e.kind === 'drone' || e.kind === 'searcher' }); feel.trigger(killPreset, { x: e.x, y: cy, dir: hitDir, trauma: 0.28 }); audioDir?.duckFor?.('explosion'); }
                 if (rng() < 0.25) ctx.dropItem('heart', e.x, cy - 4);
                 else if (dark && rng() < 0.3) ctx.dropItem('flare', e.x, cy - 4);
               }
@@ -596,6 +769,7 @@ export function createGame(L, app, env, startScore, opts = {}) {
         }
         if (!hit && g.boss && bossArmor(x, y)) {
           g.ps.burst(g.em.sparks, x, y, 2);
+          g.pfx.spawn(fxRicochet, x, y, { flip: g.bvx[i] > 0, angle: Math.atan2(-g.bvy[i], -g.bvx[i]) * 0.25, seed: fxSeed(g.tick, 937 + i) }, 0.85);
           feel.trigger('armorRicochet', { x, y, dir: Math.sign(g.bvx[i]) || 1 });
           if ((g.tick & 3) === 0) play('hit_metal', { x, y, gain: 0.35, pitch: 1.35 });
           hit = true;
@@ -710,7 +884,7 @@ export function createGame(L, app, env, startScore, opts = {}) {
     if (water) {
       const gp = gapAt(a.x);
       if (gp && a.y > gp.rl * 8 + WATER_D + 2) {
-        g.sink = 0.9; g.sinkY = gp.rl * 8 + WATER_D; g.ps.burst(g.em.splash, a.x, g.sinkY, 22); g.pfx.spawn(FX.splash, a.x, g.sinkY, { stone: false, palette: PFX_WATER, seed: g.tick }, 0.85);
+        g.sink = 0.9; g.sinkY = gp.rl * 8 + WATER_D; g.ps.burst(g.em.splash, a.x, g.sinkY, 22); g.pfx.spawn(splashFx, a.x, g.sinkY, { stone: false, palette: PFX_WATER, seed: fxSeed(g.tick, 509) }, 0.85);
         play('splash', { x: a.x, y: g.sinkY }); rumble(0.5, 0.8, 200); cam.addTrauma(0.2);
         feel.tick();
         return;
@@ -893,12 +1067,28 @@ export function createGame(L, app, env, startScore, opts = {}) {
         if (shouldLightNightProp(env)) r.addLight({ x, y: y - 14, color: bu.green ? GREEN_L : RED_L, intensity: 1.1, radius: 56, kind: 'point', gi: 0.35 });
       }
     }
+    // PixelFX back pass (scorch, behind-actor shockwaves & smoke wrap behind hero/enemies/bosses)
+    g.pfx.draw(r.fx, 'back');
+    // Awning spring dip visual feedback on Pescatori market stalls
+    if (g.awningDip) {
+      const ad = g.awningDip, dip = Math.round(Math.sin(ad.t * 28) * Math.exp(-ad.t * 8) * 3.5);
+      if (dip !== 0) {
+        r.fx.style({ blend: 'alpha', lit: false, gain: 1, z: Z.PROP - 0.01 });
+        r.fx.rect(ad.x0 + 2, ad.ty + dip, Math.max(4, ad.x1 - ad.x0 - 4), 2, WARM[3], 0.75);
+      }
+    }
     if (g.sink <= 0) {
       const invTicks = g.dying < 0 && g.inv > 0 ? Math.ceil(g.inv * 60) : 0;
-      const flashed = (g.hitFlashT > 0 || invTicks > 0) && HERO_FIG.R.fig && HERO_FIG.R.fig.colors && HERO_BASE_COLORS.length;
-      if (flashed) applyActorFlash(HERO_FIG.R.fig, HERO_BASE_COLORS, g.hitFlashT, invTicks, 0xf4f0e8, { tintColor: 0x80f0ff, tintMix: 0.45, pulsePeriod: 4 });
-      HERO_FIG.draw(r);
-      if (flashed) restoreActorColors(HERO_FIG.R.fig, HERO_BASE_COLORS);
+      HERO_FIG.draw(r, {
+        hitTicks: g.hitFlashT,
+        invTicks,
+        flashColor: WARM[4],
+        tintColor: SCARF_CYAN[3],
+        tintMix: 0.45,
+        pulsePeriod: 4,
+        afterimageRamp: SCARF_CYAN.slice(0, 4),
+        afterimageAlpha: 0.42,
+      });
     }
     if (g.sink <= 0 && shouldLightNightProp(env)) r.addLight({ x: a.x + a.facing * 7, y: a.y - (g.kneel ? 12 : 19), color: BLUE_L, intensity: dark ? 0.35 : 0.55, radius: dark ? 28 : 38, kind: 'point', gi: 0 });
     g.life.draw(b, 1);
@@ -1054,7 +1244,19 @@ export function createGame(L, app, env, startScore, opts = {}) {
       }
       r.fx.style({ air: false });
     }
-    g.ps.drawInto(b, r.fx);
+    if (g.amb && !g.ambBound && g.amb.types && g.amb.types.length > 0 && g.amb.types[0] >= 0) {
+      g.ambBound = true;
+      for (let i = 0; i < g.amb.types.length; i++) {
+        const tid = g.amb.types[i];
+        if (tid >= 0) g.ambByType[tid] = g.ambRows?.[i]?._alpha ? FX_AMB_ALPHA : FX_AMB_ADD;
+      }
+    }
+    if (g.amb && g.ambByType) {
+      g.ps.drawInto(b, r.fx, { ...g.amb.styles, alpha: FX_PS_ALPHA, add: FX_PS_ADD, byType: g.ambByType });
+      r.fx.style({ air: false });
+    } else {
+      g.ps.drawInto(b, r.fx, { alpha: FX_PS_ALPHA, add: FX_PS_ADD });
+    }
     if (g.feath.length) {
       r.fx.style({ blend: 'alpha', lit: false, gain: 1, z: 0 });
       for (const f of g.feath) {
@@ -1063,7 +1265,12 @@ export function createGame(L, app, env, startScore, opts = {}) {
       }
     }
     drawItems(g, r);
-    g.pfx.draw(r.fx);
+    // PixelFX front pass (muzzle flashes, hit sparks, ricochets, front boom cores)
+    g.pfx.draw(r.fx, 'front');
+    if (g.impFrame.frames > 0) {
+      const prog = clamp(g.impFrame.t / Math.max(1, g.impFrame.frames), 0, 1);
+      impactFrame(r.fx, g.impFrame.x, g.impFrame.y, prog, { color: WARM[4], accent: CYAN[3] });
+    }
     g.life.drawFx(r.fx);
     g.life.lights(r);
     g.life.areas(env);
@@ -1214,6 +1421,7 @@ export function createGame(L, app, env, startScore, opts = {}) {
   }
 
   function enter() {
+    setHeroGround((x) => L.topY(x));
     app.renderer?.setEnvironment?.(env);
     if (env.palette) app.renderer?.preloadPalette?.(env.palette);
     audioDir?.enterScene?.(L.id);

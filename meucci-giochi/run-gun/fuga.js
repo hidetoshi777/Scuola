@@ -11,13 +11,14 @@
 
 import {
   STEP, withUrlEnv, mergeEnv, bakeScene, parseGrid, Z, hash1, clamp,
-  shapeRect, shapeEllipse, shapePoly, formFlat, formPlane, formBevel, formRound, patternOf, paintSurface, bakeOcclusion, keyLight,
+  shapeRect, shapeEllipse, shapePoly, formFlat, formPlane, formBevel, formRound, formRidged, patternOf, paintSurface, bakeOcclusion, keyLight,
   createParticles, createCamera, createWind, createLife, defineEmitters, createLamp, createWeather, createTilemap, createCollider,
   makeStyle, panel, uiText,
 } from './engine/pixelcore.js';
 import { createTelegraph } from './kit/actor_kit.js';
 import { createFxManager, createFxRng, fxSeed, palettesForBiome } from './kit/fx_manager.js';
 import { createFeelBridge } from './kit/feel_bridge.js';
+import { MAT, MAT_SPEC } from './kit/surfaces.js';
 import { drawCentered, drawHeartRow } from './kit/ui_chrome.js';
 import * as fxBlasterCentered from './fx/fx_blaster_centered.js';
 import * as fxBoomPlasma from './fx/fx_boom_plasma.js';
@@ -39,9 +40,9 @@ export function createFuga(D) {
   const { STONE, RUST, TEAL, WARM, CYAN, RED, YEL, MAG, GREEN, BRICK, SODIUM, RED_L, BOOM_L, BLUE_L, YEL_L, MAG_L, CYAN_L, GREEN_L, STACK, theme, glyph, rumble } = D;
   const stuff = (/** @type {number[]} */ ramp, /** @type {number} */ body, /** @type {string} */ kind, /** @type {number[]} */ cell, /** @type {number} */ seed, /** @type {any} */ more) =>
     ({ ramp, body, pattern: patternOf(kind, { cell, seed }), wear: 0.3, seed, ...more });
-  const ST_CAR = makeStyle({ z: Z.ACTOR, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat' });
+  const ST_CAR = makeStyle({ z: Z.ACTOR, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat', mat: MAT.METAL_MATTE });
   const ST_CARL = makeStyle({ z: Z.ACTOR, occ: 0, emis: 200, emisGI: 0, outline: null, shade: 'flat' });
-  const ST_AIR = makeStyle({ z: Z.FRONT + 0.02, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat' });
+  const ST_AIR = makeStyle({ z: Z.FRONT + 0.02, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat', mat: MAT.METAL_MATTE });
   const ST_AIRL = makeStyle({ z: Z.FRONT + 0.02, occ: 0, emis: 220, emisGI: 0, outline: null, shade: 'flat' });
   const ST_HOT = makeStyle({ z: Z.FRONT, occ: 0, emis: 255, emisGI: 0, outline: null, shade: 'flat' });
   const ST_BOLT = makeStyle({ z: Z.FRONT, occ: 0, emis: 170, emisGI: 0, outline: null, shade: 'flat' });
@@ -64,76 +65,183 @@ export function createFuga(D) {
 
   function paintCity(/** @type {any} */ P, /** @type {number} */ seed) {
     roadPuddles.length = 0;
-    // la strada: asfalto bagnato (gloss: 0 su ogni formFlat per evitare dischi speculari duri)
+    // la strada: asfalto bagnato (gloss: 0 su ogni formFlat via canonical MAT_SPEC per evitare dischi speculari duri)
     paintSurface(P, shapeRect(0, 0, WORLD_W, WORLD_H), formFlat({ origin: [0, 0] }),
-      { ramp: STONE, body: 2, pattern: patternOf('grain', { cell: [6, 6], seed }), occ: 0, seed, light: { reflect: 0.55, receive: 0.75, gloss: 0 } }, { z: Z.SURFACE });
-    P.brush({ z: Z.SURFACE - 0.004, occ: 0 });
-    // corsie: tratteggi bianchi, la doppia linea gialla in mezzo
-    for (let y = 0; y < WORLD_H; y += 30) {
+      { ramp: STONE, body: 3, pattern: patternOf('grain', { cell: [4, 6], seed }), wear: 0.22, occ: 0, seed, light: MAT_SPEC.WET_ASPHALT }, { z: Z.SURFACE });
+    // tracce ruote umide per corsia + cunette laterali con tombini (spezza i blocchi piatti e alza il contrasto dell'asfalto)
+    for (let li = 0; li < LANES.length; li++) {
+      const lx = LANES[li];
+      for (const side of [-7, 5]) {
+        paintSurface(P, shapeRect(lx + side, 0, 3, WORLD_H), formFlat({ origin: [lx + side, 0] }),
+          { ramp: STONE, body: 2, pattern: patternOf('grain', { cell: [3, 8], seed: seed + li * 7 + side }), wear: 0.26, occ: 0, seed: seed + li + side, light: MAT_SPEC.WET_PATCH }, { z: Z.SURFACE - 0.001 });
+      }
+    }
+    P.brush({ z: Z.SURFACE - 0.002, occ: 0, mat: MAT_SPEC.WET_PATCH });
+    P.rect(ROAD0, 0, 5, WORLD_H, STONE[1]);
+    P.rect(ROAD1 - 5, 0, 5, WORLD_H, STONE[1]);
+    P.rect(ROAD0 + 5, 0, 1, WORLD_H, STONE[4]);
+    P.rect(ROAD1 - 6, 0, 1, WORLD_H, STONE[4]);
+    // griglie di scolo ai bordi strada
+    for (let y = 44; y < WORLD_H - 44; y += 96) {
+      if (CROSS.some((c) => Math.abs(c - y) < 58)) continue;
+      for (const gx of [ROAD0 + 1, ROAD1 - 5]) {
+        P.rect(gx, y, 4, 8, STONE[0]);
+        for (let gy = y + 1; gy < y + 8; gy += 2) P.rect(gx + 1, gy, 2, 1, STONE[6]);
+      }
+    }
+    P.brush({ z: Z.SURFACE - 0.004, occ: 0, mat: MAT_SPEC.PLAIN });
+    // corsie: tratteggi bianchi brillanti, frecce direzionali e doppia linea gialla centrale
+    for (let y = 0; y < WORLD_H; y += 28) {
       if (CROSS.some((c) => Math.abs(c - y) < 52)) continue;
-      for (const x of [196, 284]) P.rect(x - 1, y, 2, 14, STONE[11]);
+      for (const x of [196, 284]) {
+        P.rect(x - 1, y, 2, 15, STONE[14]);
+        P.rect(x + 1, y + 1, 1, 14, STONE[1]);
+      }
     }
-    for (let y = 0; y < WORLD_H; y++) if (!CROSS.some((c) => Math.abs(c - y) < 52)) { P.rect(237, y, 2, 1, YEL[1]); P.rect(241, y, 2, 1, YEL[1]); }
-    // marciapiedi a mattonelle col cordolo chiaro e l'ombra dei palazzi (gloss: 0)
+    for (let y = 0; y < WORLD_H; y++) if (!CROSS.some((c) => Math.abs(c - y) < 52)) {
+      P.rect(236, y, 1, 1, STONE[0]);
+      P.rect(237, y, 2, 1, YEL[2]);
+      P.rect(239, y, 2, 1, STONE[1]);
+      P.rect(241, y, 2, 1, YEL[2]);
+      P.rect(243, y, 1, 1, STONE[0]);
+    }
+    // frecce di direzione sulle corsie (sinistra scende, destra sale)
+    for (let y = 260; y < WORLD_H - 220; y += 340) {
+      if (CROSS.some((c) => Math.abs(c - y) < 90)) continue;
+      for (let li = 0; li < LANES.length; li++) {
+        const ax = LANES[li], dir = li < 2 ? 1 : -1;
+        P.rect(ax - 1, y - 5, 2, 11, STONE[11]);
+        P.rect(ax - 3, y + dir * 2, 6, 2, STONE[12]);
+        P.rect(ax - 2, y + dir * 4, 4, 2, STONE[12]);
+      }
+    }
+    // marciapiedi a mattonelle con cordolo inclinato (formBevel + formPlane, gloss: 0)
     for (const [x0, x1] of [[ROAD0 - 18, ROAD0], [ROAD1, ROAD1 + 18]]) for (let i = 0; i + 1 < edges.length; i += 2) {
-      const y0 = edges[i], y1 = edges[i + 1];
-      paintSurface(P, shapeRect(x0, y0, x1 - x0, y1 - y0), formFlat({ origin: [x0, y0] }),
-        stuff(STONE, 6, 'courses', [8, 8], seed + x0, { occ: 0, light: { reflect: 0.2, receive: 0.8, gloss: 0 } }), { z: Z.SURFACE - 0.006 });
-      P.brush({ z: Z.SURFACE - 0.007, occ: 0 });
-      P.rect(x0 === ROAD0 - 18 ? ROAD0 - 2 : ROAD1, y0, 2, y1 - y0, STONE[11]);
-      P.rect(x0 === ROAD0 - 18 ? x0 : x1 - 4, y0, 4, y1 - y0, STONE[1]);
+      const y0 = edges[i], y1 = edges[i + 1], left = x0 === ROAD0 - 18;
+      const swSh = shapeRect(x0, y0, x1 - x0, y1 - y0);
+      paintSurface(P, swSh, formBevel(swSh, { width: 2 }),
+        stuff(STONE, 7, 'courses', [8, 8], seed + x0, { occ: 0, wear: 0.16, light: MAT_SPEC.PLAIN }), { z: Z.SURFACE - 0.006 });
+      // cordolo rialzato smussato verso la carreggiata (cattura la luce dei lampioni e dei fari)
+      const cx0 = left ? ROAD0 - 3 : ROAD1;
+      paintSurface(P, shapeRect(cx0, y0, 3, y1 - y0), formPlane({ origin: [cx0, y0], normal: [left ? 0.72 : -0.72, -0.25] }),
+        stuff(STONE, 11, 'courses', [3, 12], seed + x0 + 3, { occ: 0, wear: 0.12, light: MAT_SPEC.PLAIN }), { z: Z.SURFACE - 0.007 });
+      P.brush({ z: Z.SURFACE - 0.0075, occ: 0, mat: MAT_SPEC.PLAIN });
+      P.rect(left ? x0 : x1 - 4, y0, 4, y1 - y0, STONE[1]);
+      // dissuasori / cassette lungo il bordo marciapiede
+      for (let by = y0 + 28; by < y1 - 24; by += 72) {
+        const bx = left ? ROAD0 - 7 : ROAD1 + 4;
+        P.rect(bx + 1, by + 1, 3, 3, STONE[0]);
+        P.rect(bx, by, 3, 3, STONE[12]);
+      }
     }
-    // incroci: le strisce pedonali e la strada che attraversa
+    // incroci: strisce pedonali ad alto contrasto e segnaletica trasversale
     for (const c of CROSS) {
-      P.brush({ z: Z.SURFACE - 0.005, occ: 0 });
-      for (const yy of [c - 50, c + 40]) for (let x = ROAD0 + 4; x < ROAD1 - 4; x += 10) P.rect(x, yy, 6, 10, STONE[12]);
-      for (let x = 0; x < WORLD_W; x += 30) if (x < ROAD0 - 20 || x > ROAD1 + 20) { P.rect(x, c - 1, 14, 2, STONE[11]); }
+      P.brush({ z: Z.SURFACE - 0.005, occ: 0, mat: MAT_SPEC.PLAIN });
+      P.rect(ROAD0, c - 54, ROAD1 - ROAD0, 2, STONE[12]);
+      P.rect(ROAD0, c + 52, ROAD1 - ROAD0, 2, STONE[12]);
+      for (const yy of [c - 50, c + 40]) for (let x = ROAD0 + 4; x < ROAD1 - 4; x += 10) {
+        P.rect(x, yy, 6, 10, STONE[14]);
+        P.rect(x + 2, yy + 2, 2, 6, STONE[11]);
+      }
+      for (let x = 0; x < WORLD_W; x += 26) if (x < ROAD0 - 20 || x > ROAD1 + 20) { P.rect(x, c - 1, 14, 2, STONE[13]); }
     }
-    // i tetti: padiglione in tegole o terrazzi in catrame col parapetto smussato
+    // i tetti: 4 archetipi (ardesia a padiglione, capannone industriale a shed rigato, capanna in mattoni, terrazzo in ghiaia/catrame)
     blocks.forEach(([x0, x1, y0, y1], bi) => {
       for (let y = y0 + 4; y < y1 - 4;) {
-        const h = 90 + Math.round(hash1(y + bi * 7, seed) * 110), yb = Math.min(y1 - 4, y + h);
-        const pitched = hash1(y + bi * 19, seed) < 0.35, rx = x0 + 2, rw = x1 - x0 - 4, rh = yb - y;
+        const h = 84 + Math.round(hash1(y + bi * 7, seed) * 104), yb = Math.min(y1 - 4, y + h);
+        const rx = x0 + 2, rw = x1 - x0 - 4, rh = yb - y;
         const sh = shapeRect(rx, y, rw, rh);
-        if (pitched) {
+        const rPick = hash1(y + bi * 19, seed);
+        if (rPick < 0.25) {
+          // 1) Tetto a padiglione in ardesia fredda (4 falde formPlane + abbaini/camini)
           const hw = Math.floor(Math.min(rw, rh) / 2), X1 = rx + rw, Y1 = yb;
           const A = [rx + hw, y + hw], B = rw >= rh ? [X1 - hw, y + hw] : [rx + hw, Y1 - hw];
-          /** @type {Array<[number[], [number, number], number, [number, number, number, number]]>} pts, normal, body, axes */
+          /** @type {Array<[number[], [number, number], number, [number, number, number, number]]>} */
           const falde = [
-            [[rx, y, X1, y, B[0], B[1], A[0], A[1]], [0, -0.75], 5, [1, 0, 0, 1]],
-            [[rx, Y1, X1, Y1, B[0], B[1], A[0], A[1]], [0, 0.75], 2, [1, 0, 0, 1]],
-            [[rx, y, rx, Y1, rw >= rh ? A[0] : B[0], rw >= rh ? A[1] : B[1], A[0], A[1]], [-0.75, 0], 4, [0, 1, 1, 0]],
-            [[X1, y, X1, Y1, B[0], B[1], rw >= rh ? B[0] : A[0], rw >= rh ? B[1] : A[1]], [0.75, 0], 3, [0, 1, 1, 0]],
+            [[rx, y, X1, y, B[0], B[1], A[0], A[1]], [0, -0.78], 7, [1, 0, 0, 1]],
+            [[rx, Y1, X1, Y1, B[0], B[1], A[0], A[1]], [0, 0.78], 3, [1, 0, 0, 1]],
+            [[rx, y, rx, Y1, rw >= rh ? A[0] : B[0], rw >= rh ? A[1] : B[1], A[0], A[1]], [-0.78, 0], 6, [0, 1, 1, 0]],
+            [[X1, y, X1, Y1, B[0], B[1], rw >= rh ? B[0] : A[0], rw >= rh ? B[1] : A[1]], [0.78, 0], 4, [0, 1, 1, 0]],
           ];
           for (const [pts, nrm, body, axes] of falde) {
             paintSurface(P, shapePoly(pts), formPlane({ origin: [rx, y], axes, normal: nrm }),
-              stuff(BRICK, body, 'courses', [5, 3], seed + y + bi + body, { occ: 0, wear: 0.2 }), { z: Z.SURFACE - 0.01 });
+              stuff(STONE, body, 'courses', [6, 3], seed + y + bi + body, { occ: 0, wear: 0.16, light: MAT_SPEC.PLAIN }), { z: Z.SURFACE - 0.01 });
           }
-          P.brush({ z: Z.SURFACE - 0.011, occ: 0 });
-          P.rect(A[0], A[1], Math.max(1, B[0] - A[0] + 1), Math.max(1, B[1] - A[1] + 1), BRICK[7]);
-          for (let q = 0; q < hw; q++) { P.rect(rx + q, y + q, 1, 1, BRICK[7]); P.rect(X1 - 1 - q, y + q, 1, 1, BRICK[7]); P.rect(rx + q, Y1 - 1 - q, 1, 1, BRICK[6]); P.rect(X1 - 1 - q, Y1 - 1 - q, 1, 1, BRICK[6]); }
+          P.brush({ z: Z.SURFACE - 0.011, occ: 0, mat: MAT_SPEC.PLAIN });
+          P.rect(A[0], A[1], Math.max(1, B[0] - A[0] + 1), Math.max(1, B[1] - A[1] + 1), STONE[10]);
+          for (let q = 0; q < hw; q++) { P.rect(rx + q, y + q, 1, 1, STONE[9]); P.rect(X1 - 1 - q, y + q, 1, 1, STONE[9]); P.rect(rx + q, Y1 - 1 - q, 1, 1, STONE[7]); P.rect(X1 - 1 - q, Y1 - 1 - q, 1, 1, STONE[7]); }
+          P.rect(rx, Y1 - 1, rw, 1, STONE[0]); P.rect(X1 - 1, y, 1, rh, STONE[0]);
+          const n = 1 + Math.floor(hash1(y * 3 + bi, seed) * 2);
+          for (let k = 0; k < n; k++) {
+            const ax = rx + 8 + Math.floor(hash1(y + k * 31 + bi, seed) * Math.max(1, rw - 24)), ay = y + 8 + Math.floor(hash1(y + k * 17, seed + 2) * Math.max(1, rh - 24));
+            P.brush({ z: Z.SURFACE - 0.012, occ: 0 }); P.rect(ax + 2, ay + 2, 7, 6, STONE[0]);
+            const cs = shapeRect(ax, ay, 7, 6);
+            paintSurface(P, cs, formBevel(cs, { width: 1 }), stuff(STONE, 8, 'none', [4, 4], seed + ax, { occ: 0, light: MAT_SPEC.PLAIN }), { z: Z.SURFACE - 0.013 });
+            if (hash1(ax + ay, seed + 5) < 0.6) { P.brush({ z: Z.SURFACE - 0.014, occ: 0, emis: 115 }); P.rect(ax + 1, ay + 4, 5, 2, WARM[2]); P.brush({ emis: 0 }); }
+            else { P.brush({ z: Z.SURFACE - 0.014, occ: 0 }); P.rect(ax + 2, ay + 2, 3, 2, STONE[1]); }
+          }
+        } else if (rPick < 0.50) {
+          // 2) Tetto industriale a shed in lamiera grecata (formRidged + MAT_SPEC.METAL_MATTE + lucernari a nastro)
+          const metalRamp = hash1(y * 5 + bi, seed + 13) < 0.5 ? TEAL : STONE;
+          const shedForm = formRidged(formBevel(sh, { width: 2 }), {
+            along: 'u', period: 6, profile: 'round', tilt: 0.55, depth: 0, seed: seed + y + bi,
+          });
+          paintSurface(P, sh, shedForm,
+            stuff(metalRamp, metalRamp === TEAL ? 4 : 5, 'boards', [16, 4], seed + y + bi, { occ: 0, wear: 0.14, light: MAT_SPEC.METAL_MATTE }),
+            { z: Z.SURFACE - 0.01 });
+          P.brush({ z: Z.SURFACE - 0.011, occ: 0, mat: MAT_SPEC.PLAIN });
+          P.rect(rx, y, rw, 2, STONE[9]); P.rect(rx, y, 2, rh, STONE[8]); P.rect(rx, yb - 2, rw, 2, STONE[1]); P.rect(rx + rw - 2, y, 2, rh, STONE[2]);
+          // lucernari a dente di sega (clerestory)
+          const bays = Math.max(2, Math.floor((rh - 12) / 22));
+          for (let bIdx = 0; bIdx < bays; bIdx++) {
+            const sy = y + 8 + bIdx * 22;
+            if (sy + 10 >= yb - 4) break;
+            P.brush({ z: Z.SURFACE - 0.012, occ: 0, emis: 0 });
+            P.rect(rx + 6, sy, rw - 12, 2, STONE[1]);
+            P.rect(rx + 6, sy + 2, rw - 12, 2, STONE[9]);
+            const litBay = hash1(sy + bi * 11, seed + 7) < 0.72;
+            P.brush({ z: Z.SURFACE - 0.013, occ: 0, emis: litBay ? 95 : 0 });
+            P.rect(rx + 7, sy + 4, rw - 14, 3, litBay ? (bIdx % 2 ? WARM[2] : CYAN[1]) : STONE[2]);
+            P.brush({ z: Z.SURFACE - 0.014, occ: 0, emis: 0 });
+            for (let mx = rx + 14; mx < rx + rw - 10; mx += 12) P.rect(mx, sy + 4, 1, 3, STONE[3]);
+          }
+          // condotto di scarico cilindrico sul tetto industriale
+          const dx = rx + 10, dy = yb - 12, dw = Math.max(14, rw - 24);
+          paintSurface(P, shapeRect(dx, dy, dw, 4), formRound({ of: 'cylinderX', box: [dx, dy, dw, 4] }),
+            stuff(RUST, 5, 'none', [4, 4], seed + y, { occ: 0, light: MAT_SPEC.METAL_MATTE }), { z: Z.SURFACE - 0.013 });
+        } else if (rPick < 0.72) {
+          // 3) Tetto a doppia falda in tegole laterizie con timpani in pietra
+          const X1 = rx + rw, Y1 = yb, midX = rx + Math.floor(rw / 2);
+          paintSurface(P, shapeRect(rx, y, midX - rx, rh), formPlane({ origin: [rx, y], axes: [0, 1, 1, 0], normal: [-0.72, -0.22] }),
+            stuff(BRICK, 6, 'courses', [5, 3], seed + y + bi, { occ: 0, wear: 0.18, light: MAT_SPEC.PLAIN }), { z: Z.SURFACE - 0.01 });
+          paintSurface(P, shapeRect(midX, y, X1 - midX, rh), formPlane({ origin: [midX, y], axes: [0, 1, 1, 0], normal: [0.72, 0.22] }),
+            stuff(BRICK, 3, 'courses', [5, 3], seed + y + bi + 1, { occ: 0, wear: 0.18, light: MAT_SPEC.PLAIN }), { z: Z.SURFACE - 0.01 });
+          P.brush({ z: Z.SURFACE - 0.011, occ: 0, mat: MAT_SPEC.PLAIN });
+          P.rect(midX - 1, y, 2, rh, BRICK[8]);
+          P.rect(rx, y, rw, 2, STONE[9]); P.rect(rx, Y1 - 2, rw, 2, STONE[4]);
           P.rect(rx, Y1 - 1, rw, 1, BRICK[0]); P.rect(X1 - 1, y, 1, rh, BRICK[0]);
           const n = 1 + Math.floor(hash1(y * 3 + bi, seed) * 2);
           for (let k = 0; k < n; k++) {
             const ax = rx + 8 + Math.floor(hash1(y + k * 31 + bi, seed) * Math.max(1, rw - 24)), ay = y + 8 + Math.floor(hash1(y + k * 17, seed + 2) * Math.max(1, rh - 24));
             P.brush({ z: Z.SURFACE - 0.012, occ: 0 }); P.rect(ax + 2, ay + 2, 6, 6, BRICK[0]);
             const cs = shapeRect(ax, ay, 6, 6);
-            paintSurface(P, cs, formBevel(cs, { width: 1 }), stuff(STONE, 5, 'none', [4, 4], seed + ax, { occ: 0 }), { z: Z.SURFACE - 0.013 });
+            paintSurface(P, cs, formBevel(cs, { width: 1 }), stuff(STONE, 6, 'none', [4, 4], seed + ax, { occ: 0, light: MAT_SPEC.PLAIN }), { z: Z.SURFACE - 0.013 });
             if (hash1(ax + ay, seed + 5) < 0.5) { P.brush({ z: Z.SURFACE - 0.014, occ: 0, emis: 110 }); P.rect(ax + 1, ay + 4, 4, 2, WARM[1]); P.brush({ emis: 0 }); }
             else { P.brush({ z: Z.SURFACE - 0.014, occ: 0 }); P.rect(ax + 2, ay + 2, 2, 2, STONE[0]); }
           }
         } else {
-          paintSurface(P, sh, formBevel(sh, { width: 2, profile: 'round', tilt: 0.8 }),
-            stuff(STONE, 2 + Math.floor(hash1(y + 3, seed + bi) * 2), 'courses', [18, 7], seed + y + bi, { occ: 0, light: { reflect: 0.35, receive: 0.7, gloss: 0.15 } }),
+          // 4) Terrazzo in ghiaia/catrame con parapetto smussato (MAT_SPEC.WET_PATCH gloss: 0!)
+          paintSurface(P, sh, formBevel(sh, { width: 3, profile: 'round', tilt: 0.8 }),
+            stuff(STONE, 4 + Math.floor(hash1(y + 3, seed + bi) * 2), 'courses', [14, 7], seed + y + bi, { occ: 0, wear: 0.22, light: MAT_SPEC.WET_PATCH }),
             { z: Z.SURFACE - 0.01 });
-          P.brush({ z: Z.SURFACE - 0.0102, occ: 0 });
-          P.rect(rx, y, rw, 2, STONE[6]); P.rect(rx, y, 2, rh, STONE[5]); P.rect(rx, yb - 2, rw, 2, STONE[3]); P.rect(rx + rw - 2, y, 2, rh, STONE[4]);
+          P.brush({ z: Z.SURFACE - 0.0102, occ: 0, mat: MAT_SPEC.PLAIN });
+          P.rect(rx, y, rw, 2, STONE[9]); P.rect(rx, y, 2, rh, STONE[8]); P.rect(rx, yb - 2, rw, 2, STONE[3]); P.rect(rx + rw - 2, y, 2, rh, STONE[4]);
           P.rect(rx + 2, y + 2, rw - 4, 1, STONE[1]); P.rect(rx + 2, y + 2, 1, rh - 4, STONE[1]);
-          // pozze d'acqua piovana sul catrame (gloss: 0 su formFlat!)
+          // pozze d'acqua piovana sul catrame (gloss: 0 su formFlat via MAT_SPEC.PUDDLE!)
           for (let k = 0; k < 2; k++) if (hash1(y + k * 53 + bi, seed + 8) < 0.6) {
             const px0 = rx + 10 + Math.floor(hash1(y + k * 7 + bi, seed + 9) * Math.max(1, rw - 30)), py0 = y + 10 + Math.floor(hash1(y + k * 11 + bi, seed + 10) * Math.max(1, rh - 24));
             paintSurface(P, shapeEllipse(px0, py0, 6 + Math.floor(hash1(px0, seed) * 6), 3 + Math.floor(hash1(py0, seed) * 3)), formFlat(),
-              { ramp: STONE, body: 1, occ: 0, light: { reflect: 0.75, receive: 0.5, gloss: 0 } }, { z: Z.SURFACE - 0.0105 });
+              { ramp: STONE, body: 1, occ: 0, light: MAT_SPEC.PUDDLE }, { z: Z.SURFACE - 0.0105 });
           }
           const n = 3 + Math.floor(hash1(y * 3 + bi, seed) * 3);
           for (let k = 0; k < n; k++) {
@@ -142,48 +250,51 @@ export function createFuga(D) {
             const shadow = (/** @type {number} */ w, /** @type {number} */ hh) => { P.brush({ z: Z.SURFACE - 0.0115, occ: 0 }); P.rect(ax + 3, ay + 2, w, hh, STONE[0]); };
             if (kind === 0) {
               shadow(12, 9); const cs = shapeRect(ax, ay, 12, 9);
-              paintSurface(P, cs, formBevel(cs, { width: 1 }), stuff(STONE, 8, 'none', [4, 4], seed + ax, { occ: 0 }), { z: Z.SURFACE - 0.012 });
+              paintSurface(P, cs, formBevel(cs, { width: 1 }), stuff(STONE, 9, 'none', [4, 4], seed + ax, { occ: 0, light: MAT_SPEC.METAL_MATTE }), { z: Z.SURFACE - 0.012 });
               P.brush({ z: Z.SURFACE - 0.013, occ: 0 }); for (let q = 2; q < 10; q += 2) P.rect(ax + q, ay + 2, 1, 5, STONE[4]);
               P.rect(ax + 7, ay + 3, 3, 3, STONE[3]);
             } else if (kind === 1) {
               shadow(13, 13); const cs = shapeEllipse(ax + 6, ay + 6, 6, 6);
-              paintSurface(P, cs, formRound({ of: 'dome', box: [ax, ay, 13, 13] }), stuff(RUST, 4, 'none', [4, 4], seed + ax, { occ: 0, wear: 0.3 }), { z: Z.SURFACE - 0.012 });
-              P.brush({ z: Z.SURFACE - 0.013, occ: 0 }); P.rect(ax + 5, ay + 5, 3, 3, STONE[6]);
+              paintSurface(P, cs, formRound({ of: 'dome', box: [ax, ay, 13, 13] }), stuff(RUST, 5, 'none', [4, 4], seed + ax, { occ: 0, wear: 0.25, light: MAT_SPEC.METAL_MATTE }), { z: Z.SURFACE - 0.012 });
+              P.brush({ z: Z.SURFACE - 0.013, occ: 0 }); P.rect(ax + 5, ay + 5, 3, 3, STONE[8]);
             } else if (kind === 2) {
-              P.brush({ z: Z.SURFACE - 0.012, occ: 0 }); P.rect(ax - 1, ay - 1, 12, 8, STONE[6]);
-              P.brush({ z: Z.SURFACE - 0.013, occ: 0, emis: 120 }); P.rect(ax, ay, 10, 6, WARM[1]); P.brush({ z: Z.SURFACE - 0.014, occ: 0, emis: 0 }); P.rect(ax + 4, ay, 1, 6, STONE[3]);
+              P.brush({ z: Z.SURFACE - 0.012, occ: 0 }); P.rect(ax - 1, ay - 1, 12, 8, STONE[8]);
+              P.brush({ z: Z.SURFACE - 0.013, occ: 0, emis: 125 }); P.rect(ax, ay, 10, 6, WARM[2]); P.brush({ z: Z.SURFACE - 0.014, occ: 0, emis: 0 }); P.rect(ax + 4, ay, 1, 6, STONE[3]);
             } else if (kind === 3) {
               shadow(11, 11); const cs = shapeRect(ax, ay, 11, 11);
-              paintSurface(P, cs, formBevel(cs, { width: 2, profile: 'ridge' }), stuff(STONE, 6, 'none', [4, 4], seed + ax, { occ: 0 }), { z: Z.SURFACE - 0.012 });
+              paintSurface(P, cs, formBevel(cs, { width: 2, profile: 'ridge' }), stuff(STONE, 7, 'none', [4, 4], seed + ax, { occ: 0, light: MAT_SPEC.PLAIN }), { z: Z.SURFACE - 0.012 });
               P.brush({ z: Z.SURFACE - 0.013, occ: 0 }); P.rect(ax + 3, ay + 9, 5, 2, STONE[1]);
             } else {
               shadow(19, 3); const cs = shapeRect(ax, ay, 19, 3);
-              paintSurface(P, cs, formRound({ of: 'cylinderX', box: [ax, ay, 19, 3] }), stuff(RUST, 4, 'none', [4, 4], seed + ax, { occ: 0 }), { z: Z.SURFACE - 0.012 });
-              P.brush({ z: Z.SURFACE - 0.013, occ: 0 }); for (let q = 0; q <= 18; q += 6) P.rect(ax + q, ay - 1, 1, 5, STONE[6]);
+              paintSurface(P, cs, formRound({ of: 'cylinderX', box: [ax, ay, 19, 3] }), stuff(RUST, 5, 'none', [4, 4], seed + ax, { occ: 0, light: MAT_SPEC.METAL_MATTE }), { z: Z.SURFACE - 0.012 });
+              P.brush({ z: Z.SURFACE - 0.013, occ: 0 }); for (let q = 0; q <= 18; q += 6) P.rect(ax + q, ay - 1, 1, 5, STONE[8]);
             }
           }
         }
+        // vicolo scuro fra due palazzi
+        P.brush({ z: Z.SURFACE - 0.008, occ: 0, mat: MAT_SPEC.PLAIN });
+        if (yb + 6 <= y1) P.rect(rx, yb, rw, 6, STONE[0]);
         y = yb + 6;
       }
       if (bi % 2 === 1) {
         const [txt, ramp, light] = SIGNS[bi % SIGNS.length], tw = textW(txt), right = x0 > ROAD1;
         const sx = right ? x0 + 6 : x1 - 6 - tw, sy = Math.round((y0 + y1) / 2);
-        P.brush({ z: Z.SURFACE - 0.015, occ: 0, emis: 0 }); P.rect(sx - 3, sy - 3, tw + 6, 16, STONE[1]);
+        P.brush({ z: Z.SURFACE - 0.015, occ: 0, emis: 0, mat: MAT_SPEC.PLAIN }); P.rect(sx - 3, sy - 3, tw + 6, 16, STONE[1]);
         P.brush({ z: Z.SURFACE - 0.016, occ: 0, emis: 255 });
         let cx = sx;
         for (const ch of txt) { const rows = glyph(ch); for (let r = 0; r < 5; r++) for (let c = 0; c < rows[r].length; c++) if (rows[r][c] === '#') P.rect(cx + c * 2, sy + r * 2, 2, 2, ramp[3]); cx += rows[0].length * 2 + 2; }
-        signs.push([right ? ROAD1 + 6 : ROAD0 - 6, sy + 5, light]);
+        signs.push([right ? ROAD1 + 6 : ROAD0 - 6, sy + 5, light, ramp[2]]);
       }
     });
     // i lampioni
-    P.brush({ z: Z.SURFACE - 0.02, occ: 0, emis: 0 });
+    P.brush({ z: Z.SURFACE - 0.02, occ: 0, emis: 0, mat: MAT_SPEC.METAL_MATTE });
     for (const [x, y] of lamps) {
       const left = x < 240, bx = left ? ROAD0 - 10 : ROAD1 + 10;
-      P.rect(bx - 2, y - 2, 4, 4, STONE[3]); P.rect(Math.min(bx, x), y - 1, Math.abs(x - bx), 2, STONE[5]);
-      P.brush({ z: Z.SURFACE - 0.021, occ: 0, emis: 230 }); P.rect(x - 2, y - 2, 4, 4, WARM[3]); P.brush({ z: Z.SURFACE - 0.02, occ: 0, emis: 0 });
+      P.rect(bx - 2, y - 2, 4, 4, STONE[4]); P.rect(Math.min(bx, x), y - 1, Math.abs(x - bx), 2, STONE[7]);
+      P.brush({ z: Z.SURFACE - 0.021, occ: 0, emis: 230, mat: MAT_SPEC.PLAIN }); P.rect(x - 2, y - 2, 4, 4, WARM[3]); P.brush({ z: Z.SURFACE - 0.02, occ: 0, emis: 0, mat: MAT_SPEC.METAL_MATTE });
     }
-    // pozzanghere stradali (gloss: 0 su formFlat + tracciate per gli schizzi delle ruote), olio, rattoppi
-    for (let y = 60, k = 0; y < WORLD_H - 40; y += 70 + Math.floor(hash1(y, seed + 30) * 90), k++) {
+    // pozzanghere stradali (gloss: 0 su formFlat via MAT_SPEC.PUDDLE + tracciate per gli schizzi delle ruote), olio, rattoppi
+    for (let y = 60, k = 0; y < WORLD_H - 40; y += 64 + Math.floor(hash1(y, seed + 30) * 76), k++) {
       if (CROSS.some((c) => Math.abs(c - y) < 60)) continue;
       const kind = hash1(k, seed + 31);
       if (kind < 0.45) {
@@ -192,29 +303,30 @@ export function createFuga(D) {
         const rx = 5 + Math.floor(hash1(k, seed + 34) * 5), ry = 8 + Math.floor(hash1(k, seed + 35) * 10);
         roadPuddles.push([x, y, rx, ry]);
         paintSurface(P, shapeEllipse(x, y, rx, ry), formFlat(),
-          { ramp: STONE, body: 1, occ: 0, light: { reflect: 0.80, receive: 0.45, gloss: 0 } }, { z: Z.SURFACE - 0.003 });
-      } else if (kind < 0.8) {
+          { ramp: STONE, body: 1, occ: 0, light: MAT_SPEC.PUDDLE }, { z: Z.SURFACE - 0.003 });
+      } else if (kind < 0.78) {
         const x = LANES[Math.floor(hash1(k, seed + 36) * 4)] + Math.floor((hash1(k, seed + 37) - 0.5) * 6);
-        P.brush({ z: Z.SURFACE - 0.003, occ: 0 });
+        P.brush({ z: Z.SURFACE - 0.003, occ: 0, mat: MAT_SPEC.WET_PATCH });
         for (let q = 0; q < 14; q++) { const ox = Math.floor((hash1(k * 31 + q, seed + 38) - 0.5) * 8), oy = Math.floor((hash1(k * 37 + q, seed + 39) - 0.5) * 14); P.rect(x + ox, y + oy, 2, 2, STONE[0]); }
       } else {
-        const x = ROAD0 + 10 + Math.floor(hash1(k, seed + 40) * (ROAD1 - ROAD0 - 40)), w = 14 + Math.floor(hash1(k, seed + 41) * 20), hh = 8 + Math.floor(hash1(k, seed + 42) * 12);
-        paintSurface(P, shapeRect(x, y, w, hh), formFlat({ origin: [x, y] }), { ramp: STONE, body: 1, pattern: patternOf('grain', { cell: [4, 4], seed: seed + k }), occ: 0, seed: seed + k, light: { reflect: 0.4, receive: 0.75, gloss: 0 } }, { z: Z.SURFACE - 0.002 });
+        const x = ROAD0 + 10 + Math.floor(hash1(k, seed + 40) * (ROAD1 - ROAD0 - 40)), w = 16 + Math.floor(hash1(k, seed + 41) * 20), hh = 10 + Math.floor(hash1(k, seed + 42) * 12);
+        paintSurface(P, shapeRect(x, y, w, hh), formFlat({ origin: [x, y] }),
+          { ramp: STONE, body: 2, pattern: patternOf('grain', { cell: [4, 4], seed: seed + k }), wear: 0.2, occ: 0, seed: seed + k, light: MAT_SPEC.WET_PATCH }, { z: Z.SURFACE - 0.002 });
       }
     }
-    // tombini (gloss: 0)
+    // tombini (gloss: 0 via MAT_SPEC.WET_PATCH)
     for (let y = WORLD_H - 300; y > 400; y -= 470) {
       const x = LANES[Math.floor(hash1(y, seed) * 4)];
       paintSurface(P, shapeEllipse(x, y, 6, 5), formFlat(),
-        stuff(STONE, 3, 'none', [4, 4], seed + y, { occ: 0, light: { reflect: 0.3, receive: 0.75, gloss: 0 } }), { z: Z.SURFACE - 0.004 });
-      P.brush({ z: Z.SURFACE - 0.005, occ: 0 }); for (let q = -4; q <= 4; q += 2) P.rect(x + q, y - 3, 1, 7, STONE[1]);
+        stuff(STONE, 5, 'none', [4, 4], seed + y, { occ: 0, light: MAT_SPEC.WET_PATCH }), { z: Z.SURFACE - 0.004 });
+      P.brush({ z: Z.SURFACE - 0.005, occ: 0, mat: MAT_SPEC.PLAIN }); for (let q = -4; q <= 4; q += 2) P.rect(x + q, y - 3, 1, 7, STONE[1]);
     }
-    // il cancello della centrale (gloss: 0)
-    P.brush({ z: Z.SURFACE - 0.02, occ: 0, emis: 0 });
+    // il cancello della centrale (gloss: 0 via MAT_SPEC.PLAIN)
+    P.brush({ z: Z.SURFACE - 0.02, occ: 0, emis: 0, mat: MAT_SPEC.PLAIN });
     paintSurface(P, shapeRect(0, 0, WORLD_W, GOAL_Y - 30), formFlat({ origin: [0, 0] }),
-      stuff(STONE, 3, 'courses', [26, 12], seed + 9, { occ: 0, light: { reflect: 0.15, receive: 0.85, gloss: 0 } }), { z: Z.SURFACE - 0.02 });
+      stuff(STONE, 4, 'courses', [26, 12], seed + 9, { occ: 0, light: MAT_SPEC.PLAIN }), { z: Z.SURFACE - 0.02 });
     P.brush({ z: Z.SURFACE - 0.022, occ: 0 });
-    P.rect(0, GOAL_Y - 34, ROAD0 - 4, 6, STONE[7]); P.rect(ROAD1 + 4, GOAL_Y - 34, WORLD_W, 6, STONE[7]);
+    P.rect(0, GOAL_Y - 34, ROAD0 - 4, 6, STONE[8]); P.rect(ROAD1 + 4, GOAL_Y - 34, WORLD_W, 6, STONE[8]);
     for (let x = ROAD0; x < ROAD1; x += 8) P.rect(x, GOAL_Y - 32, 4, 3, ((x >> 3) & 1) ? YEL[2] : STONE[1]);
     const txt = 'CENTRALE', tw = textW(txt);
     P.brush({ z: Z.SURFACE - 0.023, occ: 0, emis: 0 }); P.rect(240 - tw / 2 - 4, GOAL_Y - 70, tw + 8, 16, STONE[1]);
@@ -236,16 +348,16 @@ export function createFuga(D) {
     const env = withUrlEnv(STACK.apply(mergeEnv({
       palette: 'porto',
       sky: { top: [0.01, 0.01, 0.02], bottom: [0.02, 0.02, 0.04] },
-      ambient: { near: [0.05, 0.055, 0.08], far: [0.05, 0.055, 0.08] },
-      sun: { color: [0.45, 0.55, 0.85], intensity: 0.35, cast: { floor: 0.3, floorFar: 0.5 } },
-      gi: { sky: [0.03, 0.035, 0.06], skyBelow: 0.15, emissiveGain: 2.4 },
-      rim: { plane: true, width: 1, color: [0.45, 0.55, 0.9], gain: 0.5 },
+      ambient: { near: [0.072, 0.08, 0.115], far: [0.072, 0.08, 0.115] },
+      sun: { color: [0.54, 0.66, 0.98], intensity: 0.50, cast: { floor: 0.3, floorFar: 0.5 } },
+      gi: { sky: [0.04, 0.048, 0.08], skyBelow: 0.18, emissiveGain: 2.4 },
+      rim: { plane: true, width: 1, color: [0.58, 0.72, 1.0], gain: 0.68 },
       areas: [],
-      bloom: { threshold: 0.75, intensity: 1.8, radius: 6, halo: 0.02, sky: 0, quant: 0.05, glow: { gain: 1.4, radius: 5, window: 7 } },
+      bloom: { threshold: 0.72, intensity: 1.85, radius: 6, halo: 0.02, sky: 0, quant: 0.05, glow: { gain: 1.4, radius: 5, window: 7 } },
       lights: { wobble: 0.36, dither: 0.02, budget: 16, penumbra: isMobile ? 0 : 0.15, spark: { levels: 0, wobble: 0.35 } },
-      grade: { dither: 0.04, ditherFar: 0.03 },
-      frame: [0.01, 0.012, 0.02], toe: [0.012, 0.014, 0.022, 5], actorLight: [0.2, 0.21, 0.25],
-      litClamp: 0.75, emissiveGain: 0.6,
+      grade: { dither: 0.04, ditherFar: 0 },
+      frame: [0.01, 0.012, 0.02], toe: [0.012, 0.014, 0.022, 5], actorLight: [0.24, 0.26, 0.30],
+      litClamp: 0.86, emissiveGain: 0.68,
     }, keyLight({ azimuth: 120, elevation: 55 }))));
     const rows = Math.ceil(WORLD_H / 8), cols = WORLD_W / 8;
     const grid = parseGrid(Array.from({ length: rows }, () => '.'.repeat(cols)));
@@ -305,8 +417,8 @@ export function createFuga(D) {
         spray: { preset: 'sparks', colors: [STONE[12], STONE[10], CYAN[2]], life: [0.2, 0.42], speed: [32, 78] },
       });
       g.life = createLife({ wind: g.wind, particles: g.ps, events: app.events, collider: col, emit: g.em, view: [W, H], seed });
-      for (const [x, y] of lamps) g.life.add(createLamp({ x, y, color: SODIUM, intensity: 0.78, radius: 74, model: 'steady', soft: true }));
-      for (const [x, y, light] of signs) g.life.add(createLamp({ x, y, color: light, intensity: 0.6, radius: 50, model: 'steady', soft: true }));
+      for (const [x, y] of lamps) g.life.add(createLamp({ x, y, color: SODIUM, intensity: 0.95, radius: 84, model: 'steady', soft: true }));
+      for (const [x, y, light] of signs) g.life.add(createLamp({ x, y, color: light, intensity: 0.78, radius: 60, model: 'steady', soft: true }));
       g.life.add(createLamp({ x: 240, y: GOAL_Y - 60, color: GREEN_L, intensity: 1.0, radius: 80, model: 'pulse', soft: true }));
       g.life.add(createWeather(g.ps, { kind: 'rain', view: [W, H], colors: [STONE[13], STONE[10]], seed }));
       cam.place(0, c.y - H + CAR_Y);
@@ -558,7 +670,14 @@ export function createFuga(D) {
     }
 
     const NRM = new Map();
-    function normalRuns(/** @type {number[]} */ f) {
+    /**
+     * Synthesizes per-run G-buffer normals for sprite-stacked vehicles:
+     * - Sloped windshield/glass normals on cool cyan/blue glass tones
+     * - Rounded crown/hood dome normals across bodywork interiors
+     * - Matte subdued bevels on dark rubber tires/outlines
+     * @param {number[]} f @param {number[]} pal
+     */
+    function normalRuns(f, pal) {
       let r = NRM.get(f); if (r) return r;
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (let k = 0; k < f.length; k += 4) if (f[k + 3] < 256) { x0 = Math.min(x0, f[k]); x1 = Math.max(x1, f[k] + f[k + 2]); y0 = Math.min(y0, f[k + 1]); y1 = Math.max(y1, f[k + 1] + 1); }
@@ -572,17 +691,34 @@ export function createFuga(D) {
         if (nb.some((n) => (lv === 0 ? col2[n] === -1 : dist[n] === lv - 1))) dist[q] = lv;
       }
       const D2 = (/** @type {number} */ x, /** @type {number} */ y) => { if (x < 0 || y < 0 || x >= W2 || y >= H2) return -1; const q = y * W2 + x; return col2[q] === -1 ? -1 : dist[q] < 0 ? 3 : dist[q]; };
+      const cx = (W2 - 1) * 0.5, cy = (H2 - 1) * 0.5, rxInv = 1 / Math.max(2, (W2 - 2) * 0.5), ryInv = 1 / Math.max(2, (H2 - 2) * 0.5);
       for (let y = 1; y < H2 - 1; y++) {
         let run = null;
         for (let x = 1; x < W2; x++) {
           const q = y * W2 + x, c2 = x < W2 - 1 ? col2[q] : -1;
           let nx = 0, ny = 0;
           if (c2 >= 0) {
+            const rgb = pal ? (pal[c2] | 0) : 0;
+            const cr = (rgb >> 16) & 255, cg = (rgb >> 8) & 255, cb = rgb & 255;
+            const lum = (cr * 3 + cg * 6 + cb) * 0.1;
+            const isTire = lum < 38;
+            const isGlass = !isTire && ((cb > cr + 20 && cb > 82) || (cb > cr + 12 && cg > cr + 6 && lum > 50 && lum < 170));
             const d = D2(x, y);
-            if (d <= 1) {
+            const ux = clamp((x - cx) * rxInv, -1, 1);
+            const uy = clamp((y - cy) * ryInv, -1, 1);
+            if (isGlass) {
+              // Sloped windshield/glass face catches overhead streetlamp glints cleanly
+              nx = Math.round(ux * 0.3 * 4) / 4;
+              ny = -0.68;
+            } else if (d <= 1) {
               const gx = D2(x + 1, y) - D2(x - 1, y), gy = D2(x, y + 1) - D2(x, y - 1);
-              const a = Math.atan2(-gy, -gx), oct = Math.round(a / (Math.PI / 4)), m = d === 0 ? 0.85 : 0.45;
+              const a = Math.atan2(-gy, -gx), oct = Math.round(a / (Math.PI / 4));
+              const m = isTire ? (d === 0 ? 0.42 : 0.16) : (d === 0 ? 0.85 : 0.52);
               if (gx || gy) { nx = Math.round(Math.cos(oct * Math.PI / 4) * m * 100) / 100; ny = Math.round(Math.sin(oct * Math.PI / 4) * m * 100) / 100; }
+            } else if (!isTire) {
+              // Rounded hood/roof bodywork crown (quantized to 4-step octants)
+              nx = Math.round(ux * 0.44 * 4) / 4;
+              ny = Math.round((uy * 0.38 - 0.15) * 4) / 4;
             }
           }
           if (run && (c2 !== run[3] || nx !== run[4] || ny !== run[5])) { if (run[3] >= 0) r.push(...run); run = null; }
@@ -599,7 +735,7 @@ export function createFuga(D) {
       const sx = lift ? 6 : 3, sy = lift ? 10 : 2;
       for (let k = 0; k < f.length; k += 4) r.fx.rect(X + f[k] + sx, Y + lift + f[k + 1] + sy, f[k + 2], 1, STONE[0], lift ? 0.3 : 0.45);
       b.style(lift ? ST_AIR : ST_CAR);
-      const nr = normalRuns(f);
+      const nr = normalRuns(f, pal);
       for (let k = 0; k < nr.length; k += 6) b.nrect(X + nr[k], Y + nr[k + 1], nr[k + 2], 1, flash ? WARM[4] : pal[nr[k + 3]], nr[k + 4], nr[k + 5]);
       b.style(lift ? ST_AIRL : ST_CARL);
       for (let k = 0; k < f.length; k += 4) if (f[k + 3] >= 256) b.rect(X + f[k], Y + f[k + 1], f[k + 2], 1, pal[f[k + 3] - 256]);
@@ -637,7 +773,13 @@ export function createFuga(D) {
       r.fx.style({ blend: 'add', lit: false, gain: 1, z: 0 });
       r.fx.streakStyle({ gap: 0.52, jitter: 1, taper: 0.72, row: 1, dir: 'down' });
       const lampPh = Math.floor(g.t * 6);
-      for (const [lx, ly] of lamps) if (ly > r.camera.y - 30 && ly < r.camera.y + H + 30) r.fx.streak(lx, ly + 4, 34, 3, WARM[2], 0.22, ly | 0, lampPh);
+      for (const [lx, ly] of lamps) if (ly > r.camera.y - 40 && ly < r.camera.y + H + 40) {
+        r.fx.streak(lx, ly + 4, 44, 4, WARM[2], 0.34, ly | 0, lampPh);
+      }
+      for (const [sx, sy, , scol] of signs) if (sy > r.camera.y - 40 && sy < r.camera.y + H + 40) {
+        const rx = sx < ROAD0 ? ROAD0 + 8 : ROAD1 - 12;
+        r.fx.streak(rx, sy + 2, 36, 5, scol || MAG[2], 0.28, sy | 0, lampPh);
+      }
       // PixelFX back pass (scorch & behind-actor smoke/shockwaves)
       g.pfx.draw(r.fx, 'back');
 
