@@ -373,8 +373,7 @@ export class Scene2049 {
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    // Pioggia vera sulle vetrate dello sfondo: gocce ferme e gocce che scivolano lasciando la scia,
-    // fatte deviando la lettura dell'immagine; pesano di più dove lo sfondo è chiaro (le vetrate).
+    // Pioggia ottica a doppio strato sulle vetrate dello sfondo (stick-slip, scie curve, lieve glint cromatico sui neon)
     this.rainUniforms = { uTime: { value: 0 } };
     mat.onBeforeCompile = shader => {
       shader.uniforms.uTime = this.rainUniforms.uTime;
@@ -384,34 +383,62 @@ export class Scene2049 {
           `#include <common>
           uniform float uTime;
           float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
-          vec2 rainOffset( vec2 uv, float t ) {
+          // Singolo strato di gocce che scivolano a scatti (stick-slip) con scia curva e goccioline residue
+          vec3 rainLayer( vec2 uv, float t, float cols, float rows, float seed ) {
+            vec2 gv = uv * vec2( cols, rows );
+            vec2 id = floor( gv );
+            float cx = id.x;
+            float colRand = h21( vec2( cx + seed, 4.3 + seed ) );
+            if ( colRand < 0.36 ) return vec3( 0.0 );
+            float sp = ( 0.032 + 0.055 * h21( vec2( cx, 9.1 + seed ) ) ) * ( 0.85 + 0.3 * colRand );
+            float ph = h21( vec2( cx, 2.7 + seed ) );
+            // Moto stick-slip: alterna piccole pause e brevi scatti verso il basso
+            float rawT = t * sp + ph;
+            float stick = floor( rawT * 6.0 ) + smoothstep( 0.18, 0.92, fract( rawT * 6.0 ) );
+            float yHead = 1.0 - fract( stick / 6.0 );
+            float wob = sin( uv.y * ( 26.0 + 12.0 * colRand ) + cx * 1.7 + seed ) * 0.14
+                      + sin( uv.y * 59.0 - cx * 0.9 ) * 0.05;
+            vec2 st = fract( gv ) - 0.5;
+            float dx = ( st.x - wob * 0.45 ) / cols;
+            float dy = uv.y - yHead;
+            // Goccia principale a menisco verticale (piu' schiacciata in alto)
+            vec2 dd = vec2( dx * 1.75, dy * ( dy > 0.0 ? 1.05 : 1.55 ) );
+            float dropR = 0.0085 + 0.0045 * colRand;
+            float dropMask = smoothstep( dropR, dropR * 0.25, length( dd ) );
+            vec2 off = vec2( dx, dy ) * dropMask * 1.15;
+            float glint = dropMask * smoothstep( 0.0, dropR * 0.8, length( dd ) );
+            // Scia curva sottile che si spezza in goccioline dietro la testa
+            float trailZone = step( 0.0, dy ) * ( 1.0 - smoothstep( 0.0, 0.21, dy ) );
+            float trail = smoothstep( 0.0038, 0.0, abs( dx ) ) * trailZone;
+            float beadCell = fract( uv.y * rows * 1.6 + colRand * 7.0 );
+            float beads = smoothstep( 0.0046, 0.0012, length( vec2( dx * 1.6, ( beadCell - 0.5 ) / ( rows * 1.6 ) ) ) )
+                        * trailZone * step( 0.52, h21( vec2( floor( uv.y * rows * 1.6 ), cx + seed ) ) );
+            off.x += sign( dx ) * ( trail * 0.0013 + beads * 0.0022 );
+            glint = max( glint, beads * 0.55 );
+            return vec3( off, glint );
+          }
+          vec3 rainFX( vec2 uv, float t ) {
             vec2 off = vec2( 0.0 );
-            // gocce ferme sparse
-            vec2 g = uv * vec2( 110.0, 62.0 );
+            float glint = 0.0;
+            // Micro-condensa ferma sulla vetrata
+            vec2 g = uv * vec2( 128.0, 72.0 );
             vec2 id = floor( g );
             vec2 f = fract( g ) - 0.5;
             float r = h21( id );
-            if ( r > 0.78 ) {
-              vec2 c = ( vec2( h21( id + 3.1 ), h21( id + 7.7 ) ) - 0.5 ) * 0.5;
+            if ( r > 0.72 ) {
+              vec2 c = ( vec2( h21( id + 3.1 ), h21( id + 7.7 ) ) - 0.5 ) * 0.56;
               vec2 d = f - c;
-              float s = 0.16 + 0.16 * h21( id + 1.3 );
-              off += d * smoothstep( s, s * 0.35, length( d ) ) * 0.012;
+              float s = 0.14 + 0.18 * h21( id + 1.3 );
+              float m = smoothstep( s, s * 0.28, length( d ) );
+              off += d * m * 0.011;
+              glint += m * 0.28;
             }
-            // gocce che scivolano in colonne, con la scia sopra
-            float cols = 46.0;
-            float cx = floor( uv.x * cols );
-            if ( h21( vec2( cx, 4.0 ) ) > 0.45 ) {
-              float sp = 0.035 + 0.06 * h21( vec2( cx, 9.0 ) );
-              float yPos = 1.0 - fract( t * sp + h21( vec2( cx, 2.0 ) ) );
-              float wob = sin( uv.y * 40.0 + cx ) * 0.08;
-              float dx = ( fract( uv.x * cols ) - 0.5 - wob ) / cols;
-              float dy = uv.y - yPos;
-              vec2 dd = vec2( dx * 1.8, dy );
-              off += vec2( dx, dy ) * smoothstep( 0.010, 0.003, length( dd ) ) * 0.9;
-              float trail = smoothstep( 0.0035, 0.0, abs( dx ) ) * step( 0.0, dy ) * ( 1.0 - smoothstep( 0.0, 0.16, dy ) );
-              off.x += sign( dx ) * trail * 0.0012;
-            }
-            return off;
+            // Due strati di gocce mobili a scale diverse per profondita' ottica
+            vec3 l1 = rainLayer( uv, t, 42.0, 4.0, 0.0 );
+            vec3 l2 = rainLayer( uv + vec2( 0.37, 0.19 ), t * 0.72, 66.0, 6.0, 17.3 );
+            off += l1.xy + l2.xy * 0.65;
+            glint = max( glint, max( l1.z, l2.z * 0.75 ) );
+            return vec3( off, glint );
           }`,
         )
         .replace(
@@ -419,10 +446,18 @@ export class Scene2049 {
           `#ifdef USE_MAP
             vec3 base0 = texture2D( map, vMapUv ).rgb;
             float lum = dot( base0, vec3( 0.299, 0.587, 0.114 ) );
-            vec2 ro = rainOffset( vMapUv, uTime );
-            vec4 sampledDiffuseColor = texture2D( map, vMapUv + ro * ( 0.25 + 2.2 * lum ) );
-            sampledDiffuseColor.rgb += clamp( length( ro ) * 55.0, 0.0, 1.0 ) * ( 0.02 + 0.10 * lum );
-            diffuseColor *= sampledDiffuseColor;
+            vec3 rf = rainFX( vMapUv, uTime );
+            float w = 0.22 + 2.35 * lum;
+            vec2 ro = rf.xy * w;
+            // Lieve separazione cromatica nelle gocce davanti alle luci neon
+            vec2 ca = ro * 0.18 * lum;
+            float cR = texture2D( map, vMapUv + ro + ca ).r;
+            float cG = texture2D( map, vMapUv + ro ).g;
+            float cB = texture2D( map, vMapUv + ro - ca ).b;
+            vec3 refr = vec3( cR, cG, cB );
+            float spec = rf.z * ( 0.03 + 0.18 * lum );
+            refr += vec3( 0.80, 0.92, 1.0 ) * spec;
+            diffuseColor *= vec4( refr, 1.0 );
           #endif`,
         );
     };
