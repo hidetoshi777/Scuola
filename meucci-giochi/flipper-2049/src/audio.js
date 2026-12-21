@@ -26,6 +26,11 @@ export class Audio2049 {
     this.rollFilter = null;
     this.rainGain = null;
     this.droneGain = null;
+    this.noiseBuf = null;
+    this._spinnerChain = 0;
+    this._lastSpinnerAt = 0;
+    this._bumperChain = 0;
+    this._lastBumperAt = 0;
   }
 
   unlock() {
@@ -123,6 +128,7 @@ export class Audio2049 {
     const buf = this.ctx.createBuffer(1, sr * 2, sr);
     const ch = buf.getChannelData(0);
     for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    this.noiseBuf = buf;
 
     // Pioggia sottile filtrata in lontananza
     const rainSrc = this.ctx.createBufferSource();
@@ -199,41 +205,63 @@ export class Audio2049 {
     if (
       this._playSample('flipper', {
         gain: up ? 0.84 : 0.34,
-        rateMin: up ? 0.96 : 0.76,
-        rateMax: up ? 1.05 : 0.82,
+        rateMin: up ? 0.94 : 0.76,
+        rateMax: up ? 1.06 : 0.84,
       })
     ) {
       return;
     }
     const t = this.ctx.currentTime;
+    // Corpo del solenoide
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(up ? 165 : 105, t);
-    osc.frequency.exponentialRampToValueAtTime(up ? 58 : 42, t + 0.045);
-    g.gain.setValueAtTime(0.24, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+    osc.frequency.setValueAtTime(up ? 172 : 108, t);
+    osc.frequency.exponentialRampToValueAtTime(up ? 54 : 40, t + 0.048);
+    g.gain.setValueAtTime(up ? 0.28 : 0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
     osc.connect(g);
     g.connect(this.mechBus);
     osc.start(t);
-    osc.stop(t + 0.06);
+    osc.stop(t + 0.065);
+    // Scatto meccanico breve (micro-transiente filtrato)
+    if (this.noiseBuf && up) {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2100, t);
+      bp.Q.value = 1.4;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.11, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.022);
+      n.connect(bp);
+      bp.connect(ng);
+      ng.connect(this.mechBus);
+      n.start(t);
+      n.stop(t + 0.028);
+    }
   }
 
   playSlingshot() {
     if (!this.ctx || this.muted) return;
-    if (this._playSample('slingshot', { gain: 0.80, rateMin: 0.94, rateMax: 1.08 })) return;
+    if (this._playSample('slingshot', { gain: 0.80, rateMin: 0.92, rateMax: 1.10 })) return;
     this.playFlipper(true);
   }
 
   playBumper() {
     if (!this.ctx || this.muted) return;
-    if (this._playSample('bumper', { gain: 0.88, rateMin: 0.92, rateMax: 1.12 })) return;
-    const t = this.ctx.currentTime;
+    const now = this.ctx.currentTime;
+    this._bumperChain = now - this._lastBumperAt < 0.75 ? Math.min(8, this._bumperChain + 1) : 0;
+    this._lastBumperAt = now;
+    const pitchLift = this._bumperChain * 0.018;
+    if (this._playSample('bumper', { gain: 0.88, rateMin: 0.92 + pitchLift, rateMax: 1.06 + pitchLift })) return;
+    const t = now;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(340, t);
-    osc.frequency.exponentialRampToValueAtTime(115, t + 0.14);
+    osc.frequency.setValueAtTime(340 * (1 + pitchLift * 2), t);
+    osc.frequency.exponentialRampToValueAtTime(112, t + 0.14);
     g.gain.setValueAtTime(0.32, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
     osc.connect(g);
@@ -298,39 +326,82 @@ export class Audio2049 {
     if (!this.ctx || this.muted) return;
     this.playHornSwell();
     const t = this.ctx.currentTime;
-    for (const f of [73.42, 110.0, 146.83, 220.0]) {
+    // Sub-punch iniziale morbido + accordo neo-noir detunato con apertura filtro
+    const sub = this.ctx.createOscillator();
+    const subG = this.ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(98, t);
+    sub.frequency.exponentialRampToValueAtTime(38, t + 0.42);
+    subG.gain.setValueAtTime(0.24, t);
+    subG.gain.exponentialRampToValueAtTime(0.001, t + 0.46);
+    sub.connect(subG);
+    subG.connect(this.synthBus);
+    sub.start(t);
+    sub.stop(t + 0.50);
+
+    const flt = this.ctx.createBiquadFilter();
+    flt.type = 'lowpass';
+    flt.Q.value = 2.4;
+    flt.frequency.setValueAtTime(280, t);
+    flt.frequency.exponentialRampToValueAtTime(2100, t + 0.52);
+    flt.frequency.exponentialRampToValueAtTime(640, t + 1.45);
+    const bus = this.ctx.createGain();
+    bus.gain.setValueAtTime(0.001, t);
+    bus.gain.linearRampToValueAtTime(0.22, t + 0.16);
+    bus.gain.exponentialRampToValueAtTime(0.001, t + 1.55);
+    flt.connect(bus);
+    bus.connect(this.synthBus);
+
+    for (const [f, det] of [[73.42, -5], [73.42, 5], [110.0, -3], [146.83, 4], [220.0, -6]]) {
       const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(f, t);
-      const flt = this.ctx.createBiquadFilter();
-      flt.type = 'lowpass';
-      flt.frequency.setValueAtTime(320, t);
-      flt.frequency.exponentialRampToValueAtTime(1600, t + 0.45);
-      g.gain.setValueAtTime(0.01, t);
-      g.gain.linearRampToValueAtTime(0.14, t + 0.15);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+      osc.detune.setValueAtTime(det, t);
       osc.connect(flt);
-      flt.connect(g);
-      g.connect(this.synthBus);
       osc.start(t);
-      osc.stop(t + 1.45);
+      osc.stop(t + 1.6);
     }
   }
 
   playSpinner() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(1320, t);
-    g.gain.setValueAtTime(0.05, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.026);
-    osc.connect(g);
-    g.connect(this.mechBus);
-    osc.start(t);
-    osc.stop(t + 0.03);
+    // Scala leggermente il pitch con i giri ravvicinati dello spinner metallico
+    this._spinnerChain = t - this._lastSpinnerAt < 0.24 ? Math.min(18, this._spinnerChain + 1) : 0;
+    this._lastSpinnerAt = t;
+    const baseFreq = 1180 + this._spinnerChain * 42 + (Math.random() - 0.5) * 60;
+
+    // 1. Click metallico ad alta frequenza (asse + paletta)
+    if (this.noiseBuf) {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(3400 + this._spinnerChain * 70, t);
+      bp.Q.value = 3.2;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.075, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.016);
+      n.connect(bp);
+      bp.connect(ng);
+      ng.connect(this.mechBus);
+      n.start(t);
+      n.stop(t + 0.02);
+    }
+    // 2. Risonanza corta in acciaio (armonica + fondamentale)
+    for (const [mul, amp, dur] of [[1.0, 0.055, 0.032], [2.14, 0.024, 0.020]]) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(baseFreq * mul, t);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * mul * 0.90, t + dur);
+      g.gain.setValueAtTime(amp, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g);
+      g.connect(this.mechBus);
+      osc.start(t);
+      osc.stop(t + dur + 0.006);
+    }
   }
 
   playHornSwell() {

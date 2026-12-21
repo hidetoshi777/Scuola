@@ -1,7 +1,7 @@
 import { PinballPhysics } from './physics.js?v=12';
 import { Rules2049, MODES } from './rules.js?v=12';
-import { Scene2049 } from './scene3d.js?v=37';
-import { Audio2049 } from './audio.js?v=13';
+import { Scene2049 } from './scene3d.js?v=38';
+import { Audio2049 } from './audio.js?v=14';
 import { HoloClipPlayer, protocolHasHolo } from './holo-clip.js?v=10';
 
 const BEST_KEY = 'neon-2049-best:v1';
