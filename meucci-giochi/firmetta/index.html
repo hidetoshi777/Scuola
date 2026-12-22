@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#16265c">
+  <title>La Firmetta · Supplente di sostegno in cerca di conferma</title>
+  <meta name="description" content="Nove mesi di messaggi della Signora per una firma. Poi ad agosto si siedono a tavola quelli di ruolo.">
+  <meta property="og:title" content="La Firmetta · Giochi del Meucci">
+  <meta property="og:description" content="Nove mesi di messaggi della Signora per una firma. Poi ad agosto si siedono a tavola quelli di ruolo.">
+  <meta property="og:url" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/firmetta/">
+  <meta property="og:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/firmetta/copertina.jpg?v=1">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="img/volti.webp?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="firmetta.css?v=1">
+</head>
+<body>
+  <main class="pagina">
+    <aside class="fianco">
+      <a class="indietro" href="../" aria-label="Torna ai Giochi del Meucci">←</a>
+      <p class="titolone" aria-hidden="true">La Firmetta</p>
+      <p>Sei un supplente di sostegno. Per restare l'anno prossimo ti serve una firma della famiglia. Il coltello ce l'ha la Signora dalla parte del manico. Anche la penna.</p>
+      <p class="tasti"><kbd>1</kbd> dici sì · <kbd>2</kbd> ci provi · <kbd>←↑↓→</kbd> sposti il foglio</p>
+    </aside>
+
+    <div class="tel" id="tel">
+      <div class="stato">
+        <span id="ora">08:00</span>
+        <span id="mese">Settembre</span>
+        <button type="button" id="suoni" aria-pressed="true">♫ <span>Suoni accesi</span></button>
+      </div>
+
+      <!-- Inizio -->
+      <section class="schermo inizio" id="s-inizio">
+        <a class="indietro solo-tel" href="../" aria-label="Torna ai Giochi del Meucci">←</a>
+        <div class="foglio-titolo">
+          <p class="protocollo">Modulo 31/05 · Richiesta di conferma</p>
+          <h1>La Firmetta</h1>
+          <svg class="firma" viewBox="0 0 300 70" aria-hidden="true"><path class="tratto"></path></svg>
+          <p class="riga-firma">firma del genitore</p>
+          <p class="scadenza" aria-hidden="true">scade il<br>31 maggio</p>
+          <img class="grande" src="img/signora.webp?v=1" alt="La Signora: cofana bionda, orecchini d'oro e sopracciglio alzato" width="384" height="384">
+        </div>
+        <p class="spiega">Sei supplente di sostegno. Se a maggio la Signora firma, forse resti. Se la contrari, l'anno prossimo stai a casa. <strong>Scrive lei. Tu rispondi.</strong></p>
+        <button type="button" class="tasto si" id="comincia">Comincia l'anno scolastico</button>
+        <button type="button" class="tasto ruolo" id="comincia-ruolo" hidden>Gioca da Prof di ruolo</button>
+        <p class="piccolo" id="blocco-ruolo">🔒 Modalità «Prof di ruolo»: prima fai la gavetta.</p>
+        <p class="credito">Realizzato dal Prof. Rossano Bella</p>
+      </section>
+
+      <!-- Chat -->
+      <section class="schermo chat" id="s-chat" hidden>
+        <header class="contatto">
+          <span class="volto" id="c-volto" data-volto="signora"></span>
+          <div><strong id="c-nome"></strong><small id="c-stato"></small></div>
+        </header>
+        <div class="misure">
+          <div class="misura modulo" id="m-firma">
+            <small>Firma della Signora</small>
+            <svg class="firma" viewBox="0 0 300 70" role="img" aria-label="Quanto è vicina la firma"><path class="ombra"></path><path class="tratto" id="tratto-chat"></path></svg>
+          </div>
+          <div class="misura dignita" id="m-dignita">
+            <span class="volto" id="d-volto" data-volto="supplente0"></span>
+            <div><small id="d-nome">Dignità</small><i class="tacche" id="d-tacche" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i></div>
+          </div>
+        </div>
+        <div class="messaggi" id="messaggi" role="log" aria-live="polite"></div>
+        <div class="risposte" id="risposte"></div>
+      </section>
+
+      <!-- La penna -->
+      <section class="schermo penna" id="s-penna" hidden>
+        <p class="fumetto" id="p-voce" aria-live="polite"></p>
+        <div class="campo" id="campo">
+          <div class="foglio" id="foglio">
+            <strong>RICHIESTA DI CONFERMA</strong>
+            <p>Il sottoscritto genitore, dopo nove mesi di prove a carico del docente, chiede che resti.</p>
+            <div class="casella" id="casella"><svg class="firma" viewBox="0 0 300 70" aria-hidden="true"><path class="ombra"></path><path class="tratto" id="tratto-penna"></path></svg></div>
+            <small>firma leggibile, se le va</small>
+          </div>
+          <img id="mano" src="img/mano.webp?v=1" alt="" width="480" height="480" draggable="false">
+          <p class="aiuto" id="p-aiuto">Trascina il foglio: tieni la riga della firma sotto la penna</p>
+        </div>
+      </section>
+
+      <!-- Trafila, tavola, finale -->
+      <section class="schermo racconto" id="s-racconto" hidden></section>
+
+      <p class="avviso" id="avviso" role="status"></p>
+    </div>
+
+    <aside class="fianco destra">
+      <h2>I finali <span id="conta-finali">0 di 8</span></h2>
+      <ul class="album" id="album"></ul>
+      <p class="credito">Realizzato dal Prof. Rossano Bella</p>
+    </aside>
+  </main>
+  <script src="dati.js?v=1"></script>
+  <script src="suoni.js?v=1"></script>
+  <script src="firmetta.js?v=1"></script>
+</body>
+</html>
