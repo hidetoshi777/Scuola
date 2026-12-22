@@ -2050,7 +2050,7 @@
       boss: { x: 4080, w: 200, h: 200, hp: 2000, name: "⚠ L'ALGORITMO DELLE NOMINE", draw: drawBossAlgoritmo, attack: attackAlgoritmo },
       win: {
         title: 'MISSION COMPLETE!',
-        text: "L'Algoritmo è spento e la nomina è firmata: tutti i 1.100 precari sono stati scalzati. Il posto fisso è tuo! Lunedì mancano 1.100 supplenti: le sostituzioni le fai tu. Tutte.",
+        text: "L'Algoritmo è spento e la nomina è firmata: tutti i 1.100 precari sono stati scalzati. Il posto fisso è tuo! Lunedì mancano 1.100 supplenti, ma tu sei esente: problema loro.",
         next: null
       }
     }
@@ -2126,11 +2126,11 @@
 
   // Quello che i precari ti gridano mentre arrivano, e quello che resta quando li scalzi.
   const GRIDA = {
-    runner: ['PROF, UNA FIRMA!', 'HO 24 CFU!', 'ANCHE 6 ORE!', 'MI TENGA IL POSTO!', 'SONO IN DOPPIA FILA!', 'È QUI LA NOMINA?', 'VENGO DA PATERNÒ!', 'FACCIO ANCHE IL SABATO!'],
-    sniper: ['ECCO LE MIE 150 PREFERENZE!', 'ALLEGO IL MASTER!', 'POSTA CERTIFICATA!'],
-    shielder: ['HO FATTO RICORSO!', 'IL TAR È CON ME!', 'CI VEDIAMO IN UDIENZA!']
+    runner: ['ANCHE 6 ORE! ANCHE 1!', 'LE LAVO LA MOKE!', 'HO TRE MASTER!', 'MI BASTA LO SGABUZZINO!', 'PAGO IO LE FOTOCOPIE!', 'È L’ANNO BUONO!', 'MIA MADRE CI CREDE!', 'FACCIO ANCHE IL BIDELLO!'],
+    sniper: ['ECCO LE MIE 150 PREFERENZE!', 'ALLEGO IL MASTER! E LE LACRIME!', 'POSTA CERTIFICATA!'],
+    shielder: ['HO FATTO RICORSO!', 'MIO CUGINO È AVVOCATO!', 'CI VEDIAMO NEL 2031!']
   };
-  const SALUTI = ['SCALZATO!', 'CI RIVEDIAMO A SETTEMBRE!', 'RICONVOCATO ALTROVE!', 'HA RINGRAZIATO!', 'PUNTEGGIO +0,5!'];
+  const SALUTI = ['SCALZATO!', 'HA PURE RINGRAZIATO!', 'TORNI A SETTEMBRE. O NO.', 'LE FAREMO SAPERE!', 'AVANTI UN ALTRO!', 'PUNTEGGIO: ZERO!', 'SALUTI ALLA PANDA!'];
   const RISVEGLIO = 620; // distanza a cui un precario si accorge del Prof
   let ultimoGrido = 0;
 
