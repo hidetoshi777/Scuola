@@ -248,6 +248,15 @@ h1 span { color: var(--lime); }
   transform: translateY(4px);
   box-shadow: 0 2px 0 #661019;
 }
+.drop-btn[data-modo="ricorso"] {
+  border-color: #fff3c4;
+  background: radial-gradient(circle at 50% 25%, #ffe08a, #e0a52e 70%, #9a6912);
+  color: #241804;
+  box-shadow: 0 6px 0 #6b480b, 0 0 26px #e6c36a77;
+  animation: scade .5s ease-in-out infinite alternate;
+}
+.drop-btn[data-modo="ricorso"] small { color: #3a2706; }
+@keyframes scade { to { filter: brightness(1.16); } }
 .drop-btn:disabled, .pad-btn:disabled {
   opacity: .55;
   cursor: default;
@@ -725,15 +734,18 @@ body.cover-mode .toast {
   .back { width: 40px; height: 40px; font-size: 20px; }
   h1 { font-size: clamp(28px, 8.5vw, 42px); letter-spacing: -1.5px; }
   .stamp { font-size: 8.5px; padding: 5px 7px; }
-  .intro { font-size: 13px; margin: 14px 0; }
+  .intro { font-size: 15px; margin: 14px 0; }
   .scoreboard div { padding: 11px 8px; }
-  .scoreboard span { font-size: 8px; letter-spacing: 0; }
+  .scoreboard span { font-size: 10px; letter-spacing: -0.2px; }
   .scoreboard strong { font-size: clamp(14px, 4.2vw, 22px); letter-spacing: -0.5px; }
   .mode-line { font-size: 10px; }
   .mode-line button { font-size: 11px; min-height: 36px; padding: 6px 10px; }
-  #claw-world { aspect-ratio: 640 / 760; }
+  #claw-world { aspect-ratio: 460 / 650; }
   .toast {
-    font-size: 12px;
+    font-size: 15px;
+    min-height: 60px;
+    display: grid;
+    place-items: center;
     padding: 9px 10px;
   }
   .console-deck {

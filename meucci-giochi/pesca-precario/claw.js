@@ -62,7 +62,36 @@
     'Master 1500 ore!',
     'Panda a metano pronta!',
     'Niente sabato please…',
-    'Sotto casa stavolta!'
+    'Sotto casa stavolta!',
+    'Io porto anche la sedia.',
+    'La PEC tace. Troppo.',
+    'Ho il trolley in macchina.',
+    'Undici scuole, un badge.',
+    'Domani firmo. Credo.',
+    'Se ride la pinza, è un no.'
+  ];
+  // Quando nella pinza c'e' il Prof, sono loro a guardare.
+  const SUSSURRI_AL_PROF = [
+    'Vuole il mio thermos, Prof?',
+    'Le presto le catene!',
+    'Ci si abitua, Prof.',
+    'Respiri. Poi compili.',
+    'La poltrona è libera?',
+    'Tranquillo: è solo un anno.'
+  ];
+
+  // Ricorso: l'unica cosa che si puo' fare mentre l'Algoritmo ha gia' deciso.
+  const RICORSI_RESPINTI = [
+    'Ricorso respinto: mancava la marca da bollo.',
+    'Ricorso ricevuto. Udienza: marzo 2031.',
+    'Ricorso respinto: andava inviato ieri, a mano, da un’altra provincia.',
+    'Ricorso in lavorazione. L’ufficio riceve il mercoledì. Alcuni.',
+    'Ricorso respinto: il modulo era quello giusto, dell’anno scorso.'
+  ];
+  const RICORSI_ACCOLTI = [
+    'Ricorso ACCOLTO! Altra sede. Nessuno ha detto migliore.',
+    'Hai vinto! L’Algoritmo si corregge e sbaglia da un’altra parte.',
+    'Ricorso ACCOLTO! Si cambia casella. Il pedaggio resta tuo.'
   ];
 
   const PROF_LINES = {
@@ -101,15 +130,29 @@
       'Un altro giro, offro io.',
       'E io intanto timbro alle 8 sotto casa.',
       'Mandiamogli subito il decreto su WhatsApp!'
+    ],
+    preso: [
+      'Ehi! Io sono fuori concorso!',
+      'Fermi! Ho il caffè in mano!',
+      'Ma io ho il posto fisso!'
+    ],
+    dopoPreso: [
+      'Il caffè è freddo. Anch’io.',
+      'Allora è così che ci si sente…',
+      'Da oggi porto io il caffè a loro.'
+    ],
+    finale: [
+      'Benvenuto, collega! Il caffè lo offro io.',
+      'Ce l’ha fatta. E sa pure usare la LIM.'
     ]
   };
 
   const CHUTES = [
-    { id: 0, code: '18H SOTTO CASA', short: '18h SOTTO CASA', sub: 'Sabato libero', color: '#e6c36a', dark: '#4d3912', text: '#fff0bd' },
-    { id: 1, code: 'SPEZZONE 4+6+8h', short: 'SPEZZONE', sub: '4+6+8h · 3 comuni', color: '#f0ad5e', dark: '#54310f', text: '#ffe3bf' },
-    { id: 2, code: '115 KM DI CURVE', short: '115 KM CURVE', sub: 'Catene a bordo', color: '#ef7b8d', dark: '#541825', text: '#ffd7de' },
-    { id: 3, code: 'SUPPLENZA 2 GG', short: 'SUPPLENZA 2 GG', sub: 'Con Consiglio', color: '#74c5ee', dark: '#153a4f', text: '#d8f3ff' },
-    { id: 4, code: 'SALTA IL TURNO', short: 'SALTA TURNO', sub: 'Bug algoritmo', color: '#b49ce8', dark: '#30224c', text: '#eadfff' }
+    { id: 0, code: '18H SOTTO CASA', short: '18h SOTTO CASA', righe: ['18 ORE', 'SOTTO CASA'], sub: 'Sabato libero', color: '#e6c36a', dark: '#4d3912', text: '#fff0bd' },
+    { id: 1, code: 'SPEZZONE 4+6+8h', short: 'SPEZZONE', righe: ['SPEZZONE', '3 COMUNI'], sub: '4+6+8h · 3 comuni', color: '#f0ad5e', dark: '#54310f', text: '#ffe3bf' },
+    { id: 2, code: '115 KM DI CURVE', short: '115 KM CURVE', righe: ['115 KM', 'DI CURVE'], sub: 'Catene a bordo', color: '#ef7b8d', dark: '#541825', text: '#ffd7de' },
+    { id: 3, code: 'SUPPLENZA 2 GG', short: 'SUPPLENZA 2 GG', righe: ['SUPPLENZA', '2 GIORNI'], sub: 'Con Consiglio', color: '#74c5ee', dark: '#153a4f', text: '#d8f3ff' },
+    { id: 4, code: 'SALTA IL TURNO', short: 'SALTA TURNO', righe: ['SALTA', 'IL TURNO'], sub: 'Bug algoritmo', color: '#b49ce8', dark: '#30224c', text: '#eadfff' }
   ];
 
   const OUTCOMES = [
@@ -205,12 +248,55 @@
       id: 'ruolo_subito',
       chute: 0,
       rarity: 'LEGGENDARIA 0,0%',
-      title: '18h Sotto Casa · Ruolo al primo colpo',
-      shortLine: 'Mai sbloccata nella storia della Repubblica.',
-      decreeText: 'Errore critico di sistema: nessuno ha mai ottenuto questa cattedra senza prima patire anni di statale e spezzoni.',
-      lockedForever: true
+      title: '18 ore sotto casa · Ruolo, stavolta davvero',
+      shortLine: 'È successo. L’Algoritmo sta cercando il responsabile.',
+      decreeText: 'Vista la pazienza, visti i chilometri e finite le altre caselle, si assegna la cattedra intera sotto casa, sabato libero. Primo incarico: coordinatore della 2ª B.',
+      finale: true
+    },
+    {
+      id: 'prof_dimensionamento',
+      chute: 2,
+      rarity: 'BOOMERANG',
+      prof: true,
+      title: 'Dimensionamento: il posto fisso si sposta di 115 km',
+      shortLine: 'Fisso è fisso. È la scuola che si è mossa.',
+      decreeText: 'Due istituti diventano uno e il docente in più è quello col caffè in mano. Il posto resta fisso, in cima alla montagna. Le catene può chiederle a un precario: ne ha di scorta.'
+    },
+    {
+      id: 'prof_sostituzioni',
+      chute: 3,
+      rarity: 'BOOMERANG',
+      prof: true,
+      title: 'Sesta ora di sostituzione, tutti i giorni',
+      shortLine: 'I supplenti erano finiti. Li avevi pescati tutti tu.',
+      decreeText: 'Esauriti i supplenti nella teca, le ore scoperte passano al docente di ruolo più vicino alla macchinetta. Si presenti in 2ª B con un gesso e molta calma.'
+    },
+    {
+      id: 'prof_incarichi',
+      chute: 1,
+      rarity: 'BOOMERANG',
+      prof: true,
+      title: 'Coordinatore, verbalista e referente di tutto',
+      shortLine: 'Una cattedra sola, nove incarichi, zero euro.',
+      decreeText: 'Si assegnano al docente di ruolo: coordinamento, verbali, orario, fotocopie, open day e chiavi del laboratorio. L’incarico è volontario. Il volontario è già stato scelto.'
     }
   ];
+
+  // Album: le cattedre dei precari, i boomerang sul Prof e, solo alla fine, quella buona.
+  const PROF_STATI = ['PERDENTE POSTO', 'IN BILICO', 'DA RIVEDERE'];
+  const vista = o => stats.unlocked[o.id] > 0;
+  const comode = () => stats.unlocked.ruolo_subito || 0;
+  const albumPronto = () => OUTCOMES.every(o => o.finale || vista(o));
+  function timbroDecreto(d) {
+    if (d.outcome.finale) return 'IMMISSIONE IN RUOLO';
+    if (d.outcome.prof) return 'TOCCA ANCHE A TE';
+    return d.isRettifica ? 'RETTIFICATO D’UFFICIO' : 'ASSEGNATO D’UFFICIO';
+  }
+  function firmaDecreto(d) {
+    if (d.outcome.finale) return 'Benvenuto fra noi. Il caffè lo offre il collega di ruolo.';
+    if (d.outcome.prof) return 'Con affetto, i precari.';
+    return 'Con affetto, il collega di ruolo · Posto fisso al sicuro.';
+  }
 
   // Persistent stats
   let stats = { infrante: 0, unlocked: {} };
@@ -235,6 +321,7 @@
   const modeLineEl = document.querySelector('.mode-line');
   const statComodeEl = $('stat-comode');
   const statInfranteEl = $('stat-infrante');
+  const statRuoloEl = $('stat-ruolo');
   const btnLeft = $('btn-left');
   const btnRight = $('btn-right');
   const btnDrop = $('btn-drop');
@@ -261,6 +348,8 @@
   let lastDecree = null;
   let dropsCount = 0;
   let seenFakeout = false;
+  let sinceProf = 0;
+  let ricorsi = 0;
   let sirenTimer = 0;
   let coffeeSteamPhase = 0;
   let profBubble = { text: PROF_LINES.idle[0], timer: 4.5 };
@@ -291,6 +380,9 @@
     targetChute: 1,
     plannedOutcome: null,
     isFakeout: false,
+    isFinale: false,
+    isProf: false,
+    ricorso: false,
     carriedToGoal: false,
     slipStartX: 0,
     slipStartY: 0,
@@ -377,7 +469,7 @@
       const marquee = { x: cab.x + 10, y: cab.y + 12, w: cab.w - 20, h: 52 };
       const glass = { x: cab.x + 14, y: marquee.y + marquee.h + 10, w: cab.w - 28, h: cab.h - 150 };
       const railY = glass.y + 22;
-      const chuteY = glass.y + glass.h - 86;
+      const chuteY = glass.y + glass.h - 80;
       const chuteW = (glass.w - 20) / 5;
       return {
         vip, cab, marquee, glass, railY, chuteY, chuteW,
@@ -454,7 +546,7 @@
 
   function populateTank(preserveTarget = false) {
     const g = layout();
-    const rows = isMobile ? [8, 7, 6] : [9, 8, 7];
+    const rows = isMobile ? [6, 5, 5] : [9, 8, 7];
     const leftPad = g.glass.x + 48;
     const usableW = g.glass.w - 96;
     const list = [];
@@ -555,8 +647,8 @@
 
     const prevMobile = isMobile;
     isMobile = window.innerWidth <= 640;
-    W = isMobile ? 640 : 1000;
-    H = isMobile ? 760 : 620;
+    W = isMobile ? 460 : 1000;
+    H = isMobile ? 650 : 620;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
@@ -853,18 +945,20 @@
       const pulse = Math.sin(time * 6) * 2;
       const badgeLabel = p.customName ? p.customName.toUpperCase() : 'NEL MIRINO';
       c.save();
-      c.font = '800 10px ui-monospace, monospace';
-      const tw = Math.min(148, Math.max(66, c.measureText(badgeLabel).width + 16));
-      const bx = p.dangling ? px + 34 : px - tw / 2;
+      c.font = '800 12px ui-monospace, monospace';
+      const tw = Math.min(178, Math.max(66, c.measureText(badgeLabel).width + 16));
+      let bx = p.dangling ? px + 34 : px - tw / 2;
+      if (p.dangling && bx + tw > W - 34) bx = px - 34 - tw;
+      bx = Math.max(32, Math.min(W - 32 - tw, bx));
       const by = p.dangling ? py - 34 : py - (hovered ? 86 : 68) * scale + pulse;
-      round(c, bx, by, tw, 18, 5, '#d9f482', '#172318', 1.5);
+      round(c, bx, by, tw, 20, 5, '#d9f482', '#172318', 1.5);
       c.fillStyle = '#141d11';
       c.textAlign = 'center';
       let shown = badgeLabel;
       while (c.measureText(shown).width > tw - 10 && shown.length > 4) {
         shown = shown.slice(0, -2) + '…';
       }
-      c.fillText(shown, bx + tw / 2, by + 13);
+      c.fillText(shown, bx + tw / 2, by + 14.5);
       c.restore();
     }
   }
@@ -913,8 +1007,8 @@
     const badgeX = v.x + 12;
     const badgeY = v.y + 10;
     round(ctx, badgeX, badgeY, badgeW, 38, 8, '#3a2b14', '#e6c36a', 1.6);
-    txt(ctx, '★ ZONA VIP', badgeX + badgeW / 2, badgeY + 15, 10, '#e6c36a', 'center', 'ui-monospace, monospace', 800);
-    txt(ctx, 'DI RUOLO · FUORI CONCORSO', badgeX + badgeW / 2, badgeY + 30, 9.5, '#fff0bd', 'center', 'ui-monospace, monospace', 800);
+    txt(ctx, isMobile ? '★ DI RUOLO' : '★ ZONA VIP', badgeX + badgeW / 2, badgeY + (isMobile ? 16 : 15), isMobile ? 13 : 10, '#e6c36a', 'center', 'ui-monospace, monospace', 800);
+    txt(ctx, isMobile ? 'FUORI CONCORSO' : 'DI RUOLO · FUORI CONCORSO', badgeX + badgeW / 2, badgeY + (isMobile ? 31 : 30), isMobile ? 12 : 9.5, '#fff0bd', 'center', 'ui-monospace, monospace', 800);
 
     const px = isMobile ? v.x + 96 : v.x + v.w * 0.44;
     const py = isMobile ? v.y + 108 : v.y + v.h * 0.62;
@@ -984,6 +1078,7 @@
     round(ctx, 20, -22, 12, 24, 5, '#84343e', '#3b1116', 1.6);
     round(ctx, -24, -12, 48, 16, 6, '#84343e', '#3b1116', 1.6);
 
+    if (!state.isProf) {
     // Trousers & loafers
     round(ctx, -12, -6, 10, 12, 3, '#1d2d3a', '#0c151d', 1.2);
     round(ctx, 2, -6, 10, 12, 3, '#1d2d3a', '#0c151d', 1.2);
@@ -1078,6 +1173,15 @@
       ctx.quadraticCurveTo(sx + wave, sy - 6, sx - wave * 0.6, sy - 12);
       ctx.stroke();
     }
+    } else {
+      // La poltrona senza Prof: resta il cartello.
+      ctx.save();
+      ctx.rotate(-0.07);
+      round(ctx, -23, -34, 46, 20, 3, '#f4efe2', '#8a6428', 1.4);
+      txt(ctx, 'TORNO', 0, -25.5, 8, '#8a2433', 'center', 'ui-monospace, monospace', 900);
+      txt(ctx, 'SUBITO', 0, -17, 8, '#8a2433', 'center', 'ui-monospace, monospace', 900);
+      ctx.restore();
+    }
     ctx.restore();
 
     // Prof Speech Bubble
@@ -1088,8 +1192,8 @@
         const bw = v.w - 200;
         const bh = v.h - 24;
         round(ctx, bx, by, bw, bh, 10, '#f4efe2', '#e6c36a', 1.8);
-        txt(ctx, 'PROF. DI RUOLO:', bx + 12, by + 20, 9.5, '#7a591e', 'left', 'ui-monospace, monospace', 800);
-        drawWrappedText(ctx, `“${profBubble.text}”`, bx + 12, by + 40, bw - 22, 17, 13, '#18222e', 'system-ui, sans-serif', 700);
+        txt(ctx, 'IL PROF:', bx + 12, by + 22, 12, '#7a591e', 'left', 'ui-monospace, monospace', 800);
+        drawWrappedText(ctx, `“${profBubble.text}”`, bx + 12, by + 45, bw - 22, 22, 17, '#18222e', 'system-ui, sans-serif', 700);
       } else {
         const bx = v.x + 14;
         const by = v.y + 58;
@@ -1111,8 +1215,8 @@
         brass.addColorStop(1, '#8d6424');
         round(ctx, v.x + 16, plaqueY, v.w - 32, 82, 9, brass, '#5c4216', 2);
         txt(ctx, 'POSTO FISSO', v.x + v.w / 2, plaqueY + 23, 10, '#2a1c08', 'center', 'ui-monospace, monospace', 800);
-        txt(ctx, 'AL SICURO', v.x + v.w / 2, plaqueY + 46, 19, '#1c1204', 'center', 'system-ui, sans-serif', 900);
-        txt(ctx, 'Tu guardi. Loro sgomitano.', v.x + v.w / 2, plaqueY + 67, 10.5, '#3b280b', 'center', 'system-ui, sans-serif', 700);
+        txt(ctx, state.isProf ? 'VACANTE' : 'AL SICURO', v.x + v.w / 2, plaqueY + 46, 19, '#1c1204', 'center', 'system-ui, sans-serif', 900);
+        txt(ctx, state.isProf ? 'Loro guardano. Tu dondoli.' : 'Tu guardi. Loro sgomitano.', v.x + v.w / 2, plaqueY + 67, 10.5, '#3b280b', 'center', 'system-ui, sans-serif', 700);
       }
     }
 
@@ -1244,10 +1348,10 @@
         ctx,
         state.phase === 'fakeoutEject' || state.phase === 'fakeoutPause'
           ? '⚠ RETTIFICA D’UFFICIO MIM!'
-          : '⚠ ANOMALIA: TROPPA FORTUNA!',
+          : state.isProf ? '⚠ ANOMALIA: TROPPA CALMA!' : '⚠ ANOMALIA: TROPPA FORTUNA!',
         mq.x + mq.w / 2,
         mq.y + mq.h * 0.68,
-        isMobile ? 14 : 18,
+        isMobile ? 16 : 18,
         '#fff5db',
         'center',
         'ui-monospace, monospace',
@@ -1256,10 +1360,10 @@
     } else {
       txt(
         ctx,
-        'ALGORITMO MIM v0.9b · SEZIONE NOMINE',
+        isMobile ? 'ALGORITMO MIM · NOMINE v0.9b' : 'ALGORITMO MIM v0.9b · SEZIONE NOMINE',
         mq.x + mq.w / 2,
         mq.y + mq.h * 0.67,
-        isMobile ? 13 : 17,
+        isMobile ? 15 : 17,
         '#d9f482',
         'center',
         'ui-monospace, monospace',
@@ -1398,12 +1502,13 @@
       const speaker = tankPeople.find(p => p.id === tankWhisper.personId) || tankPeople[0];
       if (speaker) {
         ctx.save();
-        ctx.font = '700 10.5px system-ui, sans-serif';
-        const bw = Math.min(180, ctx.measureText(tankWhisper.text).width + 18);
+        const corpo = isMobile ? 14 : 12;
+        ctx.font = `700 ${corpo}px system-ui, sans-serif`;
+        const bw = Math.min(260, ctx.measureText(tankWhisper.text).width + 18);
         const bx = Math.max(gl.x + 8, Math.min(gl.x + gl.w - bw - 8, speaker.x - bw / 2));
         const by = speaker.y - 72;
-        round(ctx, bx, by, bw, 22, 7, '#f4efe2f5', '#607891', 1.4);
-        txt(ctx, tankWhisper.text, bx + bw / 2, by + 14.5, 10.5, '#192432', 'center', 'system-ui, sans-serif', 700);
+        round(ctx, bx, by, bw, 24, 7, '#f4efe2f5', '#607891', 1.4);
+        txt(ctx, tankWhisper.text, bx + bw / 2, by + 16.5, corpo, '#192432', 'center', 'system-ui, sans-serif', 700);
         ctx.restore();
       }
     }
@@ -1449,9 +1554,12 @@
 
       // Mini icon & labels
       drawChuteIcon(ctx, i, cx, y + 29, ch.color);
-      const labelFont = isMobile ? 8.2 : 10;
-      txt(ctx, ch.short, cx, y + 48, labelFont, ch.text, 'center', 'ui-monospace, monospace', 900);
-      txt(ctx, ch.sub, cx, y + 62, isMobile ? 7.2 : 8.8, '#c7d3df', 'center', 'system-ui, sans-serif', 600);
+      if (isMobile) {
+        ch.righe.forEach((r, k) => txt(ctx, r, cx, y + 49 + k * 14, 11, ch.text, 'center', 'ui-monospace, monospace', 900));
+      } else {
+        txt(ctx, ch.short, cx, y + 48, 11.5, ch.text, 'center', 'ui-monospace, monospace', 900);
+        txt(ctx, ch.sub, cx, y + 63, 11, '#c7d3df', 'center', 'system-ui, sans-serif', 600);
+      }
     }
 
     // Dangling / falling grabbed precario
@@ -1504,10 +1612,11 @@
       const alpha = Math.min(1, (gg.life / gg.maxLife) * 2.2);
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = '900 11px ui-monospace, monospace';
+      ctx.font = '900 14px ui-monospace, monospace';
       const tw = Math.max(54, ctx.measureText(gg.text).width + 18);
-      round(ctx, gg.x - tw / 2, gg.y - 12, tw, 22, 7, '#f6ebd0', '#2b2016', 2);
-      txt(ctx, gg.text, gg.x, gg.y + 3, 11, '#8c222e', 'center', 'ui-monospace, monospace', 900);
+      const gx = Math.max(gl.x + tw / 2 + 6, Math.min(gl.x + gl.w - tw / 2 - 6, gg.x));
+      round(ctx, gx - tw / 2, gg.y - 14, tw, 26, 7, '#f6ebd0', '#2b2016', 2);
+      txt(ctx, gg.text, gx, gg.y + 4, 14, '#8c222e', 'center', 'ui-monospace, monospace', 900);
       ctx.restore();
     }
 
@@ -1540,10 +1649,10 @@
     round(ctx, cab.x + 18, footY, cab.w - 36, footH, 8, '#172130', '#41536d', 1.6);
     txt(
       ctx,
-      COVER_MODE ? 'SCELTA CASUALE MA SEMPRE PEGGIORE' : 'GETTONI: ∞ (SEI DI RUOLO)  ·  CLICCA UN PRECARIO PER IL DOSSIER',
+      COVER_MODE ? 'SCELTA CASUALE MA SEMPRE PEGGIORE' : isMobile ? 'GETTONI ∞ · TOCCA UN PRECARIO: DOSSIER' : 'GETTONI: ∞ (SEI DI RUOLO)  ·  CLICCA UN PRECARIO PER IL DOSSIER',
       cab.x + cab.w / 2,
       footY + footH * 0.62,
-      isMobile ? 9.5 : 11,
+      isMobile ? 14 : 12,
       '#9eb3cb',
       'center',
       'ui-monospace, monospace',
@@ -1697,12 +1806,92 @@
   }
 
   function chooseOutcome(chuteIndex) {
-    const pool = OUTCOMES.filter(o => o.chute === chuteIndex && !o.lockedForever);
+    const pool = OUTCOMES.filter(o => o.chute === chuteIndex && !o.finale && !o.prof);
     return pool[Math.floor(Math.random() * pool.length)] || OUTCOMES[0];
+  }
+
+  // Il Prof entra nella pinza con giacca verde e tempie grigie, e la poltrona resta vuota.
+  function makeProf() {
+    return Object.assign(makePerson(), {
+      name: 'Il Prof di ruolo', generatedName: 'Il Prof di ruolo', customName: 'IL PROF!',
+      woman: false, variant: 0, color: '#2f5e53', hair: '#38362f', skin: '#f4c99a',
+      cls: 'Di ruolo · Fuori concorso', score: 'non pervenuto', pos: 'credeva di essere fuori'
+    });
+  }
+
+  // Decide che cosa succede in questa pescata. Le caselle mancanti dell'album escono piu' spesso.
+  function planCatch() {
+    dropsCount += 1;
+    sinceProf += 1;
+    state.isFinale = !comode() && albumPronto();
+    state.isProf = !state.isFinale && !customColleague && (dropsCount === 3 || (sinceProf >= 4 && Math.random() < 0.3));
+    state.isFakeout = state.isFinale || (!state.isProf && ((!seenFakeout && dropsCount >= 5) || Math.random() < 0.12));
+    if (state.isFakeout && !state.isFinale) seenFakeout = true;
+    if (state.isFinale) {
+      state.plannedOutcome = OUTCOMES.find(o => o.finale);
+    } else if (state.isProf) {
+      sinceProf = 0;
+      const tutti = OUTCOMES.filter(o => o.prof);
+      const nuovi = tutti.filter(o => !vista(o));
+      const pool = nuovi.length ? nuovi : tutti;
+      state.plannedOutcome = pool[Math.floor(Math.random() * pool.length)];
+    } else {
+      const nuovi = OUTCOMES.filter(o => !o.finale && !o.prof && !vista(o) && (!state.isFakeout || o.chute < 3));
+      state.plannedOutcome = nuovi.length && Math.random() < 0.55
+        ? nuovi[Math.floor(Math.random() * nuovi.length)]
+        : chooseOutcome(state.isFakeout ? 1 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * 4));
+    }
+    state.targetChute = state.plannedOutcome.chute;
+  }
+
+  // Un ricorso solo per pescata, dalla sirena fino a quando la pinza molla.
+  function ricorsoAperto() {
+    return !state.ricorso && !state.isFakeout && (state.phase === 'sirenFreeze' || state.phase === 'pauseSiren' || (state.phase === 'carry' && state.carriedToGoal));
+  }
+
+  function aggiornaPulsante() {
+    if (!btnDrop) return;
+    const modo = state.phase === 'aim' ? 'pesca' : ricorsoAperto() ? 'ricorso' : 'attesa';
+    if (btnDrop.dataset.modo === modo) return;
+    btnDrop.dataset.modo = modo;
+    btnDrop.disabled = modo === 'attesa';
+    btnDrop.querySelector('span').textContent = modo === 'ricorso' ? 'RICORSO!' : 'PESCA!';
+    btnDrop.querySelector('small').textContent = modo === 'ricorso' ? 'Veloce, scade ora' : modo === 'attesa' ? 'Decide l’Algoritmo' : 'Aziona l’Algoritmo';
+  }
+
+  function faiRicorso() {
+    if (!ricorsoAperto()) return;
+    state.ricorso = true;
+    ricorsi += 1;
+    haptic(30);
+    const sorte = lista => lista[Math.floor(Math.random() * lista.length)];
+    // Il primo ricorso passa sempre: cosi' si capisce che il pulsante serve davvero.
+    const accolto = ricorsi === 1 || Math.random() < 0.4;
+    const altre = OUTCOMES.filter(o => !o.finale && Boolean(o.prof) === state.isProf && o.chute !== state.targetChute);
+    if (accolto && altre.length) {
+      const nuove = altre.filter(o => !vista(o));
+      state.plannedOutcome = sorte(nuove.length ? nuove : altre);
+      state.targetChute = state.plannedOutcome.chute;
+      if (state.phase === 'pauseSiren') {
+        state.phase = 'carry';
+        state.timer = 0;
+        state.clawOpen = 0.20;
+        state.clackPlayed = false;
+      }
+      addGag('ACCOLTO!', state.clawX, state.clawY - 26, '#d9f482', 1.2);
+      window.ClawAudio?.play('target');
+      toast(sorte(RICORSI_ACCOLTI));
+    } else {
+      addGag('RESPINTO', state.clawX, state.clawY - 26, '#ff8d96', 1.2);
+      window.ClawAudio?.play('clack');
+      toast(sorte(RICORSI_RESPINTI));
+    }
+    aggiornaPulsante();
   }
 
   function startDrop() {
     if (state.phase !== 'aim') return;
+    state.ricorso = false;
     window.ClawAudio?.arm();
     window.ClawAudio?.play('drop');
     haptic(25);
@@ -1712,7 +1901,8 @@
     state.clawOpen = 0.90;
     setStatus('● ALGORITMO MIM · DISCESA IN CORSO…');
     setProfBubble('aim');
-    if (btnDrop) btnDrop.disabled = true;
+    if (statRuoloEl) statRuoloEl.textContent = 'AL SICURO';
+    aggiornaPulsante();
   }
 
   function pickTargetPerson() {
@@ -1735,21 +1925,30 @@
 
   function finishCatch(outcome) {
     const p = state.grabbed;
-    const isRettifica = state.isFakeout;
+    const isRettifica = state.isFakeout && !state.isFinale;
+    const wasProf = state.isProf;
+    const wasFinale = state.isFinale;
+    state.isProf = false;
+    state.isFinale = false;
     state.phase = 'aim';
     state.grabbed = null;
     state.clawOpen = 0.78;
     sirenTimer = 0;
-    if (btnDrop) btnDrop.disabled = false;
+    aggiornaPulsante();
 
     const g = layout();
     state.clawY = g.railY + 46;
 
-    stats.infrante += 1;
+    if (!wasProf && !wasFinale) stats.infrante += 1;
     stats.unlocked[outcome.id] = (stats.unlocked[outcome.id] || 0) + 1;
     saveStats();
     renderScoreboard();
     renderAlbum();
+
+    if (statComodeEl && wasFinale) {
+      statComodeEl.classList.remove('flash-comoda');
+      statComodeEl.textContent = String(comode());
+    }
 
     const protNum = String(100 + stats.infrante * 17 + ((p?.id || 1) % 89)).padStart(5, '0');
     lastDecree = {
@@ -1761,13 +1960,16 @@
     };
     renderDecree();
     setStatus('● ALGORITMO MIM v0.9b · PRONTO');
-    setProfMood(isRettifica ? 'evilLaugh' : 'amused', 2.8);
-    setProfBubble(isRettifica ? 'rettifica' : 'afterDrop');
-    toast(isRettifica
+    setProfMood(wasProf ? 'shocked' : isRettifica ? 'evilLaugh' : 'amused', 2.8);
+    setProfBubble(wasFinale ? 'finale' : wasProf ? 'dopoPreso' : isRettifica ? 'rettifica' : 'afterDrop');
+    if (wasFinale) toast(`${lastDecree.person.name} è DI RUOLO! 18 ore, sotto casa, sabato libero. Applausi.`);
+    else if (wasProf) toast(`Il Prof → ${lastDecree.chute.code}! Il decreto stavolta è per te.`);
+    else if (!wasFinale && albumPronto() && !comode()) toast('Album pieno, manca solo la cattedra buona. Pesca ancora una volta…');
+    else toast(isRettifica
       ? `RETTIFICA D'UFFICIO! ${lastDecree.person.name} spedito a ${lastDecree.chute.code}!`
       : `${lastDecree.person.name} → ${lastDecree.chute.code}! Decreto pronto sotto.`);
 
-    if (p && p.customName) {
+    if (p && p.customName && !wasProf) {
       customColleague = '';
       targetedId = null;
       if (btnClearNomina) btnClearNomina.hidden = true;
@@ -1786,7 +1988,7 @@
       flashComoda = Math.max(0, flashComoda - dt);
       if (flashComoda === 0 && statComodeEl) {
         statComodeEl.classList.remove('flash-comoda', 'flash-rettifica');
-        statComodeEl.textContent = '0';
+        statComodeEl.textContent = String(comode());
       }
     }
 
@@ -1802,8 +2004,8 @@
       const rp = tankPeople[Math.floor(Math.random() * tankPeople.length)];
       tankWhisper = {
         personId: rp.id,
-        text: TANK_WHISPERS[Math.floor(Math.random() * TANK_WHISPERS.length)],
-        timer: 3.8
+        text: (lista => lista[Math.floor(Math.random() * lista.length)])(state.isProf ? SUSSURRI_AL_PROF : TANK_WHISPERS),
+        timer: state.isProf ? 2.4 : 3.8
       };
     }
 
@@ -1886,11 +2088,14 @@
         state.clawX += dx * Math.min(1, 3.8 * dt);
       }
       if (state.clawY >= targetY || (candidate && state.clawY >= candidate.y - 42)) {
-        const caught = candidate || makePerson();
-        const idx = tankPeople.indexOf(caught);
-        const template = { homeX: caught.homeX, homeY: caught.homeY, layer: caught.layer };
-        if (idx >= 0) tankPeople.splice(idx, 1);
-        replaceSlotWithNewPrecario(template);
+        planCatch();
+        const caught = state.isProf ? makeProf() : candidate || makePerson();
+        if (!state.isProf) {
+          const idx = tankPeople.indexOf(caught);
+          const template = { homeX: caught.homeX, homeY: caught.homeY, layer: caught.layer };
+          if (idx >= 0) tankPeople.splice(idx, 1);
+          replaceSlotWithNewPrecario(template);
+        }
 
         caught.dangling = true;
         caught.startled = true;
@@ -1898,20 +2103,23 @@
         state.phase = 'grab';
         state.timer = 0;
 
-        dropsCount += 1;
-        state.isFakeout = (!seenFakeout && dropsCount >= 5) || Math.random() < 0.12;
-        if (state.isFakeout) seenFakeout = true;
-        state.targetChute = state.isFakeout ? (Math.random() < 0.5 ? 1 : 2) : 1 + Math.floor(Math.random() * 4);
-        state.plannedOutcome = chooseOutcome(state.targetChute);
         state.carriedToGoal = false;
         state.clackPlayed = false;
         state.slipBounced = false;
 
         window.ClawAudio?.play('grab');
         haptic([25, 20]);
-        addGag('PRESO!', caught.x + 24, state.clawY - 12, '#d9f482', 0.85);
-        setProfBubble('grab');
-        toast(`Preso ${caught.name}! Direzione: 18h sotto casa…`);
+        if (state.isProf) {
+          addGag('MA… SEI TU!', state.clawX + 24, state.clawY - 12, '#ff8d96', 1.3);
+          setProfBubble('preso');
+          tankWhisper.timer = 0;
+          if (statRuoloEl) statRuoloEl.textContent = PROF_STATI[dropsCount % PROF_STATI.length];
+          toast('Un momento… la pinza ha preso IL PROF! La poltrona è vuota.');
+        } else {
+          addGag('PRESO!', caught.x + 24, state.clawY - 12, '#d9f482', 0.85);
+          setProfBubble('grab');
+          toast(`Preso ${caught.name}! Direzione: 18h sotto casa…`);
+        }
       }
       return;
     }
@@ -1942,7 +2150,7 @@
       if (state.clawY <= topY) {
         state.phase = 'carry';
         state.timer = 0;
-        toast('Ci siamo quasi… 18 ore sotto casa?!');
+        toast(state.isProf ? 'Il Prof saluta dall’alto. I precari guardano, educati.' : 'Ci siamo quasi… 18 ore sotto casa?!');
       }
       return;
     }
@@ -1975,9 +2183,9 @@
           emitSparks(state.clawX, g.railY + 4, 12);
           addGag('BZZT!', state.clawX + 26, state.clawY - 8, '#ff8d96', 0.85);
           window.ClawAudio?.play('siren');
-          setStatus('⚠ ANOMALIA: TROPPA FORTUNA RILEVATA!', true);
-          setProfBubble('siren');
-          toast('⚠ ANOMALIA! Troppa fortuna rilevata dall’Algoritmo!');
+          setStatus(state.isProf ? '⚠ ANOMALIA: TROPPA TRANQUILLITÀ RILEVATA!' : '⚠ ANOMALIA: TROPPA FORTUNA RILEVATA!', true);
+          setProfBubble(state.isProf ? 'preso' : 'siren');
+          toast(state.isProf ? '⚠ ANOMALIA! Troppa tranquillità rilevata nel docente di ruolo!' : '⚠ ANOMALIA! Troppa fortuna rilevata dall’Algoritmo!');
         }
       } else if (Math.abs(dx) < 3) {
         state.clawX = destX;
@@ -1990,7 +2198,7 @@
           state.dropTargetX = goalX;
           state.dropTargetY = g.chuteY + 34;
           if (statComodeEl) {
-            statComodeEl.textContent = '1';
+            statComodeEl.textContent = String(comode() + 1);
             statComodeEl.classList.add('flash-comoda');
           }
           for (let k = 0; k < 24; k++) {
@@ -2098,6 +2306,24 @@
         p.x = state.dropStartX;
         p.y = state.dropStartY + (state.dropTargetY - state.dropStartY) * (dropT * dropT);
       }
+      if (state.isFinale) {
+        // Album completo: la rettifica non arriva. Si aspetta un attimo in piu', per farla temere.
+        if (state.timer >= 2.8) {
+          for (let c = 0; c < 60; c++) {
+            confetti.push({
+              x: g.glass.x + Math.random() * g.glass.w, y: g.glass.y + 10,
+              vx: (Math.random() - 0.5) * 120, vy: Math.random() * 90,
+              life: 1.6 + Math.random(), color: SHIRT_COLORS[c % SHIRT_COLORS.length]
+            });
+          }
+          addGag('DAVVERO!', g.chuteXs[0] + 24, g.chuteY - 18, '#d9f482', 1.6);
+          window.ClawAudio?.play('target');
+          haptic([40, 40, 40, 40, 120]);
+          state.phase = 'settle';
+          state.timer = 0;
+        }
+        return;
+      }
       if (state.timer >= 1.65) {
         state.phase = 'fakeoutEject';
         state.timer = 0;
@@ -2106,7 +2332,7 @@
         if (statComodeEl) {
           statComodeEl.classList.remove('flash-comoda');
           statComodeEl.classList.add('flash-rettifica');
-          statComodeEl.textContent = '0';
+          statComodeEl.textContent = String(comode());
           flashComoda = 1.4;
         }
         addGag('RETTIFICA!', g.chuteXs[0] + 24, g.chuteY - 18, '#ff8d96', 1.1);
@@ -2150,6 +2376,7 @@
 
   function renderScoreboard() {
     if (statInfranteEl) statInfranteEl.textContent = String(stats.infrante);
+    if (statComodeEl && flashComoda === 0 && state.phase === 'aim') statComodeEl.textContent = String(comode());
   }
 
   function renderAlbum() {
@@ -2157,15 +2384,15 @@
     const countEl = $('album-count');
     if (!grid || !countEl) return;
 
-    const unlockedCount = OUTCOMES.filter(o => !o.lockedForever && stats.unlocked[o.id] > 0).length;
+    const unlockedCount = OUTCOMES.filter(vista).length;
     countEl.textContent = `${unlockedCount} / ${OUTCOMES.length}`;
 
     grid.innerHTML = '';
     for (const o of OUTCOMES) {
       const hits = stats.unlocked[o.id] || 0;
-      const unlocked = !o.lockedForever && hits > 0;
+      const unlocked = hits > 0;
       const card = document.createElement('article');
-      card.className = `trophy-card ${o.lockedForever ? 'legendary' : unlocked ? 'unlocked' : 'locked'}`;
+      card.className = `trophy-card ${o.finale ? 'legendary' : unlocked ? 'unlocked' : 'locked'}`;
       const rarityClass = o.rarity.toLowerCase().startsWith('comune')
         ? 'comune'
         : o.rarity.toLowerCase().startsWith('rara')
@@ -2181,14 +2408,14 @@
       pill.textContent = o.rarity;
       const cnt = document.createElement('span');
       cnt.className = 'trophy-count';
-      cnt.textContent = o.lockedForever ? '0,00%' : unlocked ? `×${hits}` : 'Bloccata';
+      cnt.textContent = unlocked ? `×${hits}` : o.finale ? '0,00%' : 'Bloccata';
       top.append(pill, cnt);
 
       const h4 = document.createElement('h4');
-      h4.textContent = unlocked || o.lockedForever ? o.title : `Cattedra misteriosa (${CHUTES[o.chute].short})`;
+      h4.textContent = unlocked ? o.title : o.finale ? '18 ore sotto casa · Ruolo' : o.prof ? 'Boomerang misterioso' : `Cattedra misteriosa (${CHUTES[o.chute].short})`;
 
       const desc = document.createElement('p');
-      desc.textContent = unlocked || o.lockedForever ? o.shortLine : 'Pesca nello scivolo corrispondente per sbloccare.';
+      desc.textContent = unlocked ? o.shortLine : o.finale ? 'Esce solo ad album completo. Dicono.' : o.prof ? 'Ogni tanto la pinza sbaglia bersaglio.' : 'Pesca nello scivolo corrispondente per sbloccare.';
 
       card.append(top, h4, desc);
       grid.appendChild(card);
@@ -2205,7 +2432,9 @@
     const { person, outcome, chute, isRettifica, prot } = lastDecree;
     $('decreto-prot').textContent = prot;
     const stamp = $('decreto-stamp');
-    stamp.textContent = isRettifica ? 'RETTIFICATO D’UFFICIO' : 'ASSEGNATO D’UFFICIO';
+    stamp.textContent = timbroDecreto(lastDecree);
+    const firma = document.querySelector('.decreto-signoff');
+    if (firma) firma.textContent = firmaDecreto(lastDecree);
     stamp.classList.toggle('rettifica', isRettifica);
 
     $('decreto-name').textContent = person.name;
@@ -2227,7 +2456,8 @@
   async function shareDecreeImage() {
     if (!lastDecree) return;
     haptic(25);
-    const { person, outcome, chute, isRettifica, prot } = lastDecree;
+    const { person, outcome, chute, prot } = lastDecree;
+    const firma = firmaDecreto(lastDecree);
 
     const cardW = 1000;
     const cardH = 620;
@@ -2261,7 +2491,7 @@
     o.fillStyle = '#be2a3a';
     o.font = '900 15px ui-monospace, monospace';
     o.textAlign = 'center';
-    o.fillText(isRettifica ? 'RETTIFICATO D’UFFICIO' : 'ASSEGNATO D’UFFICIO', 0, 6);
+    o.fillText(timbroDecreto(lastDecree), 0, 6);
     o.restore();
 
     round(o, 54, 140, 128, 142, 14, '#e7dec8', '#c6b898', 2);
@@ -2309,7 +2539,7 @@
 
     o.fillStyle = '#5b513e';
     o.font = 'italic 700 16px system-ui, sans-serif';
-    o.fillText('Con affetto, il collega di ruolo · Posto fisso al sicuro.', 54, 536);
+    o.fillText(firmaDecreto(lastDecree), 54, 536);
 
     o.fillStyle = '#6f6552';
     o.font = '700 13px ui-monospace, monospace';
@@ -2330,7 +2560,7 @@
       toast('Decreto scaricato! Giralo subito su WhatsApp.');
     };
 
-    const shareText = `📜 DECRETO PROVVISORISSIMO MIM — ${person.name}: "${outcome.title}". Con affetto, il collega di ruolo!`;
+    const shareText = `📜 DECRETO PROVVISORISSIMO MIM — ${person.name}: "${outcome.title}". ${firma}`;
 
     off.toBlob(blob => {
       if (!blob) return;
@@ -2358,7 +2588,7 @@
       `🎯 Esito Algoritmo: *${chute.code}*\n` +
       `📌 _${outcome.title}_\n` +
       `${outcome.decreeText}\n\n` +
-      `☕ _Con affetto, il collega di ruolo (posto fisso al sicuro)._\n` +
+      `☕ _${firmaDecreto(lastDecree)}_\n` +
       `👉 https://hidetoshi777.github.io/Scuola/meucci-giochi/pesca-precario/`;
 
     try {
@@ -2410,7 +2640,7 @@
   bindHoldButton(btnLeft, 'left');
   bindHoldButton(btnRight, 'right');
 
-  btnDrop?.addEventListener('click', startDrop);
+  btnDrop?.addEventListener('click', () => (state.phase === 'aim' ? startDrop() : faiRicorso()));
 
   btnRefill?.addEventListener('click', () => {
     if (state.phase !== 'aim') return;
@@ -2526,10 +2756,12 @@
     } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
       e.preventDefault();
       input.right = true;
-    } else if ((e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') && state.phase === 'aim') {
+    } else if ((e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') && (state.phase === 'aim' || ricorsoAperto())) {
       if (document.activeElement?.tagName === 'BUTTON' || document.activeElement?.tagName === 'A') return;
       e.preventDefault();
-      startDrop();
+      if (e.repeat) return;
+      if (state.phase === 'aim') startDrop();
+      else faiRicorso();
     }
   });
 
@@ -2542,6 +2774,7 @@
     const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0;
     lastFrame = now;
     if (!document.hidden) tick(dt);
+    aggiornaPulsante();
     draw();
     if (!COVER_MODE) requestAnimationFrame(frame);
   }

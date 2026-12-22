@@ -2050,7 +2050,7 @@
       boss: { x: 4080, w: 200, h: 200, hp: 2000, name: "⚠ L'ALGORITMO DELLE NOMINE", draw: drawBossAlgoritmo, attack: attackAlgoritmo },
       win: {
         title: 'MISSION COMPLETE!',
-        text: "L'Algoritmo è spento e la nomina è firmata: tutti i 1.100 precari sono stati scalzati. Il posto fisso è tuo!",
+        text: "L'Algoritmo è spento e la nomina è firmata: tutti i 1.100 precari sono stati scalzati. Il posto fisso è tuo! Lunedì mancano 1.100 supplenti: le sostituzioni le fai tu. Tutte.",
         next: null
       }
     }
@@ -2123,6 +2123,16 @@
   let pickups = [];
   let particles = [];
   let floatingTexts = [];
+
+  // Quello che i precari ti gridano mentre arrivano, e quello che resta quando li scalzi.
+  const GRIDA = {
+    runner: ['PROF, UNA FIRMA!', 'HO 24 CFU!', 'ANCHE 6 ORE!', 'MI TENGA IL POSTO!', 'SONO IN DOPPIA FILA!', 'È QUI LA NOMINA?', 'VENGO DA PATERNÒ!', 'FACCIO ANCHE IL SABATO!'],
+    sniper: ['ECCO LE MIE 150 PREFERENZE!', 'ALLEGO IL MASTER!', 'POSTA CERTIFICATA!'],
+    shielder: ['HO FATTO RICORSO!', 'IL TAR È CON ME!', 'CI VEDIAMO IN UDIENZA!']
+  };
+  const SALUTI = ['SCALZATO!', 'CI RIVEDIAMO A SETTEMBRE!', 'RICONVOCATO ALTROVE!', 'HA RINGRAZIATO!', 'PUNTEGGIO +0,5!'];
+  const RISVEGLIO = 620; // distanza a cui un precario si accorge del Prof
+  let ultimoGrido = 0;
 
   // Spawn Enemy
   function spawnEnemy(x, type = 'runner') {
@@ -2227,7 +2237,8 @@
     }
     player.inVehicle = false;
     player.onPlat = null;
-    player.invincibleTimer = 0;
+    player.invincibleTimer = 2;
+    ultimoGrido = 0;
 
     moke.x = level.mokeX; moke.y = FLOOR_Y; moke.vx = 0; moke.vy = 0;
     moke.health = moke.maxHealth; moke.occupied = false;
@@ -2682,23 +2693,38 @@
     }
 
     // Update Enemies
+    ultimoGrido -= dt;
     for (let i = enemies.length - 1; i >= 0; i--) {
       const en = enemies[i];
       en.phase += dt * 8;
       const distToPlayer = player.x - en.x;
       en.dir = distToPlayer > 0 ? 1 : -1;
+      if (en.grido > 0) en.grido -= dt;
+      // Ognuno parte quando ti vede: prima correvano tutti insieme dal primo secondo.
+      if (!en.sveglio && Math.abs(distToPlayer) < RISVEGLIO) {
+        en.sveglio = true;
+        if (ultimoGrido <= 0) {
+          const frasi = GRIDA[en.type];
+          en.frase = frasi[Math.floor(Math.random() * frasi.length)];
+          en.grido = 2.2;
+          ultimoGrido = 1.3;
+        }
+      }
 
-      if (en.type === 'runner') {
+      if (en.type === 'runner' && en.sveglio) {
         // Run towards player
-        en.vx = en.dir * 125;
+        // Dopo il colpo rimbalza indietro: prima restava addosso e svuotava la barra da solo.
+        if (en.rimbalzo > 0) en.rimbalzo -= dt;
+        en.vx = en.rimbalzo > 0 ? -en.dir * 170 : en.dir * 125;
         en.x += en.vx * dt;
         // Melee attack if close
         if (Math.abs(distToPlayer) < 32 && Math.abs(player.y - en.y) < 40) {
           if (player.invincibleTimer <= 0) {
-            player.health -= 18;
-            player.invincibleTimer = 1.0;
+            player.health -= 12;
+            player.invincibleTimer = 1.4;
+            en.rimbalzo = 0.9;
             audio?.play('hit');
-            addText('-18 TRANQUILLITÀ', player.x, player.y - 70, '#ef4444');
+            addText('-12 TRANQUILLITÀ', player.x, player.y - 70, '#ef4444');
             audio?.announce('hit');
           }
         }
@@ -2721,7 +2747,7 @@
         addExplosion(en.x, en.y - 28, 12);
         score += en.type === 'shielder' ? 300 : en.type === 'sniper' ? 200 : 100;
         scalzati++;
-        addText('+ ' + (en.type === 'shielder' ? 'RICORSO RESPINTO!' : 'SCALZATO!'), en.x, en.y - 50, '#d9f482');
+        addText('+ ' + (en.type === 'shielder' ? 'RICORSO RESPINTO!' : SALUTI[scalzati % SALUTI.length]), en.x, en.y - 50, '#d9f482');
         enemies.splice(i, 1);
       }
     }
@@ -3185,6 +3211,11 @@
       }
     });
 
+    // Grida dei precari
+    enemies.forEach(en => {
+      if (en.grido > 0) pillola(ctx, en.frase, en.x, en.y - 78, 12);
+    });
+
     // Draw Floating Texts
     floatingTexts.forEach(ft => {
       scrivi(ctx, ft.text, ft.x, ft.y, 15, ft.color);
@@ -3194,7 +3225,7 @@
 
     // 5. STAGE BOUNDARY WARNING OR GO ARROW
     if (state === 'playing' && Math.floor(Date.now() / 300) % 2 === 0) {
-      if (enemies.length === 0 && player.x < level.arenaX) {
+      if (player.x < level.arenaX && !enemies.some(en => Math.abs(en.x - player.x) < RISVEGLIO)) {
         scrivi(ctx, 'AVANTI! ▶▶', W - 40, 140, 26, '#f6c453', 'right');
       }
     }
