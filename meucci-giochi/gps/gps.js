@@ -69,7 +69,11 @@
     'Corso di perfezionamento avanzato sulla "Didattica della cattedra pieghevole".',
     'Diploma di dattilografia conseguito nel 1997 con timbro a ceralacca.',
     'Esperto del registro elettronico, ma dimentica la password ad ogni primo del mese.',
-    'Attestato antincendio alto rischio (usato per accendere la stufetta in sala professori).'
+    'Attestato antincendio alto rischio (usato per accendere la stufetta in sala professori).',
+    'Sa far partire la LIM al primo colpo. Non è titolo valutabile.',
+    'Conosce i nomi di tutti gli alunni. Anche questo, zero punti.',
+    'Seconda laurea presa in attesa che valutassero la prima.',
+    'Undici anni di servizio in dodici scuole. I conti li ha fatti il sistema.'
   ];
   const LOGISTICS = [
     'Paternò-Acireale alle ore 06:45 con Fiat Panda a metano del 2004.',
@@ -77,16 +81,80 @@
     '2 pullman FCE e un monopattino elettrico per uno spezzone di 4 ore.',
     'Pendolare dell’Etna: tiene sempre pala da neve e catene nel bagagliaio.',
     'Co-titolare su 3 plessi diversi a 30 km di distanza l’uno dall’altro.',
-    'Condivide il viaggio con colleghi che parlano solo di ricostruzione di carriera.'
+    'Condivide il viaggio con colleghi che parlano solo di ricostruzione di carriera.',
+    'Mangia in galleria: è l’unico tratto senza curve.',
+    'Il navigatore lo saluta per nome e gli chiede se è sicuro.'
   ];
   const MOODS = [
     'Prega ogni notte per una maternità fino al 30 giugno.',
     'Aggiorna la casella PEC ogni 45 secondi anche durante i pranzi di famiglia.',
     'Ha il terrore di essere scavallato da chi ha depositato ricorso cautelare al TAR.',
-    'Considerato rinunciatario nel 2022 perché non ha spuntato il quadratino B.',
+    'Risulta aver rinunciato nel 2022: mancava la spunta sul quadratino B.',
     'Custodisce gelosamente 25 risme di carta A4 nel cofano della Mini Moke.',
-    'Ha già scaricato e compilato la modulistica per le ferie non godute.'
+    'Ha già scaricato e compilato la modulistica per le ferie non godute.',
+    'Ottimista: ha comprato un’agenda che arriva fino a giugno.',
+    'Tiene la valigia pronta e la classe in ordine. Il Prof di ruolo, nessuna delle due.'
   ];
+  // Risposte al pulsante «Convocalo»: a perdere e' sempre il sistema, non la persona.
+  const CONVOCAZIONI = [
+    'PEC inviata alle 23:54. Si accetta entro le 23:55.',
+    'Ha accettato! Contratto da lunedì a mercoledì. Mercoledì è festa.',
+    'Ha risposto: «Sono già in macchina». La sede non gliel’avevi ancora detta.',
+    'Cattedra trovata a 3 km. Dall’aliscafo.',
+    'Convocazione riuscita! Il titolare è rientrato mentre firmava.',
+    'Il telefono squilla. Era un’offerta per la luce.',
+    'Nomina fino al 30 giugno! Lacrime di gioia. Poi ha letto la sede.',
+    'Ha accettato, ringraziato e già corretto due pacchi di verifiche. Il Prof si sente osservato.',
+    'Il sistema risponde: «Operazione riuscita». Non dice quale operazione.',
+    'Cattedra intera, sotto casa, tutto l’anno! Era la schermata di prova.'
+  ];
+  let convocazioni = 0;
+
+  // Bollettino del giorno: prima le date fisse [dal, al, testo], poi il fine settimana, poi la rotazione.
+  const RICORRENZE = [
+    ['11-01','11-02','Ponte dei morti. La graduatoria, invece, è viva e si aggiorna.'],
+    ['12-08','12-08','Immacolata. L’unica cosa senza macchia oggi è il registro: è offline.'],
+    ['12-19','12-22','Ultimi giorni prima di Natale. Il titolare è guarito stamattina, giusto in tempo per le ferie. Ricadrà il 7 gennaio.'],
+    ['12-23','12-31','Vacanze di Natale. Il contratto è finito prima del panettone.'],
+    ['01-01','01-06','Buon anno! Per il calendario è gennaio, per il sistema delle nomine è ancora settembre.'],
+    ['01-07','01-09','Si rientra. Convocazione alle 7:41 per le 8:00. La sede è sull’altro versante dell’Etna.'],
+    ['02-01','02-10','Scrutini. Il precario conosce tutti gli alunni. Il registro non conosce il precario.'],
+    ['02-14','02-14','San Valentino. Il precario ama la scuola. La scuola ha risposto: «Le faremo sapere».'],
+    ['04-01','04-01','Ultim’ora: da oggi tutti di ruolo. Prima di festeggiare, controllate la data.'],
+    ['05-01','05-01','Festa del lavoro. Chi è a tempo determinato festeggia fino alle 13.'],
+    ['06-01','06-08','Il Prof prenota il mare. Il precario prenota il patronato.'],
+    ['06-09','06-09','Ultima campanella! Il Prof saluta fino a settembre. Il precario saluta e basta.'],
+    ['06-30','06-30','Contratto scaduto a mezzanotte, come Cenerentola. La carrozza era una Panda a metano.']
+  ];
+  const SABATO = 'Sabato. Il Prof ha il giorno libero. Il precario ha la sesta ora.';
+  const DOMENICA = 'Domenica. Le convocazioni riposano, la casella PEC viene aperta lo stesso.';
+  const BOLLETTINI = [
+    'Circolare: il Prof di ruolo coordina anche la 2ª B. L’ha saputo adesso, da qui.',
+    'La graduatoria è stata corretta. È uscita la correzione della correzione.',
+    'Il Prof ha il posto fisso. La sedia in sala professori, invece, balla.',
+    'Cercasi supplente per un giorno. Requisiti: laurea, abilitazione, catene da neve.',
+    'Collegio dei docenti alle 15. Punti all’ordine del giorno: 14. Varie ed eventuali: altri 14.',
+    'Un precario ha trovato parcheggio davanti alla scuola. Era la scuola sbagliata.',
+    'Il sistema è in manutenzione per migliorare il servizio di manutenzione.',
+    'Il Prof di ruolo spiega la pazienza ai precari. I precari prendono appunti, per educazione.',
+    'Nuovo corso da 1.500 ore: «Come trovare 1.500 ore».',
+    'La fotocopiatrice è ferma. È l’unica qui dentro ad avere un contratto di assistenza.',
+    'Assegnata la cattedra 4+6+8 ore. Mancano le ore per andare da una all’altra.',
+    'Il titolare rientra domani. Lo dice dal 14 ottobre.',
+    'Sostituzione alla sesta ora: tocca al Prof. Il ruolo protegge da tutto, tranne che dal venerdì.',
+    'Aggiornato il punteggio: più mezzo punto. Si passa dal 641º al 641º posto.',
+    'Il supplente ha aggiustato la LIM. Il suo contratto è scaduto mentre si accendeva.',
+    'Password del registro scaduta. Quella nuova deve contenere un simbolo, un numero e una speranza.',
+    'La 1ª A chiede se il supplente resta. Il supplente chiede la stessa cosa.'
+  ];
+  function bollettino(day) {
+    const d = new Date(day * DAY), md = d.toISOString().slice(5, 10);
+    const fissa = RICORRENZE.find(([dal, al]) => md >= dal && md <= al);
+    if (fissa) return fissa[2];
+    if (d.getUTCDay() === 6) return SABATO;
+    if (d.getUTCDay() === 0) return DOMENICA;
+    return BOLLETTINI[((day % BOLLETTINI.length) + BOLLETTINI.length) % BOLLETTINI.length];
+  }
 
   function generateDossier(p) {
     const seed = Math.abs((p.id !== undefined ? p.id : 42) + 19);
@@ -112,13 +180,14 @@
     setT('dossier-title-desc', data.titleDesc);
     setT('dossier-logistics', data.logDesc);
     setT('dossier-mood', data.moodDesc);
+    setT('convoca-esito', '');
     const dCanvas = $('dossier-canvas');
     if (dCanvas) {
       const dctx = dCanvas.getContext('2d');
       dctx.clearRect(0, 0, dCanvas.width, dCanvas.height);
       const savedCtx = ctx;
       ctx = dctx;
-      sprite({ ...p, x: 35, y: 58, blocked: true, reaction: null, dir: 1 }, 1.35, 0);
+      sprite({ ...p, x: 34, y: 71, blocked: true, reaction: null, dir: 1 }, 1.12, 0);
       ctx = savedCtx;
     }
     const modal = $('dossier-modal');
@@ -155,9 +224,11 @@
     $('mode').textContent = preview ? '◷ ANTEPRIMA DEL FUTURO' : '● CALENDARIO REALE';
     $('mode').style.color = preview ? '#ef9aad' : '#d9f482';
     $('date-label').textContent = shortDate(viewDay); $('date-label').dateTime = iso(viewDay);
+    const notizia = bollettino(viewDay);
+    if ($('bollettino') && $('bollettino').textContent !== notizia) $('bollettino').textContent = notizia;
     $('future').value = Math.max(0,Math.min(span,viewDay-start));
     $('preview-label').textContent = preview ? shortDate(viewDay) : 'oppure prova una trappola';
-    $('quota').textContent = t.remaining === 0 ? 'Fila esaurita. Buone vacanze, Prof!' : `In questa giornata: ${fmt(t.collected-prev.collected)} nel barattolo`;
+    $('quota').textContent = t.remaining === 0 ? 'Fila esaurita. E a settembre chi fa le supplenze?' : `In questa giornata: ${fmt(t.collected-prev.collected)} nel barattolo`;
     $('calendar-note').textContent = preview ? 'Stai giocando con una data futura. “Torna a oggi” ripristina il countdown reale.' : `Dal ${shortDate(start)} al ${shortDate(end)}: ${fmt(config.initial)} precari cartoon, distribuiti sui giorni di calendario.`;
     if (target < visual) { visual = target; flights = []; rebuildPile(); }
     if (paused && target > visual) { visual = target; flights = []; rebuildPile(); }
@@ -270,7 +341,7 @@
     if (viewDay < end) {
       viewDay = Math.min(end,viewDay+1); update();
       toast('Trappola pronta: aspettiamo che arrivi il prossimo precario!');
-    } else toast('Sono tutti nel barattolo. Suona la campanella!');
+    } else toast('Sono tutti nel barattolo. Adesso le supplenze le fai tu.');
   }
   function setPause(value) { paused=value; $('pause').textContent=value?'Riprendi':'Pausa'; $('pause').setAttribute('aria-pressed',String(value)); }
   function tick(dt) {
@@ -278,7 +349,7 @@
     if (animation) {
       animation.age = (performance.now() - animation.started) / 1000;
       viewDay = animation.from + Math.floor((end-animation.from)*Math.min(1,animation.age/12)); preview=true; update();
-      if (animation.age>=12) {animation=null;viewDay=end;update();visual=target;flights=[];people=[];returning=[];lift={phase:'idle',y:geometry().lift.bottom,riders:[]};rebuildPile();window.GpsAudio?.play('bell');haptic([60,40,60,40,150]);toast('DRIIIN! Zero davanti. Tutti nel barattolone.');}
+      if (animation.age>=12) {animation=null;viewDay=end;update();visual=target;flights=[];people=[];returning=[];lift={phase:'idle',y:geometry().lift.bottom,riders:[]};rebuildPile();window.GpsAudio?.play('bell');haptic([60,40,60,40,150]);toast('DRIIIN! Tutti nel barattolone. Prof, le supplenze a chi le diamo?');}
     }
     const remaining = config.initial-target, desired = remaining ? Math.min(27,remaining) : target>visual ? 12 : 0;
     accumulator+=dt;
@@ -591,6 +662,16 @@
     }
     ctx.restore();
   }
+  // Fila finita: il conto delle ore scoperte arriva al Prof.
+  function epilogo() {
+    const w=W===620?430:480,x=(W-w)/2,y=H*(W===620?.30:.24),riga=(k,label,value,color)=>{text(label,x+22,y+68+k*27,14,'#c0cfc6');text(value,x+w-22,y+68+k*27,15,color,'right');};
+    ctx.save();ctx.shadowColor='#000a';ctx.shadowBlur=26;round(x,y,w,162,12,'#101b28f2','#d9f482');ctx.restore();
+    text('E ADESSO CHI FA LE SUPPLENZE?',W/2,y+34,W===620?19:21,'#d9f482','center');
+    riga(0,'Supplenti disponibili','0','#ef9aad');
+    riga(1,'Ore scoperte a settimana',fmt(config.initial*18),'#edf4f1');
+    riga(2,'Docente incaricato','IL PROF DI RUOLO','#efc890');
+    text('Il barattolo è pieno. La scuola è vuota.',W/2,y+147,12,'#a3b1bf','center');
+  }
   function draw() {
     const g=geometry(),j=g.jar;
     ctx.clearRect(0,0,W,H);
@@ -622,6 +703,7 @@
     text(rem?'Un giorno alla volta.':'FINE DELLA FILA!',W*.085,H*.845,W===620?14:16,rem?'#bad0bf':'#efc890');
     text('PLesso MEUCCI'.toUpperCase(),W*.085,H*.885,11,'#8fafa3');
     if(!rem){text('DRIIIN!',W*.28,H*.135,32,'#d9f482','center');text('BUONE VACANZE',W*.73,H*.13,18,'#eed69d','center');}
+    if(!rem&&visual>=config.initial)epilogo();
     if(paused){rect(W/2-70,H*.29,140,42,'#0e172be8');text('PAUSA',W/2,H*.29+28,21,'#d9f482','center');}
   }
   function frame(now) {
@@ -699,7 +781,7 @@
     octx.textAlign = 'left';
     octx.fillText('Plesso Meucci · Acireale — hidetoshi777.github.io/Scuola/meucci-giochi/gps/', 44, 498);
     octx.fillStyle = '#d9f482';
-    octx.fillText(rem === 0 ? 'Fila esaurita! Buone vacanze, Prof!' : 'Un anno alla volta. Una sede alla volta.', 44, 524);
+    octx.fillText(rem === 0 ? 'Fila esaurita! Ore da coprire: ' + fmt(config.initial * 18) + '. Tocca al Prof.' : 'Un anno alla volta. Una sede alla volta.', 44, 524);
     
     const fallbackDownload = blob => {
       const url = URL.createObjectURL(blob);
@@ -743,6 +825,11 @@
 
   $('pause').addEventListener('click',()=>setPause(!paused));
   $('share')?.addEventListener('click', shareStatusCard);
+  $('dossier-convoca')?.addEventListener('click', () => {
+    haptic([20, 40, 20]); window.GpsAudio?.arm(); window.GpsAudio?.play('lift');
+    const esito = CONVOCAZIONI[(Math.abs(selectedPerson?.id ?? 0) + convocazioni++) % CONVOCAZIONI.length];
+    $('convoca-esito').textContent = esito;
+  });
   $('dossier-close')?.addEventListener('click', () => { $('dossier-modal')?.close(); selectedPerson = null; });
   $('dossier-modal')?.addEventListener('click', e => { if (e.target === $('dossier-modal')) { $('dossier-modal').close(); selectedPerson = null; } });
   canvas.addEventListener('click', e => {

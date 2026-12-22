@@ -6,11 +6,11 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#101726">
   <title>Di ruolo · La bacheca e la carta</title>
-  <meta name="description" content="Due minigiochi sullo stesso countdown: la bacheca che timbra i precari e la carta di ruolo che pesa più del mazzo.">
+  <meta name="description" content="Timbra la fila del giorno, poi apri la circolare: quella è per te. E a carte il ruolo batte tutti, tranne il Ministero.">
   <meta property="og:title" content="Di ruolo · La bacheca e la carta">
-  <meta property="og:description" content="Targhetta fissa in testa. Una carta sola sul tavolo. Gli stessi 1.100 fino all'ultima campanella.">
+  <meta property="og:description" content="Timbra la fila del giorno, poi apri la circolare: quella è per te. A carte il ruolo batte tutti, tranne il Ministero.">
   <meta property="og:url" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/di-ruolo/">
-  <meta property="og:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/di-ruolo/copertina.jpg?v=1">
+  <meta property="og:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/di-ruolo/copertina.jpg?v=2">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <style>
@@ -124,6 +124,15 @@
       color: var(--lime);
     }
     .mode-line time { color: var(--muted); margin-left: auto; letter-spacing: 1px; }
+    .mode-line button {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #263345;
+      color: #bddedb;
+      min-height: 44px;
+      padding: 8px 12px;
+    }
+    .mode-line button[aria-pressed="true"] { color: #eff4c2; border-color: #a9bd7b; background: #304238; }
     .game {
       position: relative;
       overflow: hidden;
@@ -214,13 +223,82 @@
     }
     .riga.attesa { opacity: .72; }
     .riga.oggi { outline: 2px solid var(--lime); outline-offset: 1px; }
-    .peg { width: 34px; flex: none; display: grid; justify-items: center; }
-    .peg .testa { width: 14px; height: 14px; border-radius: 50%; background: #e2b394; }
-    .peg .corpo { width: 22px; height: 12px; border-radius: 6px 6px 3px 3px; background: var(--shirt); margin-top: -2px; }
-    .riga .num { font: 800 13px/1 ui-monospace, monospace; letter-spacing: -0.5px; }
-    .riga .ep { font-size: 13px; font-weight: 700; color: #3d4a44; }
+    /* Ritratti dei precari: gli stessi modelli 3D di Meucci Slug, inquadrati sul viso. */
+    .foto {
+      width: 40px;
+      height: 40px;
+      flex: none;
+      border-radius: 6px;
+      border: 1px solid #b9ae95;
+      background-color: var(--sfondo, #9fb6c4);
+      background-image: url("../meucci-slug/assets/precari-3d.png");
+      background-size: var(--fs) auto;
+      background-position: var(--fx) var(--fy);
+    }
+    button.riga {
+      width: 100%;
+      border: 0;
+      text-align: left;
+      font: inherit;
+      touch-action: manipulation;
+    }
+    button.riga:active { transform: scale(.985); }
+    .riga.da-timbrare { outline: 2px dashed #c4364a; outline-offset: 1px; }
+    .invito {
+      margin-left: auto;
+      flex: none;
+      background: #c4364a;
+      color: #fff;
+      border-radius: 6px;
+      padding: 9px 10px;
+      font: 900 11px/1 ui-monospace, monospace;
+      letter-spacing: 1px;
+    }
+    .circolare {
+      margin-top: 6px;
+      padding: 14px 14px 12px;
+      background: #fff7c9;
+      color: #2b2508;
+      border-radius: 4px;
+      box-shadow: 0 8px 18px #0006;
+      transform: rotate(-.8deg);
+    }
+    .circolare.entra { animation: cade .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+    .circolare b { display: block; font: 800 11px/1.4 ui-monospace, monospace; letter-spacing: 1px; color: #8a2433; }
+    .circolare p { margin: 6px 0 10px; font-weight: 700; font-size: 15px; line-height: 1.4; }
+    .circolare button {
+      min-height: 44px;
+      padding: 8px 16px;
+      border: 0;
+      border-radius: 6px;
+      background: #2b2508;
+      color: #fff7c9;
+      font-weight: 800;
+    }
+    .circolare.letta { opacity: .75; }
+    @keyframes cade {
+      0% { transform: translateY(-26px) rotate(5deg); opacity: 0; }
+      100% { transform: translateY(0) rotate(-.8deg); opacity: 1; }
+    }
+    .targa { transform: rotate(var(--storta, 0deg)); transform-origin: 14px 14px; transition: transform .5s cubic-bezier(.3, 1.8, .5, 1); }
+    .targa.svitata::after { display: none; }
+    .targa .incarichi { margin-top: 8px; font: 700 11px/1.45 ui-monospace, monospace; color: #4a3208; }
+    .epilogo {
+      background: #111b29;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .epilogo h3 { margin: 0 0 12px; font-size: 22px; line-height: 1.2; }
+    .epilogo dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; margin: 0; }
+    .epilogo dt { color: var(--muted); }
+    .epilogo dd { margin: 0; font: 800 16px ui-monospace, monospace; color: var(--lime); text-align: right; }
+    .epilogo p { margin: 14px 0 0; font-weight: 700; line-height: 1.45; }
+    .riga .num { white-space: nowrap; font: 800 13px/1 ui-monospace, monospace; letter-spacing: -0.5px; }
+    .riga .ep { font-size: 13px; line-height: 1.25; font-weight: 700; color: #3d4a44; min-width: 0; }
     .timbro {
       margin-left: auto;
+      flex: none;
       border: 3px solid #c4364a;
       color: #c4364a;
       font: 900 12px/1 ui-monospace, monospace;
@@ -288,6 +366,7 @@
     .tavolo {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 210px 146px;
+      grid-template-areas: "mano ruolo vaso" "azione azione azione";
       gap: 12px;
       align-items: center;
       padding: 78px 22px 78px;
@@ -304,7 +383,24 @@
       min-width: 0;
       position: relative;
       padding: 0 8px;
+      grid-area: mano;
     }
+    .tavolo .vaso { grid-area: vaso; }
+    .azione { grid-area: azione; text-align: center; }
+    .azione p { margin: 0 0 10px; font-weight: 700; color: #e9f4c2; }
+    .azione button {
+      min-height: 52px;
+      padding: 10px 24px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--gold);
+      color: #2a1c08;
+      font-size: 17px;
+      font-weight: 900;
+      box-shadow: 0 5px 0 var(--gold-deep);
+    }
+    .azione button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--gold-deep); }
+    .azione small { display: block; margin-top: 14px; color: var(--muted); font: 700 11px/1.4 ui-monospace, monospace; }
     .mini {
       width: 142px;
       height: 188px;
@@ -322,22 +418,42 @@
     }
     .mini .angolo { font: 800 12px ui-monospace, monospace; color: #9a3d4e; }
     .mini strong { margin: auto 0; font-size: 16px; line-height: 1.15; letter-spacing: -0.3px; }
-    .fantasma {
-      position: absolute;
-      left: var(--x);
-      top: 80px;
-      width: 72px;
-      height: 100px;
-      border-radius: 8px;
-      background: var(--cream);
-      box-shadow: 0 6px 0 #0c1218;
-      animation: alVaso .65s ease-in forwards;
-      z-index: 3;
+    .mini .foto { width: 86px; align-self: center; height: 62px; background-size: var(--gs) auto; background-position: var(--gx) var(--gy); margin-top: 6px; }
+    .mini .punti { font: 800 12px/1.25 ui-monospace, monospace; color: #355849; }
+    .mini.entra { animation: cala .4s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: var(--ritardo); }
+    .mini.via { animation: spazzata .7s ease-in both; animation-delay: var(--ritardo); }
+    @keyframes cala {
+      0% { transform: translateY(-70px) rotate(0deg); opacity: 0; }
+      100% { transform: rotate(var(--r)); opacity: 1; }
     }
-    @keyframes alVaso {
-      to { transform: translate(280px, 30px) rotate(16deg) scale(.3); opacity: 0; }
+    @keyframes spazzata {
+      0% { transform: rotate(var(--r)); }
+      35% { transform: translateY(-14px) rotate(calc(var(--r) - 5deg)); }
+      100% { transform: translate(40px, 120px) rotate(26deg) scale(.35); opacity: 0; }
     }
+    .jolly {
+      width: 210px;
+      min-height: 220px;
+      padding: 18px 16px;
+      border-radius: 12px;
+      background: linear-gradient(170deg, #b32c40, #6d1626);
+      border: 3px solid #f7c9d1;
+      color: #fff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 14px 0 #2a0810, 0 20px 28px #0008;
+      --r: -3deg;
+      transform: rotate(var(--r));
+      animation: cala .45s cubic-bezier(.2, 1.4, .4, 1) both;
+    }
+    .jolly span { font: 800 10px/1.3 ui-monospace, monospace; letter-spacing: 1px; color: #ffdbe1; }
+    .jolly h3 { margin: 10px 0; font: 900 23px/1.05 system-ui; }
+    .jolly p { margin: 0; font-size: 14px; line-height: 1.4; }
+    .carta-ruolo.battuta { transform: rotate(5deg); margin-bottom: 14px; filter: saturate(.35) brightness(.75); transition: transform .4s, filter .4s; }
     .carta-ruolo {
+      grid-area: ruolo;
       justify-self: center;
       width: min(210px, 100%);
       min-height: 250px;
@@ -420,20 +536,25 @@
       .scoreboard div { padding: 12px 10px; }
       .scoreboard span { font-size: 8px; letter-spacing: 0; }
       .scoreboard strong { font-size: 26px; }
-      .bacheca, .tavolo { grid-template-columns: 1fr; padding: 56px 12px 24px; }
-      .tavolo { grid-template-areas: "ruolo" "mano" "vaso"; }
-      .tavolo .mano { grid-area: mano; height: 200px; }
-      .tavolo .carta-ruolo { grid-area: ruolo; }
-      .tavolo .vaso { grid-area: vaso; justify-self: center; }
+      .bacheca, .tavolo { grid-template-columns: minmax(0, 1fr); padding: 76px 12px 24px; }
+      .tavolo { grid-template-areas: "mano" "ruolo" "azione" "vaso"; gap: 18px; }
+      .tavolo .mano { height: 196px; padding: 0; }
+      .tavolo .vaso { justify-self: center; }
+      .carta-ruolo { min-height: 0; padding: 12px; }
+      .carta-ruolo .peso { margin-top: 10px; }
+      .azione button { width: 100%; }
+      .jolly { min-height: 180px; }
       .targa h2 { font-size: 22px; }
       .riga { min-height: 46px; }
       .frase { font-size: 14px; }
-      .mini { width: 104px; height: 146px; margin: 0 4px; }
-      .mini:nth-child(n + 4) { display: none; }
-      .mini strong { font-size: 12px; }
+      .mini { width: 104px; height: 168px; margin: 0 3px; padding: 8px; }
+      .mini strong { font-size: 12.5px; }
+      .mini .punti { font-size: 11px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .timbro.entra, .fantasma, .carta-ruolo.pesa { animation: none; }
+      .timbro.entra, .circolare.entra, .mini.entra, .jolly, .carta-ruolo.pesa { animation: none; }
+      .mini.via { animation: none; opacity: .25; }
+      .targa { transition: none; }
     }
   </style>
 </head>
@@ -447,11 +568,11 @@
       </div>
       <p class="stamp">DI RUOLO<br>PRIMA DI TUTTI</p>
     </header>
-    <p class="intro" id="intro">In testa, fissa, la targhetta. Sotto, la fila che si timbra un giorno alla volta.</p>
+    <p class="intro" id="intro">Timbra la fila di oggi. Poi arriva la circolare, e quella è per te.</p>
 
     <div class="schede" role="tablist" aria-label="Scene">
       <button type="button" role="tab" id="tab-bacheca" aria-selected="true" aria-controls="vista">1 · La bacheca</button>
-      <button type="button" role="tab" id="tab-carta" aria-selected="false" aria-controls="vista">3 · La carta</button>
+      <button type="button" role="tab" id="tab-carta" aria-selected="false" aria-controls="vista">2 · La carta</button>
     </div>
 
     <section class="scoreboard" aria-label="Contatori del calendario">
@@ -459,10 +580,10 @@
       <div><span>NEL BARATTOLO</span><strong id="vaso-n">13</strong></div>
       <div><span>GIORNI ALLA LIBERTÀ</span><strong id="giorni">237</strong></div>
     </section>
-    <p class="mode-line"><span id="modo">● CALENDARIO REALE</span><time id="data" datetime="2026-10-15">15 OTT 2026</time></p>
-    <p class="frase" id="frase"></p>
+    <div class="mode-line"><span id="modo">● CALENDARIO REALE</span><time id="data" datetime="2026-10-15">15 OTT 2026</time><button id="sound" type="button" aria-pressed="false">♫ Suoni: spenti</button></div>
+    <p class="frase" id="frase" role="status"></p>
 
-    <section class="game" id="vista" aria-live="polite">
+    <section class="game" id="vista">
       <div class="scene-label">
         <span id="etichetta">LA BACHECA</span>
         <small id="sottotitolo">Loro scalano. Tu eri già arrivato.</small>
@@ -484,11 +605,12 @@
 
     <footer>
       <p>Stessi numeri di GPS 1100: 1.100 precari cartoon dal 12 ottobre 2026 al 9 giugno 2027. Lo scorrimento è inventato, nessun collegamento alle GPS vere.</p>
-      <p>Satira da sala professori. Due scene, lo stesso countdown.</p>
+      <p>Satira da sala professori: si ride delle graduatorie, delle circolari e del Prof. Non di chi aspetta.</p>
       <p>Realizzato dal Prof. Rossano Bella</p>
     </footer>
   </main>
 
+  <script src="../gps/gps-audio.js?v=5"></script>
   <script>
     const INIZIO = "2026-10-12";
     const FINE = "2027-06-09";
@@ -532,21 +654,60 @@
       "proroga? vedremo",
       "titolare rientra a marzo",
     ];
+    // Titoli da calare sul tavolo: nome, punti inventati, quanto e' costato averlo.
     const TITOLI = [
-      "Master a pagamento",
-      "Specializzazione a rate",
-      "24 CFU da rifare",
-      "Anni di servizio",
-      "Corso da 800 €",
-      "Titolo culturale",
-      "TFA in coda",
-      "Certificazione",
-      "Punteggio al millesimo",
-      "Supplenza breve",
-      "Cattedra spezzata",
-      "Trasferta senza rimborso",
+      ["Master da 1.500 ore", 1, "finito alle 23:58"],
+      ["Specializzazione a rate", 6, "ultima rata: 2031"],
+      ["24 CFU", 0, "nel frattempo sono 60"],
+      ["Dieci anni di servizio", 12, "in undici scuole"],
+      ["Corso da 800 €", 0.5, "attestato in PDF storto"],
+      ["Certificazione informatica", 0.5, "quattro crocette"],
+      ["Inglese C2", 3, "letto dal cruscotto"],
+      ["CLIL in catanese", 2, "commissione commossa"],
+      ["Panda a metano", 0, "ma 240.000 km di stima"],
+      ["Seconda laurea", 3, "la terza è in arrivo"],
+      ["Chiamata alle 7:41", 0, "in classe alle 8:00"],
+      ["Tre plessi in un giorno", 0, "pranzo in galleria"],
+      ["Conosce tutti gli alunni", 0, "non è titolo valutabile"],
+      ["PEC sempre accesa", 0, "anche al battesimo"],
     ];
-    const MAGLIE = ["#3d7ea6", "#c46b4a", "#6a8f4e", "#8a6bb5", "#c4a15a", "#4e8f8a", "#b55b6e", "#5d6e8a"];
+    // Le uniche carte che battono il ruolo. Arrivano una mano su quattro.
+    const JOLLY = [
+      ["6ª ORA DI SOSTITUZIONE", "Manca il supplente in 2ª B. Chissà perché."],
+      ["COLLEGIO ALLE 17", "Batte tutto. Anche la cena."],
+      ["DIMENSIONAMENTO", "Due scuole diventano una. Quello in più sei tu."],
+      ["GITA DI TRE GIORNI", "Accompagnatore: tu. Ragazzi: cinquantadue."],
+      ["PASSWORD SCADUTA", "Il registro non ti riconosce. Il ruolo nemmeno."],
+      ["ORARIO DEFINITIVO", "Quattro ore di buco. È la versione corretta."],
+    ];
+    // Una circolare al giorno, indirizzata al Prof: [testo, incarico che resta appeso alla targhetta].
+    const CIRCOLARI = [
+      ["Il Prof. Bella coordina la 2ª B. La 2ª B è già stata avvisata. Il Prof no.", "coordinatore 2ª B"],
+      ["Chi arriva per primo in Collegio fa il verbale. Il Prof è arrivato per primo.", "verbalista"],
+      ["Si cerca un referente per la fotocopiatrice. Trovato.", "referente fotocopie"],
+      ["Mancano supplenti. Le ore scoperte vanno a chi ha il posto sicuro.", "supplente dei supplenti"],
+      ["Serve qualcuno che capisca di elettricità per la presa della 3 AM. Indovina.", "manutentore onorario"],
+      ["Nasce la commissione per ridurre le commissioni. Il Prof la presiede.", "presidente di commissione"],
+      ["Sorveglianza all'intervallo: corridoio nord, sud e, se possibile, est.", "vigile di corridoio"],
+      ["Il progetto è stato approvato. Quale progetto, lo decide il Prof entro domani.", "progettista"],
+      ["Il collega che sapeva usare la LIM è andato in pensione. Coraggio.", "tecnico LIM"],
+      ["Open day di domenica. La presenza è facoltativa e obbligatoria.", "volto dell'open day"],
+      ["Le chiavi del laboratorio le ha il Prof. Il Prof non lo sapeva.", "custode delle chiavi"],
+      ["Corso di aggiornamento sul registro nuovo, che sostituisce quello nuovo.", "formatore digitale"],
+      ["La macchinetta del caffè non dà resto. Si nomina un responsabile.", "responsabile caffè"],
+      ["Accompagnatore in gita: si ringrazia il Prof per essersi offerto. Quando?", "accompagnatore"],
+    ];
+    const QUANDO_TIMBRI = [
+      "Timbrato. Ha ringraziato e chiesto se serve altro.",
+      "Timbrato. Aveva già firmato il foglio presenze di domani.",
+      "Timbrato. Conosceva i nomi di tutta la classe.",
+      "Timbrato. Era in macchina dalle 5:50.",
+      "Timbrato. Ti ha tenuto la porta.",
+      "Timbrato. Ha chiesto se il timbro dà punteggio.",
+      "Timbrato. Ha già scaricato il modulo per rifarlo l'anno prossimo.",
+      "Timbrato. Fuori ha la Panda in doppia fila: riparte subito.",
+    ];
+    const SFONDI = ["#a9c3cf", "#d8b7a0", "#b4c79c", "#c3b2d8", "#dcc88f", "#a3cbc6"];
 
     const ordinal = (iso) => {
       const [y, m, d] = iso.split("-").map(Number);
@@ -590,79 +751,158 @@
       </div>`;
     }
 
-    function disegnaBacheca(nelVaso, diOggi) {
-      if (nelVaso >= TOTALE) {
-        $("palco").innerHTML = `<div class="bacheca"><article class="targa">
-          <p class="sopra">SALA PROFESSORI · MEUCCI</p>
-          <h2>DI RUOLO</h2>
-          <p>Prof. Bella · prima di tutti e 1.100</p>
-        </article><p class="vuota">Nessuna riga rimasta. La targhetta è sempre stata qui.</p>${vasoHtml(nelVaso)}</div>`;
-        return;
+    // Timbri dati a mano, giorno per giorno. I giorni passati risultano gia' chiusi.
+    const timbrati = new Map();
+    const circolariLette = new Set();
+    let ultimoTimbro = 0;
+
+    function timbriDi(day) {
+      if (!timbrati.has(day)) {
+        const ultimo = raccolti(day);
+        const tutti = Array.from({ length: quota(day) }, (_, i) => ultimo - i);
+        timbrati.set(day, new Set(day < oggi ? tutti : []));
       }
-      const da = Math.max(1, nelVaso - 3);
-      const a = Math.min(TOTALE, da + 8);
-      const ieri = nelVaso - diOggi;
-      const gia = da > 1 ? `<p class="gia">Righe 1–${fmt(da - 1)} già nel barattolo.</p>` : "";
-      let righe = "";
-      for (let i = da; i <= a; i++) {
-        const fatto = i <= nelVaso;
-        const fresco = fatto && i > ieri;
-        const maglia = MAGLIE[i % MAGLIE.length];
-        righe += `<div class="riga${fatto ? "" : " attesa"}${fresco ? " oggi" : ""}">
-          <span class="peg" aria-hidden="true"><span class="testa"></span><span class="corpo" style="--shirt:${maglia}"></span></span>
-          <span class="num">n. ${String(i).padStart(4, "0")}</span>
-          <span class="ep">${EPITETI[i % EPITETI.length]}</span>
-          ${fatto
-            ? `<span class="timbro${anima && fresco ? " entra" : ""}">SUPERATO</span>`
-            : `<span class="posto">IN FILA</span>`}
-        </div>`;
-      }
-      $("palco").innerHTML = `<div class="bacheca"><article class="targa">
+      return timbrati.get(day);
+    }
+    const mancanti = (day) => quota(day) - timbriDi(day).size;
+    const circolareDi = (day) => CIRCOLARI[(((day - start) % CIRCOLARI.length) + CIRCOLARI.length) % CIRCOLARI.length];
+    const incarichi = () => [...new Set([...circolariLette].map((day) => circolareDi(day)[1]))];
+
+    // Inquadra il viso di uno dei tre modelli nel foglio degli sprite (4 colonne x 3 righe).
+    function foto(n) {
+      const riga = n % 3;
+      const colonna = Math.floor(n / 3) % 2;
+      const centro = [77, 72, 66][riga];
+      // Il modello col berretto va ingrandito: sotto il mento ha un tubo che qui non c'entra.
+      const taglio = (largo, zoom) => {
+        const z = zoom * (riga === 1 ? 1.24 : 1);
+        return [512 * z, largo / 2 - (colonna * 128 + centro) * z, -(riga * 128 + 5) * z].map((v) => `${v.toFixed(1)}px`);
+      };
+      const [fs, fx, fy] = taglio(40, 0.62);
+      const [gs, gx, gy] = taglio(86, 1);
+      return `<span class="foto" aria-hidden="true" style="--sfondo:${SFONDI[n % SFONDI.length]};--fs:${fs};--fx:${fx};--fy:${fy};--gs:${gs};--gx:${gx};--gy:${gy}"></span>`;
+    }
+
+    function targaHtml() {
+      const lista = incarichi();
+      const gradi = Math.min(6, lista.length * 0.6);
+      return `<article class="targa${lista.length >= 8 ? " svitata" : ""}" style="--storta:${gradi}deg;margin-bottom:${Math.round(gradi * 5)}px">
         <p class="sopra">SALA PROFESSORI · MEUCCI</p>
         <h2>DI RUOLO</h2>
         <p>Prof. Bella · prima di tutti e 1.100</p>
-      </article><div class="righe">${gia}${righe}</div>${vasoHtml(nelVaso)}</div>`;
+        ${lista.length ? `<p class="incarichi">anche ${lista.slice(-4).join(" · ")}${lista.length > 4 ? ` · e altri ${lista.length - 4}` : ""}</p>` : ""}
+      </article>`;
     }
 
-    function disegnaCarta(nelVaso, diOggi) {
-      const restano = TOTALE - nelVaso;
-      let carte = "";
-      const visibili = Math.min(3, restano);
-      for (let k = 0; k < visibili; k++) {
-        const n = nelVaso + 1 + k;
-        const r = (k - (visibili - 1) / 2) * 6;
-        carte += `<article class="mini" style="--r:${r}deg">
-          <span class="angolo">${n}</span>
-          <strong>${TITOLI[n % TITOLI.length]}</strong>
-          <span class="angolo">${n}</span>
-        </article>`;
+    function epilogoHtml() {
+      return `<div class="epilogo">
+        <h3>Fila finita. E adesso chi le fa le supplenze?</h3>
+        <dl>
+          <dt>Supplenti disponibili</dt><dd>0</dd>
+          <dt>Ore scoperte a settimana</dt><dd>${fmt(TOTALE * 18)}</dd>
+          <dt>Docente incaricato</dt><dd>Prof. Bella</dd>
+        </dl>
+        <p>Il barattolo è pieno, la scuola è vuota. Buone vacanze, Prof: si comincia a settembre. Da solo.</p>
+      </div>`;
+    }
+
+    function disegnaBacheca(nelVaso, diOggi) {
+      if (nelVaso >= TOTALE && !mancanti(giorno)) {
+        $("palco").innerHTML = `<div class="bacheca">${targaHtml()}${epilogoHtml()}${vasoHtml(nelVaso)}</div>`;
+        return;
       }
-      if (!visibili) carte = `<p class="mazzo-vuoto">Il mazzo è finito.</p>`;
-      const fantasmi = anima && diOggi
-        ? Array.from({ length: Math.min(diOggi, 5) }, (_, i) =>
-          `<span class="fantasma" style="--x:${48 + i * 28}px;animation-delay:${i * 60}ms"></span>`).join("")
-        : "";
-      $("palco").innerHTML = `<div class="tavolo">
-        <div class="mano">${carte}${fantasmi}</div>
-        <article class="carta-ruolo${anima && diOggi ? " pesa" : ""}">
+      const fatti = timbriDi(giorno);
+      const da = Math.max(1, nelVaso - diOggi);
+      const a = Math.min(TOTALE, nelVaso + 2);
+      const gia = da > 1 ? `<p class="gia">Righe 1–${fmt(da - 1)} già nel barattolo.</p>` : "";
+      let righe = "";
+      for (let i = da; i <= a; i++) {
+        const diGiornata = i > nelVaso - diOggi && i <= nelVaso;
+        const fatto = i <= nelVaso - diOggi || fatti.has(i);
+        const corpo = `${foto(i)}
+          <span class="num">n. ${String(i).padStart(4, "0")}</span>
+          <span class="ep">${EPITETI[i % EPITETI.length]}</span>`;
+        if (diGiornata && !fatto) {
+          righe += `<button type="button" class="riga da-timbrare" data-timbra="${i}" aria-label="Timbra il numero ${i}: ${EPITETI[i % EPITETI.length]}">${corpo}<span class="invito">TIMBRA</span></button>`;
+        } else {
+          righe += `<div class="riga${fatto ? "" : " attesa"}${diGiornata ? " oggi" : ""}">${corpo}
+            ${fatto ? `<span class="timbro${i === ultimoTimbro ? " entra" : ""}">SUPERATO</span>` : `<span class="posto">IN FILA</span>`}</div>`;
+        }
+      }
+      let circolare = "";
+      if (!mancanti(giorno)) {
+        const letta = circolariLette.has(giorno);
+        circolare = `<div class="circolare${letta ? " letta" : anima ? " entra" : ""}">
+          <b>CIRCOLARE N. ${100 + giorno - start} · ALL'ATTENZIONE DEL PROF</b>
+          <p>${circolareDi(giorno)[0]}</p>
+          ${letta ? "<b>PRESA VISIONE ✓</b>" : `<button type="button" data-visione>Presa visione (sospiro)</button>`}
+        </div>`;
+      }
+      $("palco").innerHTML = `<div class="bacheca">${targaHtml()}<div class="righe">${gia}${righe}${circolare}</div>${vasoHtml(nelVaso - mancanti(giorno))}</div>`;
+    }
+
+    // ---- La mano di carte: tre titoli dei precari contro una carta sola ----
+    const partita = { mano: 1, fase: "attesa", vinte: 0, perse: 0 };
+    const manoPersa = () => partita.mano % 4 === 3;
+    const jollyDi = () => JOLLY[Math.floor(partita.mano / 4) % JOLLY.length];
+    const titoloDi = (k) => TITOLI[(partita.mano * 3 + k) % TITOLI.length];
+    const puntiMano = (quante) => Array.from({ length: quante }, (_, k) => titoloDi(k)[1]).reduce((x, y) => x + y, 0);
+    const pt = (n) => `${n.toLocaleString("it-IT")} pt`;
+
+    function disegnaCarta(nelVaso) {
+      const restano = TOTALE - nelVaso;
+      const visibili = Math.min(3, restano + (partita.fase === "vinta" ? 3 : 0));
+      const finita = !visibili;
+      const persa = partita.fase === "persa";
+      let mano = "";
+      if (finita) {
+        mano = "";
+      } else if (persa) {
+        const [nome, testo] = jollyDi();
+        mano = `<article class="jolly"><span>CARTA DEL MINISTERO</span><h3>${nome}</h3><p>${testo}</p></article>`;
+      } else {
+        for (let k = 0; k < visibili; k++) {
+          const [nome, punti, nota] = titoloDi(k);
+          const classe = partita.fase === "vinta" ? " via" : anima ? " entra" : "";
+          mano += `<article class="mini${classe}" style="--r:${(k - (visibili - 1) / 2) * 5}deg;--ritardo:${k * 90}ms">
+            <span class="angolo">${pt(punti)}</span>
+            ${foto(partita.mano * 3 + k)}
+            <strong>${nome}</strong>
+            <span class="punti">${nota}</span>
+          </article>`;
+        }
+      }
+      let azione;
+      if (finita) azione = "";
+      else if (partita.fase === "attesa") azione = `<p>I precari calano ${pt(puntiMano(visibili))}. Tocca a te.</p><button type="button" data-cala>Cala il ruolo</button>`;
+      else if (persa) azione = `<p>Il ruolo batte tutti. Tranne chi scrive le circolari.</p><button type="button" data-nuova>Incassa e gioca ancora</button>`;
+      else azione = `<p>Zero punti in graduatoria. Vince lo stesso.</p><button type="button" data-nuova>Nuova mano</button>`;
+      if (azione) azione += `<small>Mani vinte ${partita.vinte} · Perse contro il Ministero ${partita.perse}</small>`;
+      $("palco").innerHTML = finita
+        ? `<div class="bacheca">${targaHtml()}${epilogoHtml()}${vasoHtml(nelVaso)}</div>`
+        : `<div class="tavolo">
+        <div class="mano">${mano}</div>
+        <article class="carta-ruolo${partita.fase === "vinta" && anima ? " pesa" : ""}${persa ? " battuta" : ""}">
           <div class="sigillo">DI<br>RUOLO</div>
           <h2>DI RUOLO</h2>
           <p>Fuori graduatoria,<br>dunque prima.</p>
-          <span class="peso">PESA PIÙ DEL MAZZO</span>
+          <span class="peso">${persa ? "PESA COME LE ALTRE" : "PESA PIÙ DEL MAZZO"}</span>
         </article>
         ${vasoHtml(nelVaso)}
+        <div class="azione">${azione}</div>
       </div>`;
     }
 
     function aggiorna() {
       const nelVaso = raccolti(giorno);
-      const davanti = TOTALE - nelVaso;
+      const chiusi = vista === "bacheca" ? nelVaso - mancanti(giorno) : nelVaso;
+      const davanti = TOTALE - chiusi;
       const diOggi = quota(giorno);
       const futuro = giorno > oggi;
       const passato = giorno < oggi;
 
       $("davanti").textContent = fmt(davanti);
-      $("vaso-n").textContent = fmt(nelVaso);
+      $("vaso-n").textContent = fmt(chiusi);
       $("giorni").textContent = fmt(end - giorno);
       $("data").textContent = breve(giorno).toUpperCase();
       $("data").dateTime = iso(giorno);
@@ -683,34 +923,93 @@
 
       if (vista === "bacheca") {
         $("titolo").innerHTML = "La <span>bacheca</span>";
-        $("intro").textContent = "In testa, fissa, la targhetta. Sotto, la fila che si timbra un giorno alla volta.";
+        $("intro").textContent = "Timbra la fila di oggi. Poi arriva la circolare, e quella è per te.";
         $("etichetta").textContent = "LA BACHECA";
         $("sottotitolo").textContent = "Loro scalano. Tu eri già arrivato.";
-        $("frase").textContent = nelVaso >= TOTALE
-          ? "1.100 su 1.100. La targhetta è ancora in testa. Buone vacanze, Prof."
-          : `Oggi ne hai superati ${fmt(diOggi)}. La targhetta non si è mossa.`;
+        const mancano = mancanti(giorno);
+        const n = incarichi().length;
+        if (ultimoTimbro && mancano) $("frase").textContent = QUANDO_TIMBRI[ultimoTimbro % QUANDO_TIMBRI.length];
+        else if (mancano) $("frase").textContent = mancano === 1 ? "Resta un timbro da dare." : `Oggi tocca a ${fmt(mancano)}. Il timbro ce l'hai tu.`;
+        else if (nelVaso >= TOTALE) $("frase").textContent = "1.100 su 1.100. In sala professori si sente l'eco.";
+        else if (!circolariLette.has(giorno)) $("frase").textContent = "Fila sistemata. Ah no, c'è posta per te.";
+        else $("frase").textContent = `La targhetta non si è mossa. Pende solo un po': ${n} ${n === 1 ? "incarico" : "incarichi"}, zero euro.`;
         disegnaBacheca(nelVaso, diOggi);
       } else {
         $("titolo").innerHTML = "La <span>carta</span>";
-        $("intro").textContent = "Loro calano titoli. Tu cali una carta sola, e il mazzo finisce nel barattolo.";
+        $("intro").textContent = "Loro calano titoli, anni e chilometri. Tu cali una carta sola. Quasi sempre basta.";
         $("etichetta").textContent = "LA CARTA CHE NON SI BATTE";
-        $("sottotitolo").textContent = "Una carta. Pesa più di tutto il mazzo.";
+        $("sottotitolo").textContent = "Una carta. Batte tutto, o quasi.";
         $("frase").textContent = nelVaso >= TOTALE
-          ? "Mazzo finito. La carta di ruolo è ancora sul tavolo."
-          : `Oggi il mazzo perde ${fmt(diOggi)} carte. La tua resta sul tavolo.`;
-        disegnaCarta(nelVaso, diOggi);
+          ? "Mazzo finito. Hai vinto tu. Adesso però sei solo al tavolo."
+          : partita.fase === "persa"
+            ? "Questa mano la vince il Ministero."
+            : partita.fase === "vinta"
+              ? `Mazzo nel barattolo. Passa un giorno, ne mancano ${fmt(TOTALE - nelVaso)}.`
+              : `Mano n. ${partita.mano}. In mano hai una carta sola.`;
+        disegnaCarta(nelVaso);
       }
       anima = false;
     }
 
     function vai(day, conAnima) {
       giorno = Math.max(start, Math.min(end, day));
+      ultimoTimbro = 0;
+      if (partita.fase !== "attesa") nuovaMano();
       anima = conAnima;
       aggiorna();
     }
 
+    function nuovaMano() {
+      partita.mano += 1;
+      partita.fase = "attesa";
+    }
+    const suona = (nome) => window.GpsAudio?.play(nome);
+    const vibra = (ms) => { try { navigator.vibrate?.(ms); } catch (_) { /* Solo un extra. */ } };
+
+    // Il palco si ridisegna a ogni mossa: un solo ascoltatore, e il fuoco torna sul prossimo comando.
+    $("palco").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      window.GpsAudio?.arm();
+      if (b.dataset.timbra) {
+        ultimoTimbro = Number(b.dataset.timbra);
+        timbriDi(giorno).add(ultimoTimbro);
+        anima = true;
+        suona("stamp");
+        vibra(35);
+      } else if ("visione" in b.dataset) {
+        circolariLette.add(giorno);
+        ultimoTimbro = 0;
+        suona("trap");
+        vibra([20, 40, 20]);
+      } else if ("cala" in b.dataset) {
+        anima = true;
+        if (manoPersa()) {
+          partita.fase = "persa";
+          partita.perse += 1;
+          suona("storm");
+          vibra([60, 40, 90]);
+        } else {
+          partita.fase = "vinta";
+          partita.vinte += 1;
+          giorno = Math.min(end, giorno + 1);
+          suona(giorno >= end ? "bell" : "stamp");
+          vibra(45);
+        }
+      } else if ("nuova" in b.dataset) {
+        nuovaMano();
+        anima = true;
+        suona("jar");
+      }
+      aggiorna();
+      const prossimo = $("palco").querySelector("button");
+      if (prossimo) prossimo.focus({ preventScroll: true });
+      else $("dopo").focus({ preventScroll: true });
+    });
+
     $("tab-bacheca").addEventListener("click", () => {
       vista = "bacheca";
+      ultimoTimbro = 0;
       $("tab-bacheca").setAttribute("aria-selected", "true");
       $("tab-carta").setAttribute("aria-selected", "false");
       anima = false;
