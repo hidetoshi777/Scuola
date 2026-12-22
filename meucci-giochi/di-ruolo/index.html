@@ -6,11 +6,11 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#101726">
   <title>Di ruolo · La bacheca e la carta</title>
-  <meta name="description" content="Timbra la fila del giorno, poi apri la circolare: quella è per te. E a carte il ruolo batte tutti, tranne il Ministero.">
+  <meta name="description" content="Timbra la fila del giorno, poi passa la circolare a un precario: tu sei esente. E a carte il ruolo batte tutti.">
   <meta property="og:title" content="Di ruolo · La bacheca e la carta">
-  <meta property="og:description" content="Timbra la fila del giorno, poi apri la circolare: quella è per te. A carte il ruolo batte tutti, tranne il Ministero.">
+  <meta property="og:description" content="Timbra la fila del giorno, poi passa la circolare a un precario: tu sei esente. A carte il ruolo batte tutti.">
   <meta property="og:url" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/di-ruolo/">
-  <meta property="og:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/di-ruolo/copertina.jpg?v=2">
+  <meta property="og:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/di-ruolo/copertina.jpg?v=3">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <style>
@@ -275,13 +275,11 @@
       color: #fff7c9;
       font-weight: 800;
     }
-    .circolare.letta { opacity: .75; }
+    .circolare.letta p:last-child { margin-bottom: 0; }
     @keyframes cade {
       0% { transform: translateY(-26px) rotate(5deg); opacity: 0; }
       100% { transform: translateY(0) rotate(-.8deg); opacity: 1; }
     }
-    .targa { transform: rotate(var(--storta, 0deg)); transform-origin: 14px 14px; transition: transform .5s cubic-bezier(.3, 1.8, .5, 1); }
-    .targa.svitata::after { display: none; }
     .targa .incarichi { margin-top: 8px; font: 700 11px/1.45 ui-monospace, monospace; color: #4a3208; }
     .epilogo {
       background: #111b29;
@@ -451,7 +449,9 @@
     .jolly span { font: 800 10px/1.3 ui-monospace, monospace; letter-spacing: 1px; color: #ffdbe1; }
     .jolly h3 { margin: 10px 0; font: 900 23px/1.05 system-ui; }
     .jolly p { margin: 0; font-size: 14px; line-height: 1.4; }
-    .carta-ruolo.battuta { transform: rotate(5deg); margin-bottom: 14px; filter: saturate(.35) brightness(.75); transition: transform .4s, filter .4s; }
+    .timbro.esente { border-color: #1f7a45; color: #1f7a45; background: #f4ffe9; font-style: normal; }
+    .jolly .timbro.esente { margin: 12px auto 0; font-size: 20px; padding: 7px 12px; }
+    .circolare .timbro.esente { float: right; margin: -4px 0 6px 10px; font-size: 14px; }
     .carta-ruolo {
       grid-area: ruolo;
       justify-self: center;
@@ -543,7 +543,9 @@
       .carta-ruolo { min-height: 0; padding: 12px; }
       .carta-ruolo .peso { margin-top: 10px; }
       .azione button { width: 100%; }
-      .jolly { min-height: 180px; }
+      .jolly { min-height: 180px; padding: 12px 14px; margin-top: 34px; }
+      .jolly h3 { margin: 6px 0; }
+      .jolly .timbro.esente { margin-top: 8px; font-size: 17px; }
       .targa h2 { font-size: 22px; }
       .riga { min-height: 46px; }
       .frase { font-size: 14px; }
@@ -554,7 +556,6 @@
     @media (prefers-reduced-motion: reduce) {
       .timbro.entra, .circolare.entra, .mini.entra, .jolly, .carta-ruolo.pesa { animation: none; }
       .mini.via { animation: none; opacity: .25; }
-      .targa { transition: none; }
     }
   </style>
 </head>
@@ -568,7 +569,7 @@
       </div>
       <p class="stamp">DI RUOLO<br>PRIMA DI TUTTI</p>
     </header>
-    <p class="intro" id="intro">Timbra la fila di oggi. Poi arriva la circolare, e quella è per te.</p>
+    <p class="intro" id="intro">Timbra la fila di oggi. Poi arriva la circolare: tu sei esente, loro no.</p>
 
     <div class="schede" role="tablist" aria-label="Scene">
       <button type="button" role="tab" id="tab-bacheca" aria-selected="true" aria-controls="vista">1 · La bacheca</button>
@@ -605,7 +606,7 @@
 
     <footer>
       <p>Stessi numeri di GPS 1100: 1.100 precari cartoon dal 12 ottobre 2026 al 9 giugno 2027. Lo scorrimento è inventato, nessun collegamento alle GPS vere.</p>
-      <p>Satira da sala professori: si ride delle graduatorie, delle circolari e del Prof. Non di chi aspetta.</p>
+      <p>Satira da sala professori, cattiva apposta. Il Prof è esente anche dalle battute.</p>
       <p>Realizzato dal Prof. Rossano Bella</p>
     </footer>
   </main>
@@ -656,56 +657,56 @@
     ];
     // Titoli da calare sul tavolo: nome, punti inventati, quanto e' costato averlo.
     const TITOLI = [
-      ["Master da 1.500 ore", 1, "finito alle 23:58"],
+      ["Master da 1.500 ore", 1, "1.499 di pubblicità"],
       ["Specializzazione a rate", 6, "ultima rata: 2031"],
-      ["24 CFU", 0, "nel frattempo sono 60"],
+      ["24 CFU", 0, "scaduti ieri"],
       ["Dieci anni di servizio", 12, "in undici scuole"],
-      ["Corso da 800 €", 0.5, "attestato in PDF storto"],
-      ["Certificazione informatica", 0.5, "quattro crocette"],
-      ["Inglese C2", 3, "letto dal cruscotto"],
-      ["CLIL in catanese", 2, "commissione commossa"],
-      ["Panda a metano", 0, "ma 240.000 km di stima"],
-      ["Seconda laurea", 3, "la terza è in arrivo"],
-      ["Chiamata alle 7:41", 0, "in classe alle 8:00"],
-      ["Tre plessi in un giorno", 0, "pranzo in galleria"],
-      ["Conosce tutti gli alunni", 0, "non è titolo valutabile"],
-      ["PEC sempre accesa", 0, "anche al battesimo"],
+      ["Corso da 800 €", 0.5, "attestato in Comic Sans"],
+      ["Certificazione informatica", 0.5, "il PC era spento"],
+      ["Inglese C2", 3, "al bar indica col dito"],
+      ["CLIL in catanese", 2, "in italiano, meno"],
+      ["Panda a metano", 0, "vale più di lui"],
+      ["Seconda laurea", 3, "incorniciata in garage"],
+      ["Chiamata alle 7:41", 0, "era un altro"],
+      ["Tre plessi in un giorno", 0, "in uno lo aspettavano"],
+      ["Conosce tutti gli alunni", 0, "loro no"],
+      ["PEC sempre accesa", 0, "sempre vuota"]
     ];
-    // Le uniche carte che battono il ruolo. Arrivano una mano su quattro.
+    // Le carte del Ministero arrivano una mano su quattro. Sul Prof non attaccano: [carta, testo, chi la prende].
     const JOLLY = [
-      ["6ª ORA DI SOSTITUZIONE", "Manca il supplente in 2ª B. Chissà perché."],
-      ["COLLEGIO ALLE 17", "Batte tutto. Anche la cena."],
-      ["DIMENSIONAMENTO", "Due scuole diventano una. Quello in più sei tu."],
-      ["GITA DI TRE GIORNI", "Accompagnatore: tu. Ragazzi: cinquantadue."],
-      ["PASSWORD SCADUTA", "Il registro non ti riconosce. Il ruolo nemmeno."],
-      ["ORARIO DEFINITIVO", "Quattro ore di buco. È la versione corretta."],
+      ["6ª ORA DI SOSTITUZIONE", "Serve qualcuno in 2ª B, subito.", "La fa un precario. Aveva solo fame."],
+      ["COLLEGIO ALLE 17", "Presenza obbligatoria per tutti.", "Tutti tranne uno. Indovina."],
+      ["DIMENSIONAMENTO", "Due scuole diventano una. Qualcuno è di troppo.", "Di troppo sono loro. Da sempre."],
+      ["GITA DI TRE GIORNI", "Un accompagnatore, cinquantadue ragazzi.", "Va il precario. In piedi, nel pullman."],
+      ["PASSWORD SCADUTA", "Il registro non riconosce il docente.", "Il Prof lo riconosce. I precari mai visti."],
+      ["ORARIO DEFINITIVO", "Quattro ore di buco al giorno.", "Regalate a chi viene da più lontano."],
     ];
-    // Una circolare al giorno, indirizzata al Prof: [testo, incarico che resta appeso alla targhetta].
+    // Una circolare al giorno. Il Prof e' esente, sempre: [testo, esenzione, che fine fa l'incarico].
     const CIRCOLARI = [
-      ["Il Prof. Bella coordina la 2ª B. La 2ª B è già stata avvisata. Il Prof no.", "coordinatore 2ª B"],
-      ["Chi arriva per primo in Collegio fa il verbale. Il Prof è arrivato per primo.", "verbalista"],
-      ["Si cerca un referente per la fotocopiatrice. Trovato.", "referente fotocopie"],
-      ["Mancano supplenti. Le ore scoperte vanno a chi ha il posto sicuro.", "supplente dei supplenti"],
-      ["Serve qualcuno che capisca di elettricità per la presa della 3 AM. Indovina.", "manutentore onorario"],
-      ["Nasce la commissione per ridurre le commissioni. Il Prof la presiede.", "presidente di commissione"],
-      ["Sorveglianza all'intervallo: corridoio nord, sud e, se possibile, est.", "vigile di corridoio"],
-      ["Il progetto è stato approvato. Quale progetto, lo decide il Prof entro domani.", "progettista"],
-      ["Il collega che sapeva usare la LIM è andato in pensione. Coraggio.", "tecnico LIM"],
-      ["Open day di domenica. La presenza è facoltativa e obbligatoria.", "volto dell'open day"],
-      ["Le chiavi del laboratorio le ha il Prof. Il Prof non lo sapeva.", "custode delle chiavi"],
-      ["Corso di aggiornamento sul registro nuovo, che sostituisce quello nuovo.", "formatore digitale"],
-      ["La macchinetta del caffè non dà resto. Si nomina un responsabile.", "responsabile caffè"],
-      ["Accompagnatore in gita: si ringrazia il Prof per essersi offerto. Quando?", "accompagnatore"],
+      ["Si cerca un coordinatore per la 2ª B. La 2ª B ha già mandato via gli ultimi tre.", "coordinamento", "Coordina lui. La 2ª B ha già scommesso su quanto dura."],
+      ["Chi arriva per primo in Collegio fa il verbale.", "verbali", "Verbalizza lui, a mano: la penna se la porta da casa."],
+      ["Si cerca un referente per la fotocopiatrice.", "fotocopie", "Lo fa lui. Anche la carta la compra lui."],
+      ["Mancano supplenti: le ore scoperte vanno coperte entro stamattina.", "supplenze", "Le copre lui. Gratis, «così fai esperienza»."],
+      ["La presa della 3 AM fa scintille. Serve qualcuno che la tocchi.", "scintille", "La tocca lui. Il contratto scadeva comunque oggi."],
+      ["Nasce la commissione per ridurre le commissioni.", "commissioni", "La presiede lui. È anche l'unico iscritto."],
+      ["Sorveglianza all'intervallo: corridoio nord, sud e, se possibile, est.", "corridoi", "Li fa tutti e tre lui. Di corsa."],
+      ["Va scritto un progetto entro domani. Quale, si vedrà.", "progetti", "Lo scrive lui stanotte. Lo firma il Prof."],
+      ["La LIM non si accende. Chi sa usarla, resti dopo le 14.", "LIM", "Resta lui. La LIM ha un contratto più lungo del suo."],
+      ["Open day di domenica. La presenza è facoltativa e obbligatoria.", "domeniche", "Viene lui. Travestito da quadrifoglio della scuola."],
+      ["Le chiavi del laboratorio sono sparite.", "responsabilità", "Le ha perse lui. Non era ancora assunto, ma le ha perse lui."],
+      ["Corso di aggiornamento sul registro nuovo, che sostituisce quello nuovo.", "aggiornamento", "Lo segue lui: 40 ore. Il contratto è di 38."],
+      ["La macchinetta del caffè non dà resto. Si nomina un responsabile.", "resto", "Il resto lo mette lui. Il caffè lo beve il Prof."],
+      ["Cercasi accompagnatore in gita: tre giorni, zero notti dormite.", "gite", "Va lui. In camera con la 2ª B."],
     ];
     const QUANDO_TIMBRI = [
-      "Timbrato. Ha ringraziato e chiesto se serve altro.",
-      "Timbrato. Aveva già firmato il foglio presenze di domani.",
-      "Timbrato. Conosceva i nomi di tutta la classe.",
-      "Timbrato. Era in macchina dalle 5:50.",
-      "Timbrato. Ti ha tenuto la porta.",
-      "Timbrato. Ha chiesto se il timbro dà punteggio.",
-      "Timbrato. Ha già scaricato il modulo per rifarlo l'anno prossimo.",
-      "Timbrato. Fuori ha la Panda in doppia fila: riparte subito.",
+      "Timbrato. Ha ringraziato. Ringraziano sempre, è la parte migliore.",
+      "Timbrato. Ha chiesto se il timbro dà punteggio. No.",
+      "Timbrato. Era in macchina dalle 5:50. Può tornarci.",
+      "Timbrato. Ti ha tenuto la porta. Gliel'hai chiusa in faccia.",
+      "Timbrato. Sorrideva ancora. Il prossimo timbro, più forte.",
+      "Timbrato. Ha detto «sarà per l'anno prossimo». Lo dice dal 2009.",
+      "Timbrato. Piangeva, ma con tre master.",
+      "Timbrato. Ha la Panda in doppia fila: almeno lì un posto l'ha trovato."
     ];
     const SFONDI = ["#a9c3cf", "#d8b7a0", "#b4c79c", "#c3b2d8", "#dcc88f", "#a3cbc6"];
 
@@ -766,7 +767,7 @@
     }
     const mancanti = (day) => quota(day) - timbriDi(day).size;
     const circolareDi = (day) => CIRCOLARI[(((day - start) % CIRCOLARI.length) + CIRCOLARI.length) % CIRCOLARI.length];
-    const incarichi = () => [...new Set([...circolariLette].map((day) => circolareDi(day)[1]))];
+    const esenzioni = () => [...new Set([...circolariLette].map((day) => circolareDi(day)[1]))];
 
     // Inquadra il viso di uno dei tre modelli nel foglio degli sprite (4 colonne x 3 righe).
     function foto(n) {
@@ -784,13 +785,12 @@
     }
 
     function targaHtml() {
-      const lista = incarichi();
-      const gradi = Math.min(6, lista.length * 0.6);
-      return `<article class="targa${lista.length >= 8 ? " svitata" : ""}" style="--storta:${gradi}deg;margin-bottom:${Math.round(gradi * 5)}px">
+      const lista = esenzioni();
+      return `<article class="targa">
         <p class="sopra">SALA PROFESSORI · MEUCCI</p>
         <h2>DI RUOLO</h2>
         <p>Prof. Bella · prima di tutti e 1.100</p>
-        ${lista.length ? `<p class="incarichi">anche ${lista.slice(-4).join(" · ")}${lista.length > 4 ? ` · e altri ${lista.length - 4}` : ""}</p>` : ""}
+        ${lista.length ? `<p class="incarichi">esente da ${lista.slice(-4).join(" · ")}${lista.length > 4 ? " · e da tutto il resto" : ""}</p>` : ""}
       </article>`;
     }
 
@@ -800,9 +800,9 @@
         <dl>
           <dt>Supplenti disponibili</dt><dd>0</dd>
           <dt>Ore scoperte a settimana</dt><dd>${fmt(TOTALE * 18)}</dd>
-          <dt>Docente incaricato</dt><dd>Prof. Bella</dd>
+          <dt>Prof. Bella</dt><dd>ESENTE</dd>
         </dl>
-        <p>Il barattolo è pieno, la scuola è vuota. Buone vacanze, Prof: si comincia a settembre. Da solo.</p>
+        <p>Le fanno loro, come sempre: a settembre si svita il coperchio e si ricomincia dal n. 0001. Buone vacanze, Prof.</p>
       </div>`;
     }
 
@@ -833,17 +833,17 @@
       if (!mancanti(giorno)) {
         const letta = circolariLette.has(giorno);
         circolare = `<div class="circolare${letta ? " letta" : anima ? " entra" : ""}">
-          <b>CIRCOLARE N. ${100 + giorno - start} · ALL'ATTENZIONE DEL PROF</b>
+          <b>CIRCOLARE N. ${100 + giorno - start} · A TUTTI I DOCENTI</b>
           <p>${circolareDi(giorno)[0]}</p>
-          ${letta ? "<b>PRESA VISIONE ✓</b>" : `<button type="button" data-visione>Presa visione (sospiro)</button>`}
+          ${letta ? `<span class="timbro esente">PROF ESENTE</span><b>PASSA AL N. ${String(Math.max(1, raccolti(giorno))).padStart(4, "0")}</b><p>${circolareDi(giorno)[2]}</p>` : `<button type="button" data-visione>Sono esente</button>`}
         </div>`;
       }
       $("palco").innerHTML = `<div class="bacheca">${targaHtml()}<div class="righe">${gia}${righe}${circolare}</div>${vasoHtml(nelVaso - mancanti(giorno))}</div>`;
     }
 
     // ---- La mano di carte: tre titoli dei precari contro una carta sola ----
-    const partita = { mano: 1, fase: "attesa", vinte: 0, perse: 0 };
-    const manoPersa = () => partita.mano % 4 === 3;
+    const partita = { mano: 1, fase: "attesa", vinte: 0, respinte: 0 };
+    const manoMinistero = () => partita.mano % 4 === 3;
     const jollyDi = () => JOLLY[Math.floor(partita.mano / 4) % JOLLY.length];
     const titoloDi = (k) => TITOLI[(partita.mano * 3 + k) % TITOLI.length];
     const puntiMano = (quante) => Array.from({ length: quante }, (_, k) => titoloDi(k)[1]).reduce((x, y) => x + y, 0);
@@ -851,15 +851,15 @@
 
     function disegnaCarta(nelVaso) {
       const restano = TOTALE - nelVaso;
-      const visibili = Math.min(3, restano + (partita.fase === "vinta" ? 3 : 0));
+      const visibili = Math.min(3, restano + (partita.fase === "attesa" ? 0 : 3));
       const finita = !visibili;
-      const persa = partita.fase === "persa";
+      const esente = partita.fase === "esente";
       let mano = "";
       if (finita) {
         mano = "";
-      } else if (persa) {
+      } else if (esente) {
         const [nome, testo] = jollyDi();
-        mano = `<article class="jolly"><span>CARTA DEL MINISTERO</span><h3>${nome}</h3><p>${testo}</p></article>`;
+        mano = `<article class="jolly"><span>CARTA DEL MINISTERO</span><h3>${nome}</h3><p>${testo}</p><em class="timbro esente entra">ESENTE</em></article>`;
       } else {
         for (let k = 0; k < visibili; k++) {
           const [nome, punti, nota] = titoloDi(k);
@@ -875,18 +875,18 @@
       let azione;
       if (finita) azione = "";
       else if (partita.fase === "attesa") azione = `<p>I precari calano ${pt(puntiMano(visibili))}. Tocca a te.</p><button type="button" data-cala>Cala il ruolo</button>`;
-      else if (persa) azione = `<p>Il ruolo batte tutti. Tranne chi scrive le circolari.</p><button type="button" data-nuova>Incassa e gioca ancora</button>`;
-      else azione = `<p>Zero punti in graduatoria. Vince lo stesso.</p><button type="button" data-nuova>Nuova mano</button>`;
-      if (azione) azione += `<small>Mani vinte ${partita.vinte} · Perse contro il Ministero ${partita.perse}</small>`;
+      else if (esente) azione = `<p>Prof esente. ${jollyDi()[2]}</p><button type="button" data-nuova>Avanti un altro</button>`;
+      else azione = `<p>${pt(puntiMano(3))} contro zero. Ha vinto lo zero.</p><button type="button" data-nuova>Nuova mano</button>`;
+      if (azione) azione += `<small>Mani vinte ${partita.vinte} · Carte del Ministero respinte ${partita.respinte}</small>`;
       $("palco").innerHTML = finita
         ? `<div class="bacheca">${targaHtml()}${epilogoHtml()}${vasoHtml(nelVaso)}</div>`
         : `<div class="tavolo">
         <div class="mano">${mano}</div>
-        <article class="carta-ruolo${partita.fase === "vinta" && anima ? " pesa" : ""}${persa ? " battuta" : ""}">
+        <article class="carta-ruolo${partita.fase !== "attesa" && anima ? " pesa" : ""}">
           <div class="sigillo">DI<br>RUOLO</div>
           <h2>DI RUOLO</h2>
           <p>Fuori graduatoria,<br>dunque prima.</p>
-          <span class="peso">${persa ? "PESA COME LE ALTRE" : "PESA PIÙ DEL MAZZO"}</span>
+          <span class="peso">${esente ? "ESENTE DA TUTTO" : "PESA PIÙ DEL MAZZO"}</span>
         </article>
         ${vasoHtml(nelVaso)}
         <div class="azione">${azione}</div>
@@ -923,26 +923,26 @@
 
       if (vista === "bacheca") {
         $("titolo").innerHTML = "La <span>bacheca</span>";
-        $("intro").textContent = "Timbra la fila di oggi. Poi arriva la circolare, e quella è per te.";
+        $("intro").textContent = "Timbra la fila di oggi. Poi arriva la circolare: tu sei esente, loro no.";
         $("etichetta").textContent = "LA BACHECA";
         $("sottotitolo").textContent = "Loro scalano. Tu eri già arrivato.";
         const mancano = mancanti(giorno);
-        const n = incarichi().length;
+        const n = esenzioni().length;
         if (ultimoTimbro && mancano) $("frase").textContent = QUANDO_TIMBRI[ultimoTimbro % QUANDO_TIMBRI.length];
         else if (mancano) $("frase").textContent = mancano === 1 ? "Resta un timbro da dare." : `Oggi tocca a ${fmt(mancano)}. Il timbro ce l'hai tu.`;
         else if (nelVaso >= TOTALE) $("frase").textContent = "1.100 su 1.100. In sala professori si sente l'eco.";
-        else if (!circolariLette.has(giorno)) $("frase").textContent = "Fila sistemata. Ah no, c'è posta per te.";
-        else $("frase").textContent = `La targhetta non si è mossa. Pende solo un po': ${n} ${n === 1 ? "incarico" : "incarichi"}, zero euro.`;
+        else if (!circolariLette.has(giorno)) $("frase").textContent = "Fila sistemata. C'è una rogna in arrivo: non per te.";
+        else $("frase").textContent = `La targhetta non si è mossa. ${n} ${n === 1 ? "esenzione" : "esenzioni"}, zero sensi di colpa.`;
         disegnaBacheca(nelVaso, diOggi);
       } else {
         $("titolo").innerHTML = "La <span>carta</span>";
-        $("intro").textContent = "Loro calano titoli, anni e chilometri. Tu cali una carta sola. Quasi sempre basta.";
+        $("intro").textContent = "Loro calano titoli, anni e chilometri. Tu cali una carta sola. Basta sempre.";
         $("etichetta").textContent = "LA CARTA CHE NON SI BATTE";
-        $("sottotitolo").textContent = "Una carta. Batte tutto, o quasi.";
+        $("sottotitolo").textContent = "Una carta. Batte tutto. Anche il Ministero.";
         $("frase").textContent = nelVaso >= TOTALE
-          ? "Mazzo finito. Hai vinto tu. Adesso però sei solo al tavolo."
-          : partita.fase === "persa"
-            ? "Questa mano la vince il Ministero."
+          ? "Mazzo finito. Hai vinto tu. Loro hanno vinto l'esperienza."
+          : partita.fase === "esente"
+            ? "Il Ministero ci ha provato. Che carino."
             : partita.fase === "vinta"
               ? `Mazzo nel barattolo. Passa un giorno, ne mancano ${fmt(TOTALE - nelVaso)}.`
               : `Mano n. ${partita.mano}. In mano hai una carta sola.`;
@@ -980,14 +980,16 @@
       } else if ("visione" in b.dataset) {
         circolariLette.add(giorno);
         ultimoTimbro = 0;
-        suona("trap");
-        vibra([20, 40, 20]);
+        anima = true;
+        suona("stamp");
+        vibra(35);
       } else if ("cala" in b.dataset) {
         anima = true;
-        if (manoPersa()) {
-          partita.fase = "persa";
-          partita.perse += 1;
-          suona("storm");
+        if (manoMinistero()) {
+          partita.fase = "esente";
+          partita.respinte += 1;
+          giorno = Math.min(end, giorno + 1);
+          suona("stamp");
           vibra([60, 40, 90]);
         } else {
           partita.fase = "vinta";

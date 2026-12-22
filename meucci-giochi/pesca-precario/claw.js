@@ -30,91 +30,94 @@
   ];
 
   const TITLES = [
-    'Master da 1500 ore completato alle ore 23:58 della notte di scadenza.',
-    'Certificazione informatica di 4 domande con risposta multipla identica.',
-    'Certificazione C2 rilasciata da università telematica delle Svalbard.',
-    'Corso di perfezionamento avanzato sulla "Didattica della cattedra pieghevole".',
-    '24 CFU sudati due settimane prima che cambiassero di nuovo la legge.',
-    'Abilitazione CLIL conseguita parlando solo in dialetto catanese stretto.'
+    "Master da 1500 ore: 1.499 di pubblicità e una di quiz.",
+    "Cinque certificazioni informatiche. Per accendere il PC chiama il bidello.",
+    "Inglese C2 preso online alle Svalbard. Al bar indica col dito.",
+    "Perfezionamento in \"Didattica della cattedra pieghevole\". Si è chiusa durante l’esame.",
+    "24 CFU da 500 €. La legge è cambiata mentre usciva dal bancomat.",
+    "CLIL in catanese stretto. In italiano, qualche incertezza.",
+    "Tre lauree, due master e una sedia: quella del corridoio."
   ];
   const LOGISTICS = [
-    'Paternò–Acireale alle 06:45 con Fiat Panda a metano del 2004.',
-    '92 km di statale quotidiani con cantiere e senso unico alternato perenne.',
-    '2 pullman FCE e un monopattino elettrico per uno spezzone di 4 ore.',
-    'Pendolare dell’Etna: tiene sempre pala da neve e catene nel bagagliaio.',
-    'Co-titolare su 3 plessi diversi a 35 km di distanza l’uno dall’altro.',
-    'Divide il viaggio con colleghi che parlano solo di ricostruzione di carriera.'
+    "Paternò–Acireale alle 05:50. Lo stipendio finisce in benzina, il resto in caffè.",
+    "92 km per due ore: una è buco, l’altra è assemblea.",
+    "Dorme in macchina. La macchina ha più punteggio.",
+    "Catene da neve a bordo tutto l’anno. Anche in senso figurato.",
+    "Tre plessi. In tutti e tre credono che sia qui per la fotocopiatrice.",
+    "Divide la Panda con altri quattro. Insieme fanno mezza cattedra."
   ];
   const HOPES = [
-    'Crede davvero che quest’anno la 18 ore sotto casa esca al primo turno.',
-    'Aggiorna la casella PEC ogni 45 secondi anche durante i pranzi di famiglia.',
-    'Ha già comprato l’agenda scolastica nuova sperando nel sabato libero.',
-    'Prega ogni sera per una maternità fino al 30 giugno in un solo plesso.',
-    'Ha il terrore di essere scavallato da un ricorso cautelare al TAR alle 23:59.',
-    'Controlla l’albo pretorio alle 2 di notte con due caffè già in corpo.'
+    "Crede ancora alla 18 ore sotto casa. Non diteglielo voi.",
+    "Controlla la PEC ogni 45 secondi. La PEC ha cambiato indirizzo.",
+    "Ha comprato l’agenda fino a giugno. Da ottobre ci scrive la spesa.",
+    "Prega per una maternità altrui. Ha già mandato i fiori.",
+    "Dice «quest’anno è l’anno buono» dal 2009.",
+    "A Natale ha chiesto uno spezzone. Babbo Natale era davanti in graduatoria."
   ];
 
   const TANK_WHISPERS = [
-    'Ho fatto pure il CLIL!',
-    '24 CFU col sangue!',
-    'Anche 6 ore vanno bene!',
-    'Aggiorno la PEC!',
-    'Master 1500 ore!',
-    'Panda a metano pronta!',
-    'Niente sabato please…',
-    'Sotto casa stavolta!',
-    'Io porto anche la sedia.',
-    'La PEC tace. Troppo.',
-    'Ho il trolley in macchina.',
-    'Undici scuole, un badge.',
-    'Domani firmo. Credo.',
-    'Se ride la pinza, è un no.'
+    "Anche 6 ore! Anche 2! Anche 1!",
+    "Mi va bene lo sgabuzzino!",
+    "Prof, le lavo la Moke?",
+    "Le fotocopie le pago io!",
+    "Ho tre master e un trolley.",
+    "24 CFU col sangue!",
+    "Quest’anno è l’anno buono…",
+    "Se serve, faccio anche il bidello.",
+    "La PEC tace. Come sempre.",
+    "Undici scuole, zero amici.",
+    "Mi hanno detto «le faremo sapere».",
+    "Domani firmo. Lo dico da marzo.",
+    "Sto in piedi, non disturbo.",
+    "Scelga me! No, me!"
   ];
-  // Quando nella pinza c'e' il Prof, sono loro a guardare.
-  const SUSSURRI_AL_PROF = [
-    'Vuole il mio thermos, Prof?',
-    'Le presto le catene!',
-    'Ci si abitua, Prof.',
-    'Respiri. Poi compili.',
-    'La poltrona è libera?',
-    'Tranquillo: è solo un anno.'
+  // Quando l'incarico era del Prof e passa a uno di loro.
+  const SUSSURRI_ESENZIONE = [
+    'Ma toccava a lui!',
+    'Esente? E io?',
+    'Va bene, faccio tutto io.',
+    'Posso avere l’esenzione? No? Ok.',
+    'Grazie Prof, un onore!',
+    'Dà punteggio, almeno?'
   ];
 
   // Ricorso: l'unica cosa che si puo' fare mentre l'Algoritmo ha gia' deciso.
   const RICORSI_RESPINTI = [
-    'Ricorso respinto: mancava la marca da bollo.',
-    'Ricorso ricevuto. Udienza: marzo 2031.',
-    'Ricorso respinto: andava inviato ieri, a mano, da un’altra provincia.',
-    'Ricorso in lavorazione. L’ufficio riceve il mercoledì. Alcuni.',
-    'Ricorso respinto: il modulo era quello giusto, dell’anno scorso.'
+    "Ricorso respinto: mancava la marca da bollo. E un po’ di dignità.",
+    "Ricorso ricevuto. Udienza: marzo 2031. Porti una sedia.",
+    "Ricorso respinto. Il giudice ha riso, poi ha chiamato i colleghi.",
+    "Ricorso in lavorazione: ci hanno appoggiato sopra il caffè.",
+    "Ricorso respinto: il modulo era giusto. Era il precario, quello sbagliato."
   ];
   const RICORSI_ACCOLTI = [
-    'Ricorso ACCOLTO! Altra sede. Nessuno ha detto migliore.',
-    'Hai vinto! L’Algoritmo si corregge e sbaglia da un’altra parte.',
-    'Ricorso ACCOLTO! Si cambia casella. Il pedaggio resta tuo.'
+    "Ricorso ACCOLTO! Altra sede. Nessuno ha detto migliore.",
+    "Hai vinto! L’Algoritmo si corregge e ti fa male da un’altra parte.",
+    "Ricorso ACCOLTO! Si cambia casella. L’avvocato si tiene la Panda."
   ];
 
   const PROF_LINES = {
     idle: [
-      'Io il 31 agosto dormo sereno.',
-      'Prenditi un caffè, c’è tempo.',
-      'Guarda come sgomitano lì dentro.',
-      'Posto fisso vista mare.'
+      "A me il 27 arriva lo stipendio. A loro la PEC.",
+      "Agosto: io al mare, loro al patronato.",
+      "Lauree ovunque. Sedie, nessuna.",
+      "Io ho il posto fisso. Loro il posto in piedi.",
+      "Che ore sono? Ah già: a me non importa."
     ],
     aim: [
-      'Mira bene… tanto decide l’Algoritmo.',
-      'Poverino, ci spera davvero.',
-      'Quello ha pure speso 800 € di corso.'
+      "Prendi quello coi tre master. Fa più rumore.",
+      "Quello sorride. Ancora per poco.",
+      "Scegli pure: finisce male uguale.",
+      "Quello ha speso 800 € di corso. Adorabile."
     ],
     grab: [
-      'Preso! Vediamo se regge la pinza…',
-      'Occhio che sale verso la 18 ore!',
-      'Tieni il fiato…'
+      "Preso! Guarda come ci crede.",
+      "Sale, sale… che tenerezza.",
+      "Non dirgli niente, lascialo sperare."
     ],
     siren: [
-      'Ops! Troppa fortuna rilevata!',
-      'L’Algoritmo ha fatto due conti…',
-      'Eh no, la pinza è tarata da fiera!'
+      "Ops! Stava per andargli bene.",
+      "L’Algoritmo ha fatto due conti: i suoi.",
+      "Un precario felice? Il sistema non lo prevede."
     ],
     fakeoutWin: [
       'Ma dai?! Davvero sotto casa?!',
@@ -126,24 +129,25 @@
       'Il Ministero dà, il Ministero toglie.'
     ],
     afterDrop: [
-      'Ottima scelta, Algoritmo. Altro caffè!',
-      'Un altro giro, offro io.',
-      'E io intanto timbro alle 8 sotto casa.',
-      'Mandiamogli subito il decreto su WhatsApp!'
+      "Avanti un altro. Tanto ne ho 1.100.",
+      "Ha pure ringraziato. Commovente.",
+      "Saluta la Panda da parte mia.",
+      "Peccato. Io alle 14 sono a casa.",
+      "Mandagli il decreto. Così piange in PDF."
     ],
     preso: [
-      'Ehi! Io sono fuori concorso!',
-      'Fermi! Ho il caffè in mano!',
-      'Ma io ho il posto fisso!'
+      "Tocca a me? Sono esente.",
+      "Esente. Passi a quello dietro.",
+      "Ho la dispensa. È eterna."
     ],
     dopoPreso: [
-      'Il caffè è freddo. Anch’io.',
-      'Allora è così che ci si sente…',
-      'Da oggi porto io il caffè a loro.'
+      "Toccava a me. Che peccato, eh?",
+      "Glielo cedo volentieri. Tutto.",
+      "Non mi ringrazi. Anzi sì."
     ],
     finale: [
-      'Benvenuto, collega! Il caffè lo offro io.',
-      'Ce l’ha fatta. E sa pure usare la LIM.'
+      "Di ruolo pure tu? Allora il caffè lo paghi tu.",
+      "Benvenuto. Ora puoi ridere degli altri."
     ]
   };
 
@@ -161,7 +165,7 @@
       chute: 1,
       rarity: 'COMUNE',
       title: 'Spezzone 4+6+8h su 3 comuni di montagna',
-      shortLine: '3 comuni in 5 giorni con buco di 3 ore tra un plesso e l’altro.',
+      shortLine: 'Tre comuni, cinque giorni e nessuno che ricordi il tuo nome.',
       decreeText: 'Si assegna la prestigiosa cattedra oraria esterna 4h + 6h + 8h distribuita su tre comuni non collegati da mezzi pubblici, con finestra panoramica di 3 ore in auto alla 3ª ora.'
     },
     {
@@ -169,8 +173,8 @@
       chute: 1,
       rarity: 'COMUNE',
       title: 'Spezzone 6 ore con 4 ore di buco al giorno',
-      shortLine: 'Entri alle 8, esci alle 14, ma lavori solo due ore.',
-      decreeText: 'Assegnazione di spezzone da 6 ore settimanali strategicamente piazzate alla 1ª ora e alla 6ª ora di lunedì, mercoledì e sabato. Parcheggio non incluso.'
+      shortLine: 'Sei ore a scuola, due pagate. Le altre sono arredamento.',
+      decreeText: 'Assegnazione di spezzone da 6 ore settimanali strategicamente piazzate alla 1ª ora e alla 6ª ora di lunedì, mercoledì e sabato. Parcheggio non incluso. Dignità neppure.'
     },
     {
       id: 'spezzone_lunedi_sabato',
@@ -185,7 +189,7 @@
       chute: 2,
       rarity: 'COMUNE',
       title: '115 km di tornanti · Catene a bordo obbligatorie',
-      shortLine: 'Sede vista cratere, partenza alle 05:50 con la Panda a metano.',
+      shortLine: 'Sede vista cratere. Il cratere ha più colleghi.',
       decreeText: 'Nomina annuale fino al 30 giugno presso istituto montano a 115 km dall’abitazione. Richiesti pneumatici termici da settembre a maggio e thermos da un litro.'
     },
     {
@@ -193,15 +197,15 @@
       chute: 2,
       rarity: 'COMUNE',
       title: '94 km su statale con semaforo di cantiere perenne',
-      shortLine: '18 minuti di rosso alternato alle 7 del mattino garantiti.',
-      decreeText: 'Trasferta quotidiana lungo la statale con tre cantieri ANAS permanenti e galleria a senso unico alternato. Rimborso chilometrico: una pacca sulla spalla.'
+      shortLine: '18 minuti di semaforo rosso: il contratto più lungo che hai.',
+      decreeText: 'Trasferta quotidiana lungo la statale con tre cantieri ANAS permanenti e galleria a senso unico alternato. Rimborso chilometrico: una pacca sulla spalla, ma da restituire a giugno.'
     },
     {
       id: 'curve_isola',
       chute: 2,
       rarity: 'EPICA',
       title: 'Plesso con aliscafo delle 06:15 (salvo mare mosso)',
-      shortLine: 'Se tira scirocco resti a dormire in sala professori.',
+      shortLine: 'Se tira scirocco dormi in sala professori. Sul pavimento: il divano è di ruolo.',
       decreeText: 'Assegnazione d’ufficio con traversata mattutina obbligata. In caso di mare forza 5 è prevista l’ospitalità gratuita sullo sgabuzzino delle risme A4.'
     },
     {
@@ -209,7 +213,7 @@
       chute: 3,
       rarity: 'COMUNE',
       title: 'Supplenza di 2 giorni con 4 Consigli di Classe',
-      shortLine: 'Prendi servizio giovedì, fai 6 ore di riunioni venerdì, saluti sabato.',
+      shortLine: 'Giovedì ti presenti, venerdì verbalizzi, sabato chi eri?',
       decreeText: 'Supplenza breve di 48 ore comprensiva di 4 Consigli di Classe pomeridiani, verbalizzazione straordinaria e recupero chiavi della LIM guasta.'
     },
     {
@@ -225,7 +229,7 @@
       chute: 3,
       rarity: 'RARA',
       title: 'Supplenza “fino al rientro del titolare” (rientra lunedì)',
-      shortLine: 'Il tempo di imparare i nomi della 2ªB ed è già finita.',
+      shortLine: 'Hai imparato i nomi di tutta la 2ª B. Loro il tuo no.',
       decreeText: 'Incarico fino ad avente diritto con rientro improvviso del titolare previsto fra esattamente tre giorni lavorativi, giusto dopo che hai comprato i libri.'
     },
     {
@@ -249,52 +253,51 @@
       chute: 0,
       rarity: 'LEGGENDARIA 0,0%',
       title: '18 ore sotto casa · Ruolo, stavolta davvero',
-      shortLine: 'È successo. L’Algoritmo sta cercando il responsabile.',
-      decreeText: 'Vista la pazienza, visti i chilometri e finite le altre caselle, si assegna la cattedra intera sotto casa, sabato libero. Primo incarico: coordinatore della 2ª B.',
+      shortLine: 'È successo. L’Algoritmo sta cercando il colpevole.',
+      decreeText: 'Vista la pazienza, visti i chilometri e finite le altre caselle, si assegna la cattedra intera sotto casa, sabato libero. Da oggi la S.V. è esente e può ridere degli altri 1.099, con decorrenza immediata.',
       finale: true
     },
     {
       id: 'prof_dimensionamento',
       chute: 2,
-      rarity: 'BOOMERANG',
+      rarity: 'ESENZIONE',
       prof: true,
-      title: 'Dimensionamento: il posto fisso si sposta di 115 km',
-      shortLine: 'Fisso è fisso. È la scuola che si è mossa.',
-      decreeText: 'Due istituti diventano uno e il docente in più è quello col caffè in mano. Il posto resta fisso, in cima alla montagna. Le catene può chiederle a un precario: ne ha di scorta.'
+      title: 'Dimensionamento: qualcuno va a 115 km. Il Prof è esente',
+      shortLine: 'Toccava al Prof. Il Prof ha mostrato la targhetta.',
+      decreeText: 'Due istituti diventano uno e un docente è di troppo. Il docente di ruolo è esente per nascita, dunque in montagna ci va la S.V., che non aveva impegni. Né li avrà.'
     },
     {
       id: 'prof_sostituzioni',
       chute: 3,
-      rarity: 'BOOMERANG',
+      rarity: 'ESENZIONE',
       prof: true,
-      title: 'Sesta ora di sostituzione, tutti i giorni',
-      shortLine: 'I supplenti erano finiti. Li avevi pescati tutti tu.',
-      decreeText: 'Esauriti i supplenti nella teca, le ore scoperte passano al docente di ruolo più vicino alla macchinetta. Si presenti in 2ª B con un gesso e molta calma.'
+      title: 'Sesta ora del Prof, tutti i giorni, al posto del Prof',
+      shortLine: 'Lui va a pranzo. Tu vai in 2ª B.',
+      decreeText: 'Il docente di ruolo è esente dalla sesta ora perché alla sesta ora ha fame. La copre la S.V., che la fame la conosce già. Portare un gesso: a scuola sono finiti.'
     },
     {
       id: 'prof_incarichi',
       chute: 1,
-      rarity: 'BOOMERANG',
+      rarity: 'ESENZIONE',
       prof: true,
-      title: 'Coordinatore, verbalista e referente di tutto',
-      shortLine: 'Una cattedra sola, nove incarichi, zero euro.',
-      decreeText: 'Si assegnano al docente di ruolo: coordinamento, verbali, orario, fotocopie, open day e chiavi del laboratorio. L’incarico è volontario. Il volontario è già stato scelto.'
+      title: 'Nove incarichi del Prof, zero euro, tutti tuoi',
+      shortLine: 'Il Prof firma. Tu fai.',
+      decreeText: 'Coordinamento, verbali, orario, fotocopie, open day e caffè del Prof passano alla S.V. Il compenso resta al Prof, che è esente anche dall’imbarazzo. Zucchero: uno e mezzo.'
     }
   ];
 
-  // Album: le cattedre dei precari, i boomerang sul Prof e, solo alla fine, quella buona.
-  const PROF_STATI = ['PERDENTE POSTO', 'IN BILICO', 'DA RIVEDERE'];
+  // Album: le cattedre dei precari, gli incarichi scaricati dal Prof e, solo alla fine, quella buona.
   const vista = o => stats.unlocked[o.id] > 0;
   const comode = () => stats.unlocked.ruolo_subito || 0;
   const albumPronto = () => OUTCOMES.every(o => o.finale || vista(o));
   function timbroDecreto(d) {
     if (d.outcome.finale) return 'IMMISSIONE IN RUOLO';
-    if (d.outcome.prof) return 'TOCCA ANCHE A TE';
+    if (d.outcome.prof) return 'AL POSTO DEL PROF';
     return d.isRettifica ? 'RETTIFICATO D’UFFICIO' : 'ASSEGNATO D’UFFICIO';
   }
   function firmaDecreto(d) {
-    if (d.outcome.finale) return 'Benvenuto fra noi. Il caffè lo offre il collega di ruolo.';
-    if (d.outcome.prof) return 'Con affetto, i precari.';
+    if (d.outcome.finale) return 'Benvenuto fra noi. Il caffè, stavolta, lo paghi tu.';
+    if (d.outcome.prof) return 'Con affetto, il collega esente. Grazie, eh.';
     return 'Con affetto, il collega di ruolo · Posto fisso al sicuro.';
   }
 
@@ -1078,7 +1081,6 @@
     round(ctx, 20, -22, 12, 24, 5, '#84343e', '#3b1116', 1.6);
     round(ctx, -24, -12, 48, 16, 6, '#84343e', '#3b1116', 1.6);
 
-    if (!state.isProf) {
     // Trousers & loafers
     round(ctx, -12, -6, 10, 12, 3, '#1d2d3a', '#0c151d', 1.2);
     round(ctx, 2, -6, 10, 12, 3, '#1d2d3a', '#0c151d', 1.2);
@@ -1173,15 +1175,6 @@
       ctx.quadraticCurveTo(sx + wave, sy - 6, sx - wave * 0.6, sy - 12);
       ctx.stroke();
     }
-    } else {
-      // La poltrona senza Prof: resta il cartello.
-      ctx.save();
-      ctx.rotate(-0.07);
-      round(ctx, -23, -34, 46, 20, 3, '#f4efe2', '#8a6428', 1.4);
-      txt(ctx, 'TORNO', 0, -25.5, 8, '#8a2433', 'center', 'ui-monospace, monospace', 900);
-      txt(ctx, 'SUBITO', 0, -17, 8, '#8a2433', 'center', 'ui-monospace, monospace', 900);
-      ctx.restore();
-    }
     ctx.restore();
 
     // Prof Speech Bubble
@@ -1215,8 +1208,8 @@
         brass.addColorStop(1, '#8d6424');
         round(ctx, v.x + 16, plaqueY, v.w - 32, 82, 9, brass, '#5c4216', 2);
         txt(ctx, 'POSTO FISSO', v.x + v.w / 2, plaqueY + 23, 10, '#2a1c08', 'center', 'ui-monospace, monospace', 800);
-        txt(ctx, state.isProf ? 'VACANTE' : 'AL SICURO', v.x + v.w / 2, plaqueY + 46, 19, '#1c1204', 'center', 'system-ui, sans-serif', 900);
-        txt(ctx, state.isProf ? 'Loro guardano. Tu dondoli.' : 'Tu guardi. Loro sgomitano.', v.x + v.w / 2, plaqueY + 67, 10.5, '#3b280b', 'center', 'system-ui, sans-serif', 700);
+        txt(ctx, state.isProf ? 'ESENTE' : 'AL SICURO', v.x + v.w / 2, plaqueY + 46, 19, '#1c1204', 'center', 'system-ui, sans-serif', 900);
+        txt(ctx, state.isProf ? 'Da tutto. Per sempre.' : 'Tu guardi. Loro sgomitano.', v.x + v.w / 2, plaqueY + 67, 10.5, '#3b280b', 'center', 'system-ui, sans-serif', 700);
       }
     }
 
@@ -1348,7 +1341,7 @@
         ctx,
         state.phase === 'fakeoutEject' || state.phase === 'fakeoutPause'
           ? '⚠ RETTIFICA D’UFFICIO MIM!'
-          : state.isProf ? '⚠ ANOMALIA: TROPPA CALMA!' : '⚠ ANOMALIA: TROPPA FORTUNA!',
+          : state.isProf ? 'PROF ESENTE: AVANTI UN ALTRO' : '⚠ ANOMALIA: TROPPA FORTUNA!',
         mq.x + mq.w / 2,
         mq.y + mq.h * 0.68,
         isMobile ? 16 : 18,
@@ -1810,21 +1803,12 @@
     return pool[Math.floor(Math.random() * pool.length)] || OUTCOMES[0];
   }
 
-  // Il Prof entra nella pinza con giacca verde e tempie grigie, e la poltrona resta vuota.
-  function makeProf() {
-    return Object.assign(makePerson(), {
-      name: 'Il Prof di ruolo', generatedName: 'Il Prof di ruolo', customName: 'IL PROF!',
-      woman: false, variant: 0, color: '#2f5e53', hair: '#38362f', skin: '#f4c99a',
-      cls: 'Di ruolo · Fuori concorso', score: 'non pervenuto', pos: 'credeva di essere fuori'
-    });
-  }
-
   // Decide che cosa succede in questa pescata. Le caselle mancanti dell'album escono piu' spesso.
   function planCatch() {
     dropsCount += 1;
     sinceProf += 1;
     state.isFinale = !comode() && albumPronto();
-    state.isProf = !state.isFinale && !customColleague && (dropsCount === 3 || (sinceProf >= 4 && Math.random() < 0.3));
+    state.isProf = !state.isFinale && (dropsCount === 3 || (sinceProf >= 4 && Math.random() < 0.3));
     state.isFakeout = state.isFinale || (!state.isProf && ((!seenFakeout && dropsCount >= 5) || Math.random() < 0.12));
     if (state.isFakeout && !state.isFinale) seenFakeout = true;
     if (state.isFinale) {
@@ -1939,7 +1923,7 @@
     const g = layout();
     state.clawY = g.railY + 46;
 
-    if (!wasProf && !wasFinale) stats.infrante += 1;
+    if (!wasFinale) stats.infrante += 1;
     stats.unlocked[outcome.id] = (stats.unlocked[outcome.id] || 0) + 1;
     saveStats();
     renderScoreboard();
@@ -1960,16 +1944,16 @@
     };
     renderDecree();
     setStatus('● ALGORITMO MIM v0.9b · PRONTO');
-    setProfMood(wasProf ? 'shocked' : isRettifica ? 'evilLaugh' : 'amused', 2.8);
+    setProfMood(wasProf || isRettifica ? 'evilLaugh' : 'amused', 2.8);
     setProfBubble(wasFinale ? 'finale' : wasProf ? 'dopoPreso' : isRettifica ? 'rettifica' : 'afterDrop');
-    if (wasFinale) toast(`${lastDecree.person.name} è DI RUOLO! 18 ore, sotto casa, sabato libero. Applausi.`);
-    else if (wasProf) toast(`Il Prof → ${lastDecree.chute.code}! Il decreto stavolta è per te.`);
+    if (wasFinale) toast(`${lastDecree.person.name} è DI RUOLO! 18 ore sotto casa. Gli altri 1.099 applaudono a denti stretti.`);
+    else if (wasProf) toast(`Toccava al Prof, esente. ${lastDecree.person.name} → ${lastDecree.chute.code}!`);
     else if (!wasFinale && albumPronto() && !comode()) toast('Album pieno, manca solo la cattedra buona. Pesca ancora una volta…');
     else toast(isRettifica
       ? `RETTIFICA D'UFFICIO! ${lastDecree.person.name} spedito a ${lastDecree.chute.code}!`
       : `${lastDecree.person.name} → ${lastDecree.chute.code}! Decreto pronto sotto.`);
 
-    if (p && p.customName && !wasProf) {
+    if (p && p.customName) {
       customColleague = '';
       targetedId = null;
       if (btnClearNomina) btnClearNomina.hidden = true;
@@ -2004,7 +1988,7 @@
       const rp = tankPeople[Math.floor(Math.random() * tankPeople.length)];
       tankWhisper = {
         personId: rp.id,
-        text: (lista => lista[Math.floor(Math.random() * lista.length)])(state.isProf ? SUSSURRI_AL_PROF : TANK_WHISPERS),
+        text: (lista => lista[Math.floor(Math.random() * lista.length)])(state.isProf ? SUSSURRI_ESENZIONE : TANK_WHISPERS),
         timer: state.isProf ? 2.4 : 3.8
       };
     }
@@ -2089,13 +2073,11 @@
       }
       if (state.clawY >= targetY || (candidate && state.clawY >= candidate.y - 42)) {
         planCatch();
-        const caught = state.isProf ? makeProf() : candidate || makePerson();
-        if (!state.isProf) {
-          const idx = tankPeople.indexOf(caught);
-          const template = { homeX: caught.homeX, homeY: caught.homeY, layer: caught.layer };
-          if (idx >= 0) tankPeople.splice(idx, 1);
-          replaceSlotWithNewPrecario(template);
-        }
+        const caught = candidate || makePerson();
+        const idx = tankPeople.indexOf(caught);
+        const template = { homeX: caught.homeX, homeY: caught.homeY, layer: caught.layer };
+        if (idx >= 0) tankPeople.splice(idx, 1);
+        replaceSlotWithNewPrecario(template);
 
         caught.dangling = true;
         caught.startled = true;
@@ -2110,11 +2092,11 @@
         window.ClawAudio?.play('grab');
         haptic([25, 20]);
         if (state.isProf) {
-          addGag('MA… SEI TU!', state.clawX + 24, state.clawY - 12, '#ff8d96', 1.3);
+          addGag('PROF ESENTE!', state.clawX + 24, state.clawY - 12, '#d9f482', 1.3);
           setProfBubble('preso');
           tankWhisper.timer = 0;
-          if (statRuoloEl) statRuoloEl.textContent = PROF_STATI[dropsCount % PROF_STATI.length];
-          toast('Un momento… la pinza ha preso IL PROF! La poltrona è vuota.');
+          if (statRuoloEl) statRuoloEl.textContent = 'ESENTE';
+          toast(`Toccava al Prof di ruolo. È esente: ci va ${caught.name}.`);
         } else {
           addGag('PRESO!', caught.x + 24, state.clawY - 12, '#d9f482', 0.85);
           setProfBubble('grab');
@@ -2150,7 +2132,7 @@
       if (state.clawY <= topY) {
         state.phase = 'carry';
         state.timer = 0;
-        toast(state.isProf ? 'Il Prof saluta dall’alto. I precari guardano, educati.' : 'Ci siamo quasi… 18 ore sotto casa?!');
+        toast(state.isProf ? 'Il Prof beve il caffè. L’altro sale al posto suo.' : 'Ci siamo quasi… 18 ore sotto casa?!');
       }
       return;
     }
@@ -2183,9 +2165,9 @@
           emitSparks(state.clawX, g.railY + 4, 12);
           addGag('BZZT!', state.clawX + 26, state.clawY - 8, '#ff8d96', 0.85);
           window.ClawAudio?.play('siren');
-          setStatus(state.isProf ? '⚠ ANOMALIA: TROPPA TRANQUILLITÀ RILEVATA!' : '⚠ ANOMALIA: TROPPA FORTUNA RILEVATA!', true);
+          setStatus(state.isProf ? '✓ ESENZIONE DEL PROF RICONOSCIUTA' : '⚠ ANOMALIA: TROPPA FORTUNA RILEVATA!', true);
           setProfBubble(state.isProf ? 'preso' : 'siren');
-          toast(state.isProf ? '⚠ ANOMALIA! Troppa tranquillità rilevata nel docente di ruolo!' : '⚠ ANOMALIA! Troppa fortuna rilevata dall’Algoritmo!');
+          toast(state.isProf ? 'Esenzione del Prof confermata! L’incarico passa a chi non può dire di no.' : '⚠ ANOMALIA! Troppa fortuna rilevata dall’Algoritmo!');
         }
       } else if (Math.abs(dx) < 3) {
         state.clawX = destX;
@@ -2412,10 +2394,10 @@
       top.append(pill, cnt);
 
       const h4 = document.createElement('h4');
-      h4.textContent = unlocked ? o.title : o.finale ? '18 ore sotto casa · Ruolo' : o.prof ? 'Boomerang misterioso' : `Cattedra misteriosa (${CHUTES[o.chute].short})`;
+      h4.textContent = unlocked ? o.title : o.finale ? '18 ore sotto casa · Ruolo' : o.prof ? 'Incarico scaricato dal Prof' : `Cattedra misteriosa (${CHUTES[o.chute].short})`;
 
       const desc = document.createElement('p');
-      desc.textContent = unlocked ? o.shortLine : o.finale ? 'Esce solo ad album completo. Dicono.' : o.prof ? 'Ogni tanto la pinza sbaglia bersaglio.' : 'Pesca nello scivolo corrispondente per sbloccare.';
+      desc.textContent = unlocked ? o.shortLine : o.finale ? 'Esce solo ad album completo. Dicono.' : o.prof ? 'Toccherebbe al Prof. Ma il Prof è esente.' : 'Pesca nello scivolo corrispondente per sbloccare.';
 
       card.append(top, h4, desc);
       grid.appendChild(card);
