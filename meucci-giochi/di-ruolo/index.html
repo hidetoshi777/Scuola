@@ -10,7 +10,7 @@
   <meta property="og:title" content="Di ruolo · La bacheca e la carta">
   <meta property="og:description" content="Timbra la fila del giorno, poi passa la circolare a un precario: tu sei esente. A carte il ruolo batte tutti.">
   <meta property="og:url" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/di-ruolo/">
-  <meta property="og:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/di-ruolo/copertina.jpg?v=3">
+  <meta property="og:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/di-ruolo/copertina.jpg?v=4">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <style>
@@ -223,7 +223,7 @@
     }
     .riga.attesa { opacity: .72; }
     .riga.oggi { outline: 2px solid var(--lime); outline-offset: 1px; }
-    /* Ritratti dei precari: gli stessi modelli 3D di Meucci Slug, inquadrati sul viso. */
+    /* Fototessere dei precari, rese in Blender (meucci-slug/_blender/ritratti.py). */
     .foto {
       width: 40px;
       height: 40px;
@@ -231,8 +231,8 @@
       border-radius: 6px;
       border: 1px solid #b9ae95;
       background-color: var(--sfondo, #9fb6c4);
-      background-image: url("../meucci-slug/assets/precari-3d.png");
-      background-size: var(--fs) auto;
+      background-image: url("ritratti.webp?v=1");
+      background-size: 400% 200%;
       background-position: var(--fx) var(--fy);
     }
     button.riga {
@@ -416,7 +416,7 @@
     }
     .mini .angolo { font: 800 12px ui-monospace, monospace; color: #9a3d4e; }
     .mini strong { margin: auto 0; font-size: 16px; line-height: 1.15; letter-spacing: -0.3px; }
-    .mini .foto { width: 86px; align-self: center; height: 62px; background-size: var(--gs) auto; background-position: var(--gx) var(--gy); margin-top: 6px; }
+    .mini .foto { width: 66px; align-self: center; height: 66px; margin-top: 6px; }
     .mini .punti { font: 800 12px/1.25 ui-monospace, monospace; color: #355849; }
     .mini.entra { animation: cala .4s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: var(--ritardo); }
     .mini.via { animation: spazzata .7s ease-in both; animation-delay: var(--ritardo); }
@@ -769,19 +769,10 @@
     const circolareDi = (day) => CIRCOLARI[(((day - start) % CIRCOLARI.length) + CIRCOLARI.length) % CIRCOLARI.length];
     const esenzioni = () => [...new Set([...circolariLette].map((day) => circolareDi(day)[1]))];
 
-    // Inquadra il viso di uno dei tre modelli nel foglio degli sprite (4 colonne x 3 righe).
+    // Otto fototessere nel foglio ritratti.webp (4 colonne x 2 righe).
     function foto(n) {
-      const riga = n % 3;
-      const colonna = Math.floor(n / 3) % 2;
-      const centro = [77, 72, 66][riga];
-      // Il modello col berretto va ingrandito: sotto il mento ha un tubo che qui non c'entra.
-      const taglio = (largo, zoom) => {
-        const z = zoom * (riga === 1 ? 1.24 : 1);
-        return [512 * z, largo / 2 - (colonna * 128 + centro) * z, -(riga * 128 + 5) * z].map((v) => `${v.toFixed(1)}px`);
-      };
-      const [fs, fx, fy] = taglio(40, 0.62);
-      const [gs, gx, gy] = taglio(86, 1);
-      return `<span class="foto" aria-hidden="true" style="--sfondo:${SFONDI[n % SFONDI.length]};--fs:${fs};--fx:${fx};--fy:${fy};--gs:${gs};--gx:${gx};--gy:${gy}"></span>`;
+      const r = (n * 3) % 8;
+      return `<span class="foto" aria-hidden="true" style="--sfondo:${SFONDI[n % SFONDI.length]};--fx:${(r % 4) * 100 / 3}%;--fy:${Math.floor(r / 4) * 100}%"></span>`;
     }
 
     function targaHtml() {
