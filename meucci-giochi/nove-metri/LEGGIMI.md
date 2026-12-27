@@ -2,7 +2,7 @@
 
 Gioco d'incastro satirico: dieci mesi da supplente al Nord in una stanza che si restringe. Quello che non ci sta resta in corridoio ed è perso.
 
-- `dati.js` testi, oggetti, stanze, mesi, sedi, imprevisti, gruppo, annuncio, finali. Per cambiare una battuta si tocca solo questo.
+- `dati.js` testi, oggetti, stanze, mesi, sedi, imprevisti, annuncio, finali. Per cambiare una battuta si tocca solo questo.
 - `regole.js` regole senza schermo (posto, impilare, conti, finali).
 - `gioco.js` disegno su canvas, dita, pagine. `suoni.js` suoni sintetizzati. `stile.css` aspetto.
 - `prove/anni.js` gioca anni interi con strategie diverse: `node prove/anni.js [nome] [milano|pianura|monte]`.
@@ -17,3 +17,5 @@ Nei testi i segnaposto `{arancin}`, `{coinq}`, `{quota}` eccetera li riempie `RE
 Imprevisti a metà mese: ottobre (secchio), novembre (collegio), febbraio (mamma), maggio (visita).
 A fine anno `annuncio()` disegna l'immagine da mandare ai colleghi con la stanza vera del giocatore.
 I mobili si girano da soli verso il muro (`versoLungo`, `orienta`); chi li gira a mano comanda.
+Per togliere un mobile già messo: un tocco e «Togli», oppure trascinarlo sul foglio (o Canc).
+Se aggiungi elementi all'HTML, mettili anche nell'elenco in cima a `gioco.js` che ricarica le pagine vecchie rimaste in memoria.

@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   /* Il browser può tenere in memoria la pagina di una versione precedente e prendere i file nuovi: allora la si ricarica, una volta sola. */
-  if (['bivio', 'convoca', 'lente', 'barra', 'finale'].some((id) => !document.getElementById(id))) {
+  if (['bivio', 'convoca', 'lente', 'barra', 'finale', 'togli', 'cestino'].some((id) => !document.getElementById(id))) {
     if (!/[?&]nuova=/.test(location.search)) location.replace(location.pathname + '?nuova=' + Date.now());
     return;
   }
@@ -15,7 +15,7 @@
   let sporco = true;
   const atlante = immagine('atlante'), stanze = {};
   const stanza = (n) => stanze[n] || (stanze[n] = immagine('st_' + n));
-  let parte = 'arancino', s = null, fase = 'inizio', vista = null, meta = { k: 1, x: 0, y: 0 }, zoom = { z: 1, x: 0, y: 0 }, preso = null, buio = 0, buioA = 0, dpr = 1, largo = 0, alto = 0, scossa = null;
+  let parte = 'arancino', s = null, fase = 'inizio', vista = null, meta = { k: 1, x: 0, y: 0 }, zoom = { z: 1, x: 0, y: 0 }, preso = null, scelto = null, buio = 0, buioA = 0, dpr = 1, largo = 0, alto = 0, scossa = null;
   const euro = (v) => v.toLocaleString('it-IT').replace('-', '−') + ' €';
   const segno = (v, dopo = '') => (v > 0 ? '+' : '−') + Math.abs(v).toLocaleString('it-IT') + dopo;
 
@@ -138,6 +138,7 @@
       for (let x = 0; x < st.w; x++) for (let y = 0; y < st.d; y++) if (!R.mappa(s, via).terra[x + ',' + y]) rombo(g, x + 0.04, y + 0.04, 0.92, 0.92, 0, 'rgba(255,255,255,.16)');
       if (preso.q && !preso.q.su) rombo(g, preso.q.x, preso.q.y, w, d, 0, 'rgba(60,220,130,.55)');
     }
+    if (scelto && s.posti[scelto] && !preso && !s.posti[scelto].su) { const p = s.posti[scelto], [w, d] = R.lati(scelto, p.r); rombo(g, p.x, p.y, w, d, 0, 'rgba(255,255,255,.5)'); }
     if (atlante.complete && atlante.naturalWidth) {
       for (const id of terra) { const p = s.posti[id]; sagoma(g, veste(id), p.r, p.x, p.y, 0, 's'); }
       const ombraPreso = preso && preso.q ? preso : null;
@@ -156,7 +157,7 @@
       }
       if (fase === 'notte' && !dormeSulLetto() && !s.posti.sedia && s.stanza !== 'trolley' && R.portaDi(s)) { const [x, y] = R.portaDi(s); sagoma(g, 'in_piedi', 0, x, y, 0, 's'); sagoma(g, 'in_piedi', 0, x, y, 0, 'o'); }
     }
-    goccia(g, t);
+    postoTogli(); goccia(g, t);
     c.drawImage(tela2, 0, 0);
     if (buio > 0.01) notteFonda(t);
 
@@ -224,6 +225,7 @@
     };
     const o = O[preso.id], lungo = o.w !== o.d, versi = (z) => { if (!lungo || preso.mano) return [preso.r]; const [x, y] = pianta(preso.px, preso.py, z), r = R.versoLungo(s, preso.id, x, y, preso.r); return [r, r ? 0 : 1]; };
     preso.q = null;
+    if (preso.fuori) return;
     if (o.su) for (const id of ordine(Object.keys(s.posti).filter((n) => !s.posti[n].su && O[n].regge && n !== preso.id)).reverse()) {
       const piano = s.posti[id].r, altri = lungo && !preso.mano ? [piano, piano ? 0 : 1] : [preso.r];
       for (const r of altri) if (!preso.q) preso.q = prova(O[id].regge, id, r);
@@ -236,24 +238,39 @@
       if (prima) s.posti[preso.id] = prima; else delete s.posti[preso.id];
     }
   }
+  /* Un tocco su un mobile lo sceglie: compare «Togli». Trascinandolo, il foglio diventa il corridoio in cui lasciarlo. */
+  function scegli(id) { scelto = id; $('togli').hidden = !id; if (id) $('togli').setAttribute('aria-label', 'Togli ' + R.dico(s, O[id].nome)); sporco = true; }
+  function via_(id) {
+    if (!s.posti[id] || O[id].fisso || fase !== 'sistema') return;
+    const n = 1 + R.sopraA(s, id).length; R.togli(s, id); scegli(null); suoni.gira(); corridoio();
+    dici(n > 1 ? `Di nuovo fuori, con quello che c'era sopra.` : `${R.dico(s, O[id].nome)}: di nuovo fuori.`);
+  }
+  const sulFoglio = (e) => { const q = $('foglio').getBoundingClientRect(); return e.clientX >= q.left && e.clientY >= q.top; };
+  function postoTogli() {
+    if (!scelto || !s.posti[scelto]) return;
+    const p = s.posti[scelto], [w, d] = R.lati(scelto, p.r), b = $('togli'), m = chiave(veste(scelto), p.r).o, z = p.su ? O[p.su].regge : 0;
+    const x = sx(p.x + w / 2, p.y + d / 2), y = sy(p.x, p.y, z) - m[5] * vista.k, sopra = telefono() ? 98 : 12;
+    b.style.transform = `translate(${Math.round(Math.max(8, Math.min(largo - b.offsetWidth - 8, x - b.offsetWidth / 2)))}px, ${Math.round(Math.max(sopra, y - 50))}px)`;
+  }
   function muovi(e) {
     if (!preso || e.pointerId !== preso.dito) return;
     [preso.px, preso.py] = punto(e);
     preso.px += preso.dx; preso.py += preso.dy;
-    if (!preso.mosso && Math.hypot(e.clientX - preso.x0, e.clientY - preso.y0) > 7) { preso.mosso = true; tela.classList.add('preso'); }
-    cerca(); sporco = true;
+    if (!preso.mosso && Math.hypot(e.clientX - preso.x0, e.clientY - preso.y0) > 7) { preso.mosso = true; tela.classList.add('preso'); scegli(null); dici(''); if (s.posti[preso.id]) corpo.classList.add('toglie'); }
+    preso.fuori = preso.mosso && sulFoglio(e); $('cestino').classList.toggle('sopra', preso.fuori); cerca(); sporco = true;
   }
   function lascia(e) {
     if (!preso || e.pointerId !== preso.dito) return;
-    const p = preso; tela.classList.remove('preso');
-    if (!p.mosso) { preso = null; giraOgg(p.id); return; }
+    const p = preso; tela.classList.remove('preso'); corpo.classList.remove('toglie');
+    if (!p.mosso) { preso = null; giraOgg(p.id); scegli(s.posti[p.id] ? p.id : null); return; }
     if (e.type === 'pointercancel') { preso = null; sporco = true; return; }
+    if (p.fuori && s.posti[p.id]) { preso = null; via_(p.id); return; }
     const g = p.q && R.metti(s, p.id, p.q.x, p.q.y, p.r, p.mano);
     preso = null; sporco = true;
     if (g) suoni.posa();
     else {
       const q = tela.getBoundingClientRect(), im = ST[s.stanza], fuori = e.clientX > q.right || e.clientY > $('foglio').getBoundingClientRect().top && telefono() || e.clientY > q.bottom || Math.abs(e.clientX - q.left - vista.x - (im.l / 2 - im.ox) * vista.k) > im.l * vista.k * 0.52;
-      if (fuori && s.posti[p.id]) { R.togli(s, p.id); suoni.gira(); } else { suoni.no(); if (!s.posti[p.id]) dici(p.id === 'secchio' ? 'La goccia cade da un\'altra parte.' : p.id === 'mamma' ? 'La mamma vuole il letto. Sgombro.' : 'Lì non ci sta.'); }
+      if (fuori && s.posti[p.id]) { via_(p.id); return; } else { suoni.no(); if (!s.posti[p.id] && !p.fuori) dici(p.id === 'secchio' ? 'La goccia cade da un\'altra parte.' : p.id === 'mamma' ? 'La mamma vuole il letto. Sgombro.' : 'Lì non ci sta.'); }
     }
     corridoio();
   }
@@ -278,11 +295,12 @@
   tela.addEventListener('pointerdown', (e) => {
     dita.set(e.pointerId, punto(e));
     if (dita.size === 2) {                                     // due dita: si ingrandisce
-      if (preso) { preso = null; tela.classList.remove('preso'); }
+      if (preso) { preso = null; tela.classList.remove('preso'); corpo.classList.remove('toglie'); }
       const [a, b] = [...dita.values()]; pizzico = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: zoom.z }; return;
     }
     if (fase !== 'sistema' || preso) return;
     suoni.arma(); const id = sotto(...punto(e));
+    if (!id || O[id].fisso) scegli(null);
     if (!id) return;
     if (O[id].fisso) { giraOgg(id); return; }
     e.preventDefault(); prendi(id, e);
@@ -303,6 +321,8 @@
     preso.mano = true; preso.r = (preso.r + 1) % (O[preso.id].giri || 2); cerca(); suoni.gira(); sporco = true;
   }
   addEventListener('keydown', (e) => { if (preso && (e.key === 'r' || e.key === 'R' || e.key === ' ')) { e.preventDefault(); giraPreso(); } });
+  addEventListener('keydown', (e) => { if (scelto && !preso && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); via_(scelto); } });
+  $('togli').addEventListener('click', () => { suoni.arma(); if (scelto) via_(scelto); });
   addEventListener('wheel', () => { const o = performance.now(); if (preso && o - (preso.ruota || 0) > 220) { preso.ruota = o; giraPreso(); } }, { passive: true });
   addEventListener('contextmenu', (e) => { if (preso) { e.preventDefault(); giraPreso(); } });
 
@@ -319,7 +339,7 @@
     $('azioni').replaceChildren(...lista.map(([t, f, cls]) => { const b = el('button', 'tasto ' + (cls || ''), t); b.type = 'button'; b.addEventListener('click', () => { suoni.arma(); f(); }); return b; }));
   }
   function pagina(...n) { $('pagina').replaceChildren(...n); $('pagina').scrollTop = 0; }
-  function vai(f) { fase = f; corpo.dataset.fase = f; dici(''); zoom = { z: 1, x: 0, y: 0 }; limiti(); sporco = true; }
+  function vai(f) { fase = f; corpo.dataset.fase = f; dici(''); scegli(null); corpo.classList.remove('toglie'); zoom = { z: 1, x: 0, y: 0 }; limiti(); sporco = true; }
   function barra() {
     const m = R.mese(s), aff = R.affitto(s), q = Math.round(aff / D.STIPENDIO * 100);
     $('b-mese').textContent = m.mese; $('b-conto').textContent = euro(s.conto); $('b-conto').className = s.conto < 0 ? 'rosso' : '';
@@ -348,7 +368,7 @@
   function sistema() {
     vai('sistema'); corridoio();
     if (s.ospite) { dici(s.ospite === 'secchio' ? 'Il secchio va sotto la goccia, e solo lì.' : s.ospite === 'mamma' ? 'Sgombra il letto e mettici la mamma.' : 'Trova due caselle libere.'); return; }
-    if (s.mese === 0) dici('Trascina i mobili nella stanza: si girano da soli verso il muro. Un tocco e li giri tu.');
+    if (s.mese === 0) dici('Trascina i mobili nella stanza: si girano da soli. Toccali per girarli o toglierli.');
     else if (s.mese === 1) dici('Le cose piccole stanno anche sopra i mobili. Pure sul letto, poi però ci dormi.');
     else if (s.stanza === 'trolley') dici('Sei caselle. Dieci mesi.');
   }
@@ -382,7 +402,7 @@
         b.addEventListener('click', () => {
           if (b.dataset.preso) { delete b.dataset.preso; return; }
           suoni.arma(); const q = R.trova(s, id);
-          if (q) { R.metti(s, id, ...q); suoni.posa(); scossa = { id, t: performance.now() }; corridoio(); } else { suoni.no(); dici(id === 'secchio' ? 'Sotto la goccia c\'è già qualcosa. Spostalo.' : id === 'mamma' ? 'Prima sgombra il letto.' : 'Non ci sta. Sposta qualcosa, o abituati a perderlo.'); }
+          if (q) { R.metti(s, id, ...q); suoni.posa(); scegli(null); scossa = { id, t: performance.now() }; corridoio(); } else { suoni.no(); dici(id === 'secchio' ? 'Sotto la goccia c\'è già qualcosa. Spostalo.' : id === 'mamma' ? 'Prima sgombra il letto.' : 'Non ci sta. Sposta qualcosa, o abituati a perderlo.'); }
           sporco = true;
         });
         li.append(b); u.append(li);
@@ -404,12 +424,6 @@
     t.append(volto(chi.volto), el('h3', '', e.titolo)); n.append(t, el('p', '', R.dico(s, e.subito ? 'La mamma è salita tre giorni, con una parmigiana in braccio. Vuole il letto. Solo che il letto non c\'è più.' : e.testo)));
     pagina(n); tasti(e.subito ? ['Spiegaglielo tu', notte] : ['Rimetti mano alla stanza', sistema]);
   }
-  function gruppo(m) {
-    const [quanti, ...righe] = m.gruppo, g = el('section', 'gruppo'), t = el('header');
-    t.append(el('strong', '', 'Supplenti disperati'), el('span', '', `${quanti} partecipanti, nessuno di ruolo`)); g.append(t);
-    righe.forEach(([chi, testo], i) => { if (!chi) { g.append(el('p', 'avviso', testo)); return; } const q = el('p', 'msg c' + (chi.charCodeAt(0) % 4)); q.append(el('strong', '', chi), R.dico(s, testo)); g.append(q); });
-    return g;
-  }
   function conto(titolo, tab, tot, dopo) {
     const d = el('details', 'conto'), q = el('summary'); q.append(el('span', '', titolo), el('strong', tot < 0 ? 'meno' : tot > 0 ? 'piu' : '', tot ? segno(tot, dopo) : '0' + dopo)); d.append(q, tab); d.open = !telefono(); return d;
   }
@@ -425,7 +439,7 @@
     for (const id of e.fuori) n.push(el('p', 'perso', R.dico(s, O[id].fuori)));
     if (!s.foto || (s.mese >= 4 && Object.keys(s.posti).length >= 6 && s.stanza !== 'trolley')) s.foto = { stanza: s.stanza, posti: JSON.parse(JSON.stringify(s.posti)) };
     const tab = [conto('Soldi, questo mese', tabella('', e.soldi, 0, ' €'), e.soldi.reduce((a, q) => a + q[1], 0), ' €'), conto('Morale, questo mese', tabella('', e.animo, 0, ''), e.dA, '')], p = el('p', 'conta'); p.append('Parole dette a voce fuori da scuola: ', el('strong', '', String(m.parole[0])), `. Di cui ${R.dico(s, m.parole[1])}.`);
-    const g = el('div', 'messaggio'), q = el('div'); q.append(el('strong', '', 'Il Prof di ruolo'), el('p', '', m.prof)); g.append(volto(7, 'piccolo'), q); n.push(g, gruppo(m), p, ...tab);
+    const g = el('div', 'messaggio'), q = el('div'); q.append(el('strong', '', 'Il Prof di ruolo'), el('p', '', m.prof)); g.append(volto(7, 'piccolo'), q); n.push(g, p, ...tab);
     pagina(...n);
     if (telefono() && !fermo) { const f = $('foglio'); f.classList.add('giu'); setTimeout(() => f.classList.remove('giu'), 1150); }   // prima si guarda la stanza al buio
     const poi = () => m.scelta ? scelta(m.scelta) : dopo();
@@ -450,7 +464,7 @@
     b.type = 'button'; b.addEventListener('click', () => { F.hidden = true; convoca(); });
     const an = el('div', 'annuncio'), ai = el('img'), at = el('div'), ab = el('button', 'tasto fluo', 'Mandalo ai colleghi'), al2 = el('a', 'link', 'Solo il link, su WhatsApp');
     ai.alt = 'Il tuo annuncio'; ab.type = 'button'; ab.disabled = true; al2.href = 'https://wa.me/?text=' + encodeURIComponent(TESTO + ' ' + LINK); al2.target = '_blank'; al2.rel = 'noopener';
-    at.append(el('h3', '', 'La tua stanza è già in affitto'), el('p', '', 'Ernesto ha scritto l\'annuncio. Mandalo nel gruppo: qualcuno abbocca.'), ab, el('br'), al2); an.append(ai, at);
+    at.append(el('h3', '', 'La tua stanza è già in affitto'), el('p', '', 'Ernesto ha scritto l\'annuncio. Mandalo in giro: qualcuno abbocca.'), ab, el('br'), al2); an.append(ai, at);
     annuncio().then((blob) => { ai.src = URL.createObjectURL(blob); ab.disabled = false; ab.addEventListener('click', () => manda(blob, ab)); }).catch(() => { an.hidden = true; });
     t.append(el('h2', '', d.nome), el('p', '', R.dico(s, d.testo)), el('p', 'coda', d.coda), num, an, b, al, el('p', 'firma', 'Realizzato dal Prof. Rossano Bella'));
     F.replaceChildren(im, t); F.hidden = false; F.scrollTop = 0; b.focus({ preventScroll: true });
@@ -492,7 +506,7 @@
   async function manda(blob, b) {
     const file = new File([blob], 'affittasi.jpg', { type: 'image/jpeg' }), dati = { files: [file], text: `${TESTO} ${LINK}` };
     if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare(dati)) { try { await navigator.share(dati); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    const a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'affittasi.jpg'; a.click(); b.textContent = 'Immagine scaricata: incollala nel gruppo';
+    const a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'affittasi.jpg'; a.click(); b.textContent = 'Immagine scaricata: ora mandala';
   }
 
   /* ---------------- da dove parti, dove ti mandano */
