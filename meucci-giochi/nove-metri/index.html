@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#26313a">
+  <title>Nove metri quadri · Vita da supplente al Nord</title>
+  <meta name="description" content="Dieci mesi di supplenza al Nord in una stanza che si restringe. Quello che non ci sta, lo perdi.">
+  <meta property="og:title" content="Nove metri quadri · Giochi del Meucci">
+  <meta property="og:description" content="Dieci mesi di supplenza al Nord in una stanza che si restringe. Quello che non ci sta, lo perdi.">
+  <meta property="og:url" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/nove-metri/">
+  <meta property="og:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/nove-metri/copertina.jpg?v=1">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="img/atlante.webp?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="stile.css?v=1">
+</head>
+<body data-fase="inizio">
+  <main class="gioco" id="gioco">
+    <section class="scena" id="scena">
+      <canvas id="tela" aria-label="La stanza vista dall'alto: trascina i mobili al loro posto"></canvas>
+      <header class="cartello" id="cartello">
+        <p class="affittasi">Affittasi</p>
+        <h2 id="c-titolo"></h2>
+        <p class="prezzo"><strong id="c-prezzo"></strong> <span id="c-quota"></span></p>
+        <p class="bollini" id="c-bollini"></p>
+      </header>
+      <p class="aiuto" id="aiuto" role="status"></p>
+    </section>
+
+    <section class="foglio" id="foglio">
+      <div class="barra">
+        <strong id="b-mese">Settembre</strong>
+        <dl>
+          <div><dt>Conto</dt><dd id="b-conto">0 €</dd></div>
+          <div><dt>Morale</dt><dd><i class="livello" id="b-morale"><b></b></i></dd></div>
+          <div><dt>Pioggia</dt><dd id="b-pioggia">0 giorni</dd></div>
+        </dl>
+      </div>
+      <div class="pagina" id="pagina" aria-live="polite"></div>
+      <div class="azioni" id="azioni"></div>
+    </section>
+
+    <section class="copertina" id="copertina">
+      <div class="manifesto">
+        <p class="affittasi">Affittasi</p>
+        <h1>Nove metri quadri</h1>
+        <p class="sotto">Sei supplente fino al 30 giugno, a 1.300 chilometri da casa. Un terzo dello stipendio va in affitto, il resto in treni. Fai stare la tua vita nella stanza. <strong>Quello che resta fuori, lo perdi.</strong></p>
+        <button type="button" class="tasto" id="comincia">Prendi le chiavi</button>
+        <p class="note">Solo referenziati. No perditempo. No residenza.</p>
+        <ul class="linguette" aria-hidden="true"><li>ore pasti</li><li>ore pasti</li><li class="via"></li><li>ore pasti</li><li>ore pasti</li><li>ore pasti</li><li class="via"></li><li>ore pasti</li></ul>
+      </div>
+      <p class="firma">Realizzato dal Prof. Rossano Bella. Persone, paesi e fatti sono inventati. Purtroppo verosimili.</p>
+    </section>
+
+    <section class="finale" id="finale" hidden></section>
+    <a class="indietro" href="../" aria-label="Torna ai Giochi del Meucci">←</a>
+    <button type="button" class="suoni" id="suoni" aria-pressed="true">♫ <span>Suoni</span></button>
+  </main>
+  <script src="sagome.js?v=1"></script>
+  <script src="dati.js?v=1"></script>
+  <script src="regole.js?v=1"></script>
+  <script src="suoni.js?v=1"></script>
+  <script src="gioco.js?v=1"></script>
+</body>
+</html>
