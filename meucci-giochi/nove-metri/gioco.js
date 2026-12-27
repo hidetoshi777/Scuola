@@ -1,6 +1,11 @@
 /* Nove metri quadri: disegno, dita e pagine. Le regole stanno in regole.js, i testi in dati.js. */
 (() => {
   'use strict';
+  /* Il browser può tenere in memoria la pagina di una versione precedente e prendere i file nuovi: allora la si ricarica, una volta sola. */
+  if (['bivio', 'convoca', 'lente', 'barra', 'finale'].some((id) => !document.getElementById(id))) {
+    if (!/[?&]nuova=/.test(location.search)) location.replace(location.pathname + '?nuova=' + Date.now());
+    return;
+  }
   const D = window.DATI, R = window.REGOLE, S = window.SAGOME, ST = window.STANZE_IMG, suoni = window.SUONI, O = D.OGGETTI;
   const $ = (id) => document.getElementById(id), corpo = document.body, par = new URLSearchParams(location.search);
   const A = 160 * Math.SQRT1_2, B = 80, C = A;                 // come in _blender/stanza.py
