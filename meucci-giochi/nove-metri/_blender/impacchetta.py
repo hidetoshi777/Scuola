@@ -64,3 +64,6 @@ for i in range(9):
 salva(V, "volti", 88)
 for f in glob.glob(os.path.join(src, "fine_*.png")):
     salva(Image.open(f).convert("RGB"), os.path.basename(f)[:-4], 82)
+for f in glob.glob(os.path.join(src, "sede_*.png")):
+    im, k = Image.open(f), os.path.basename(f)[5:-4]
+    salva(im.convert("RGBA") if k.startswith("riso") else im.convert("RGB"), k, 84)

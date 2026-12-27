@@ -10,14 +10,14 @@
   <meta property="og:title" content="Nove metri quadri · Giochi del Meucci">
   <meta property="og:description" content="Dieci mesi di supplenza al Nord in una stanza che si restringe. Quello che non ci sta, lo perdi.">
   <meta property="og:url" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/nove-metri/">
-  <meta property="og:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/nove-metri/copertina.jpg?v=1">
+  <meta property="og:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/nove-metri/copertina.jpg?v=2">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="preload" as="image" href="img/atlante.webp?v=1">
+  <link rel="preload" as="image" href="img/atlante.webp?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="stile.css?v=1">
+  <link rel="stylesheet" href="stile.css?v=2">
 </head>
 <body data-fase="inizio">
   <main class="gioco" id="gioco">
@@ -30,17 +30,19 @@
         <p class="bollini" id="c-bollini"></p>
       </header>
       <p class="aiuto" id="aiuto" role="status"></p>
+      <button type="button" class="lente" id="lente" aria-label="Ingrandisci la stanza">+</button>
     </section>
 
-    <section class="foglio" id="foglio">
-      <div class="barra">
+    <header class="barra" id="barra">
         <strong id="b-mese">Settembre</strong>
         <dl>
           <div><dt>Conto</dt><dd id="b-conto">0 €</dd></div>
           <div><dt>Morale</dt><dd><i class="livello" id="b-morale"><b></b></i></dd></div>
-          <div><dt>Pioggia</dt><dd id="b-pioggia">0 giorni</dd></div>
+          <div><dt id="b-acqua">Pioggia</dt><dd id="b-pioggia">0 giorni</dd></div>
         </dl>
-      </div>
+    </header>
+
+    <section class="foglio" id="foglio">
       <div class="pagina" id="pagina" aria-live="polite"></div>
       <div class="azioni" id="azioni"></div>
     </section>
@@ -49,7 +51,7 @@
       <div class="manifesto">
         <p class="affittasi">Affittasi</p>
         <h1>Nove metri quadri</h1>
-        <p class="sotto">Sei supplente fino al 30 giugno, a 1.300 chilometri da casa. Un terzo dello stipendio va in affitto, il resto in treni. Fai stare la tua vita nella stanza. <strong>Quello che resta fuori, lo perdi.</strong></p>
+        <p class="sotto">Sei supplente fino al 30 giugno, a 1.300 chilometri dalla prima granita decente. Un terzo dello stipendio va in affitto, il resto in treni. Fai stare la tua vita nella stanza. <strong>Quello che resta fuori, lo perdi.</strong></p>
         <button type="button" class="tasto" id="comincia">Prendi le chiavi</button>
         <p class="note">Solo referenziati. No perditempo. No residenza.</p>
         <ul class="linguette" aria-hidden="true"><li>ore pasti</li><li>ore pasti</li><li class="via"></li><li>ore pasti</li><li>ore pasti</li><li>ore pasti</li><li class="via"></li><li>ore pasti</li></ul>
@@ -57,14 +59,28 @@
       <p class="firma">Realizzato dal Prof. Rossano Bella. Persone, paesi e fatti sono inventati. Purtroppo verosimili.</p>
     </section>
 
+    <section class="bivio" id="bivio" hidden>
+      <h2>Arancino o arancina?</h2>
+      <p>Rispondi con calma. Al Nord è l'ultima volta che qualcuno te lo chiede.</p>
+      <div class="risi">
+        <button type="button" data-parte="arancino"><img src="img/riso_punta.webp?v=2" alt=""><strong>Arancino</strong><span>Parti da Catania</span></button>
+        <button type="button" data-parte="arancina"><img src="img/riso_tonda.webp?v=2" alt=""><strong>Arancina</strong><span>Parti da Palermo</span></button>
+      </div>
+      <p class="piccolo">Vieni da un'altra provincia? Scegli lo stesso. Lassù ti diranno comunque «ah, Palermo».</p>
+    </section>
+    <section class="convoca" id="convoca" hidden>
+      <h2>Tre convocazioni</h2>
+      <p>Hai ventiquattro ore per scegliere. Ventitré sono già passate.</p>
+      <div class="sedi" id="sedi"></div>
+    </section>
     <section class="finale" id="finale" hidden></section>
     <a class="indietro" href="../" aria-label="Torna ai Giochi del Meucci">←</a>
     <button type="button" class="suoni" id="suoni" aria-pressed="true">♫ <span>Suoni</span></button>
   </main>
-  <script src="sagome.js?v=1"></script>
-  <script src="dati.js?v=1"></script>
-  <script src="regole.js?v=1"></script>
-  <script src="suoni.js?v=1"></script>
-  <script src="gioco.js?v=1"></script>
+  <script src="sagome.js?v=2"></script>
+  <script src="dati.js?v=2"></script>
+  <script src="regole.js?v=2"></script>
+  <script src="suoni.js?v=2"></script>
+  <script src="gioco.js?v=2"></script>
 </body>
 </html>
