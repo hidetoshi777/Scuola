@@ -6,7 +6,7 @@ const R = require('../regole.js'), D = require('../dati.js'), O = D.OGGETTI;
 function disponi(s, voglia, tempo = 300) {
   const st = D.STANZE[s.stanza], fissi = Object.keys(s.posti).filter((k) => O[k].fisso);
   for (const k of Object.keys(s.posti)) if (!O[k].fisso) delete s.posti[k];
-  const ids = [...s.tuoi].filter((id) => voglia(id) > 0).sort((a, b) => (O[a].su ? 1 : 0) - (O[b].su ? 1 : 0) || O[b].w * O[b].d - O[a].w * O[a].d);
+  const ids = [...(s.ospite && O[s.ospite] ? [s.ospite] : []), ...s.tuoi].filter((id) => voglia(id) > 0).sort((a, b) => (O[a].su ? 1 : 0) - (O[b].su ? 1 : 0) || O[b].w * O[b].d - O[a].w * O[a].d);
   let meglio = -1, scelta = {}, passi = 0;
   const resto = ids.map((_, i) => ids.slice(i).reduce((a, k) => a + voglia(k), 0)).concat(0);
   (function giu(i, val) {
@@ -38,17 +38,20 @@ const STRATEGIE = {
   'butta Gennaro': { v: (id) => id === 'gennaro' ? 0 : peso(id), sc: 'a', fine: (id) => id === 'franco' ? 0 : 1 },
   'a occhio (posto automatico)': { auto: true, sc: 'b', fine: (id) => id === 'franco' ? 0 : 1 }
 };
-const chiedi = process.argv[2];
+const chiedi = process.argv[2], sede = process.argv[3] || 'pianura';
+const conOspite = (v) => (id) => O[id].ospite ? 6 : v(id);
 for (const [nome, st] of Object.entries(STRATEGIE)) {
   if (chiedi && !nome.includes(chiedi)) continue;
-  const s = R.nuova(), righe = [];
+  const s = R.nuova('arancino', sede), righe = [];
   for (let k = 0; k < D.MESI.length; k++) {
     const m = R.comincia(s);
     if (st.auto) { for (const id of R.inCorridoio(s)) { if (m.soloMio && !st.fine(id)) continue; const q = R.trova(s, id); if (q) R.metti(s, id, ...q); } }
     else disponi(s, m.soloMio ? st.fine : st.v);
+    if (R.imprevisto(s) && s.ospite !== 'nessuno') { if (st.auto) { const q = R.trova(s, s.ospite); if (q) R.metti(s, s.ospite, ...q); } else disponi(s, conOspite(st.v)); }
+    const ospite = s.ospite && s.ospite !== 'nessuno' ? (s.posti[s.ospite] ? ' +' : ' !') + s.ospite : '';
     const e = R.chiudi(s);
     if (m.scelta) R.scegli(s, st.sc);
-    righe.push(`${m.mese.slice(0, 3)} ${s.conto}€ ${s.morale}${e.fuori.length ? ' −' + e.fuori.join(',') : ''}`);
+    righe.push(`${m.mese.slice(0, 3)} ${s.conto}€ ${s.morale}${ospite}${e.fuori.length ? ' −' + e.fuori.join(',') : ''}`);
   }
   console.log(`\n${nome} → ${R.finale(s)} | conto ${s.conto} morale ${s.morale} senza letto ${s.senzaLetto} persi ${s.persi.length}\n  ` + righe.join(' | '));
 }

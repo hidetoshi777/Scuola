@@ -114,7 +114,7 @@ def armadio():
     t.rotation_euler = (0, math.radians(38), 0)
 
 
-def valigia():
+def valigia(targa="CTA"):
     M, N = col("Valigia", "#e4572e", rough=0.35, coat=0.4), col("Nero valigia", "#23272c", rough=0.5)
     box(0.08, 1.85, 0.08, 0.92, 0.07, 0.56, M, bev=0.1)
     for k in range(5):
@@ -125,7 +125,7 @@ def valigia():
         for y in (0.2, 0.8):
             cil((x, y - 0.04, 0.05), 0.06, 0.08, "y", N)
     box(0.7, 1.25, 0.28, 0.72, 0.585, 0.592, col("Etichetta", "#fff8e6", rough=0.8))
-    scr("CTA", 0.975, 0.5, 0.6, 0.27, col("Scritta CTA", "#15356e"), (0, 0, 180))
+    scr(targa, 0.975, 0.5, 0.6, 0.27, col("Scritta CTA", "#15356e"), (0, 0, 180))
 
 
 def pacco():
@@ -343,15 +343,108 @@ def in_piedi():
     R.rotation_euler = (0, 0, math.radians(50))
 
 
+def valigia_pmo():
+    valigia("PMO")
+
+
+def secchio():
+    """La perdita dal soffitto. Ernesto la chiama acqua corrente."""
+    A_ = col("Acqua", "#7fb4d6", rough=0.02, coat=1)
+    sfera((0.5, 0.5, 0.0), 0.44, A_, scala=(1.05, 0.95, 0.03))
+    cil((0.5, 0.5, 0.01), 0.24, 0.5, "z", col("Secchio rosso", "#d43a2a", rough=0.3, coat=0.4), r2=0.33)
+    cil((0.5, 0.5, 0.49), 0.31, 0.03, "z", A_)
+    for g in (0.1, 0.2):
+        tubo([(0.5 + g * math.cos(a), 0.5 + g * math.sin(a), 0.525) for a in [k * math.pi / 12 for k in range(25)]], 0.008, col("Cerchi", "#e9f5fb", rough=0.1))
+    tubo([(0.5 - 0.33, 0.5, 0.5), (0.3, 0.5, 0.78), (0.5, 0.5, 0.86), (0.7, 0.5, 0.78), (0.83, 0.5, 0.5)], 0.014, col("Ferro stendino", "#e9edf0", metal=0.3, rough=0.3))
+
+
+def mamma_letto():
+    """È salita per tre giorni. Il letto è suo. Gli occhi restano aperti."""
+    F1 = col("Copriletto", "#f0d9c4", rough=0.95)
+    box(0.95, 2.9, 0.08, 1.92, 0, 0.26, F1, bev=0.11)
+    r = random.Random(4)
+    for k in range(26):
+        x, y = r.uniform(1.1, 2.8), r.uniform(0.2, 1.8)
+        sfera((x, y, 0.262), 0.075, col(f"Fiore {k % 3}", ["#c9502f", "#e8a03a", "#3f7f5a"][k % 3], rough=0.9), seg=10, scala=(1, 1, 0.12))
+    cuscino(0.5, 1.0, 0.1, 0.7, 1.35, col("Cuscino mamma", "#fff6ea", rough=0.9))
+    R = mamma()
+    R.scale = (1.4,) * 3
+    R.rotation_euler = (0, math.radians(-82), 0)
+    R.location = (1.98, 1.0, 0.18)
+    for x, sx, g in ((1.55, 1.0, 0.38), (2.1, 1.3, 0.32), (2.5, 0.7, 0.24)):
+        sfera((x, 1.0, 0.16), g, F1, seg=32, scala=(sx, 1.2, 0.8))
+
+
+def collegio():
+    """Collegio docenti in videochiamata: camicia sopra, pigiama sotto, libreria stampata dietro."""
+    box(0.04, 0.09, 0.04, 0.96, 0, 1.75, col("Pannello libreria", "#5b3a22", rough=0.7), bev=0.01)
+    r = random.Random(2)
+    for z in (0.12, 0.66, 1.2):
+        y = 0.09
+        while y < 0.88:
+            l, h = r.uniform(0.05, 0.1), r.uniform(0.32, 0.44)
+            box(0.09, 0.1, y, min(0.92, y + l), z, z + h, col(f"Libro {r.randrange(5)}", ["#b3202a", "#1f6f54", "#e8b04a", "#3f6f9f", "#efe6d2"][r.randrange(5)], rough=0.8))
+            y += l + 0.012
+    R = F.supplente(1, "Collegio")
+    R.scale = (1.4,) * 3
+    R.location = (0.55, 0.5, -0.2)
+    R.rotation_euler = (0, 0, math.radians(24))
+    PJ, PA = col("Pigiama", "#e79aa8", rough=0.9), col("Pantofole", "#7a4fa0", rough=0.9)
+    for y in (0.3, 0.7):
+        tubo([(0.55, y, 0.2), (0.95, y + (0.12 if y < 0.5 else -0.12), 0.24), (1.2, y, 0.14)], 0.11, PJ, lati=16)
+        for k in range(3):
+            sfera((0.8 + k * 0.13, y + 0.02, 0.33), 0.035, col("Pois", "#ffffff", rough=0.9), scala=(1, 1, 0.4))
+        sfera((1.27, y, 0.13), 0.12, PA, scala=(1.35, 0.85, 0.85))
+    box(1.4, 1.9, 0.18, 0.86, 0, 0.5, col("Cartone", "#c08a4e", rough=0.95), bev=0.02)
+    N = col("Portatile", "#9aa3ab", metal=0.4, rough=0.35)
+    box(1.44, 1.86, 0.22, 0.82, 0.5, 0.54, N, bev=0.015)
+    s = radice("Schermo c")
+    pezzo(box(-0.015, 0.015, -0.3, 0.3, 0, 0.42, N, bev=0.012), s)
+    pezzo(box(-0.02, -0.015, -0.27, 0.27, 0.04, 0.39, col("Schermo pc", "#dbe9ff", emis=1.6)), s)
+    pezzo(sfera((0.018, 0, 0.22), 0.05, col("Mela", "#ffffff", emis=1.0), scala=(0.1, 1, 1)), s)
+    s.location = (1.84, 0.52, 0.54); s.rotation_euler = (0, math.radians(14), 0)
+
+
+def ritto(R, x, y, giro, scala, pant="#39404f", telefono=False):
+    PT, SC = col("Pantaloni " + pant, pant, rough=0.8), col("Scarpe", "#1b1512", rough=0.4)
+    for s in (-1, 1):
+        P.gamba(R, s, 0.34, 0.31, PT, SC)
+    m = col(f"Abito {R.name}", R["abito"])
+    b = P.braccio(R, 1, (0, R["largo"] + 0.02, 0.6), 0.25, m); b.rotation_euler = (math.radians(6), 0, 0)
+    b = P.braccio(R, -1, (0, -R["largo"] - 0.02, 0.6), 0.25, m); b.rotation_euler = (math.radians(-6), math.radians(-95) if telefono else 0, 0)
+    R.scale = (scala,) * 3
+    R.location = (x, y, 0.02)
+    R.rotation_euler = (0, 0, math.radians(giro))
+
+
+def visitatore(nome, abito, capelli, pelle="#f1c4a0", lunghi=False):
+    R = F.corpo(nome, abito, pelle=pelle, largo=0.19)
+    m = F.calotta(R, nome, capelli)
+    if lunghi:
+        for s in (-1, 1):
+            pezzo(sfera((-0.06, s * 0.2, F.TZ - 0.12), 0.11, m, scala=(0.9, 0.7, 1.7)), R)
+    F.occhi(R, colore_ciglia=capelli); F.naso(R, 0.15); F.bocca(R, "sorriso")
+    return R
+
+
+def comitiva():
+    """Ernesto fa vedere la stanza. Con te dentro: vale come arredo."""
+    ritto(proprietario(), 0.42, 0.5, 30, 1.45, "#4a4238")
+    ritto(visitatore("Visita 1", "#8a5ab0", "#c98a3a", lunghi=True), 1.12, 0.4, 62, 1.3, telefono=True)
+    ritto(visitatore("Visita 2", "#2f8f8a", "#2a1a12", "#c98f6a"), 1.62, 0.62, 40, 1.34)
+
+
 OGGETTI = {  # w, d, alto, seconda rotazione (+1 porta x=0 su y=0, -1 porta y=0 su x=0, 0 nessuna)
     "letto": (3, 2, 1.3, 1, letto), "letto_dorme": (3, 2, 1.7, 1, lambda: letto(True)),
-    "scrivania": (2, 1, 1.3, -1, scrivania), "sedia": (1, 1, 1.6, 0, sedia), "sedia_dorme": (1, 1, 2.4, 0, lambda: sedia(True)),
+    "scrivania": (2, 1, 1.3, -1, scrivania), "sedia": (1, 1, 1.6, 4, sedia), "sedia_dorme": (1, 1, 2.4, 4, lambda: sedia(True)),
     "armadio": (2, 1, 2.8, -1, armadio), "valigia": (2, 1, 0.8, -1, valigia), "pacco": (2, 2, 1.8, 0, pacco),
-    "stendino": (3, 1, 1.6, -1, stendino), "compiti": (1, 1, 0.8, 0, compiti), "franco": (1, 1, 1.4, 0, franco),
-    "stufa": (1, 1, 1.0, 0, stufa), "albero": (1, 1, 1.5, 0, albero), "gennaro": (3, 1, 1.2, 1, gennaro),
+    "stendino": (3, 1, 1.6, -1, stendino), "compiti": (1, 1, 0.8, 0, compiti), "franco": (1, 1, 1.4, -1, franco),
+    "stufa": (1, 1, 1.0, -1, stufa), "albero": (1, 1, 1.5, 0, albero), "gennaro": (3, 1, 1.2, 1, gennaro),
     "scope": (1, 1, 2.4, 0, scope), "caldaia": (1, 1, 2.9, 0, caldaia), "bici": (3, 1, 1.7, -1, bici),
-    "moka": (1, 1, 1.0, 0, moka), "basilico": (1, 1, 1.2, 0, basilico), "pc": (1, 1, 0.8, 0, pc),
+    "moka": (1, 1, 1.0, 0, moka), "basilico": (1, 1, 1.2, 0, basilico), "pc": (1, 1, 0.8, -1, pc),
     "vestiti": (2, 1, 0.8, -1, vestiti), "in_piedi": (1, 1, 2.2, 0, in_piedi),
+    "valigia_pmo": (2, 1, 0.8, -1, valigia_pmo), "secchio": (1, 1, 1.0, 0, secchio), "mamma": (3, 2, 1.1, 1, mamma_letto),
+    "collegio": (2, 1, 2.3, 1, collegio), "comitiva": (2, 1, 2.3, -1, comitiva),
 }
 
 
@@ -402,15 +495,20 @@ def occhio(x0, x1, y0, y1, h, margine=24):
 
 def fai_oggetto(nome):
     w, d, h, verso, fn = OGGETTI[nome]
-    for giro in ((0, 1) if verso else (0,)):
+    for giro in range(4) if verso == 4 else ((0, 1) if verso else (0,)):   # 4 = sedia: 0 guarda +y, 1 +x, 2 -y, 3 -x
         F.nuovo(); mondo(); sole()
         fn()
-        W, D = (d, w) if giro else (w, d)
+        W, D = (d, w) if giro % 2 else (w, d)
         cose = [o for o in bpy.data.objects if o.type != "LIGHT"]
+        if giro and nome == "comitiva":  # le persone cambiano fila, ma guardano sempre verso di noi
+            for o in cose:
+                if o.parent is None:
+                    o.rotation_euler.z += math.pi / 2
         if giro:
             T = radice("Giro")
-            T.rotation_euler = (0, 0, math.radians(90 * verso))
-            T.location = (d, 0, 0) if verso > 0 else (0, w, 0)
+            gradi = -90 * giro if verso == 4 else 90 * verso
+            T.rotation_euler = (0, 0, math.radians(gradi))
+            T.location = {90: (d, 0, 0), -270: (d, 0, 0), -90: (0, w, 0), -180: (w, d, 0)}[gradi]
             for o in cose:
                 if o.parent is None:
                     o.parent = T
@@ -430,6 +528,7 @@ def fai_oggetto(nome):
         sc.cycles.samples = 24 if BOZZA else 48
         P.rendi("s_" + k)
         FUORI[k] = [round(ox, 2), round(oy, 2), W, D]
+        json.dump(FUORI[k], open(os.path.join(OUT, k + ".json"), "w"))  # subito: se il processo si ferma il lavoro resta
 
 
 # ------------------------------------------------------------------ stanze
@@ -762,7 +861,126 @@ def fai_finale(n):
     P.rendi("fine_" + n)
 
 
+# ------------------------------------------------------------------ da dove parti e dove ti mandano
+
+def riso(punta):
+    """Arancino (a punta, Catania) o arancina (tonda, Palermo). La forma non è un'opinione: ne sono due."""
+    F.cielo("#dfe4e8", "#fff1dc", 0.5)
+    box(-0.8, 0.8, -0.75, 0.75, 0, 0.012, col("Carta pane", "#f0dfc0", rough=1)).rotation_euler = (0, 0, 0.35)
+    cr = col("Panatura", "#b07a34", rough=0.62, coat=0.2)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=160, ring_count=100, radius=0.52, location=(0, 0, 0.5))
+    o = bpy.context.object
+    if punta:
+        for v in o.data.vertices:
+            h = (v.co.z + 0.52) / 1.04
+            k = (1 - h ** 1.7) ** 0.75 if h < 1 else 0
+            q = math.hypot(v.co.x, v.co.y) or 1
+            r = 0.52 * k * min(1, (h / 0.1) ** 0.5)
+            v.co.x, v.co.y, v.co.z = v.co.x / q * r, v.co.y / q * r, h * 1.24 - 0.5
+    for i, (g, f) in enumerate(((0.035, 0.05), (0.03, 0.16))):
+        tx = bpy.data.textures.new(f"Briciole {i}", "CLOUDS"); tx.noise_scale = g if i == 0 else 0.2
+        m = o.modifiers.new(f"B{i}", "DISPLACE"); m.texture = tx; m.strength = 0.085 if i == 0 else 0.05; m.mid_level = 0.5
+    o.data.materials.append(cr)
+    for p in o.data.polygons:
+        p.use_smooth = True
+    S.sole(48, -38, 3.4, "#fff0da", angolo=10)
+    S.luce_area((1.8, -2, 1.6), 1.4, 1.4, 45, "#ffe0b8", rot=(math.radians(60), 0, math.radians(42)))
+    F.camera((0, -3.2, 1.75), (0, 0, 0.48), 58, px=(520, 520)).render.film_transparent = True
+
+
+def casa(x, y, l, p, h, muro, tetto=None, acc=0, nome=""):
+    box(x, x + l, y, y + p, 0, h, col("Muro " + muro, muro, rough=0.95))
+    k = 0
+    for j in range(int(h / 0.34)):
+        for i in range(max(1, int(l / 0.26))):
+            k += 1
+            on = acc and (k * 7 + int(x * 10)) % acc == 0
+            a = x + 0.09 + i * 0.26
+            if a + 0.12 < x + l:
+                box(a, a + 0.12, y - 0.01, y, 0.16 + j * 0.34, 0.36 + j * 0.34, col("Fin accesa" if on else "Fin spenta", "#ffd68a" if on else "#4a5866", emis=2.4 if on else 0, rough=0.2))
+    if tetto:
+        t = cil((x + l / 2, y + p / 2, h), max(l, p) * 0.78, 0.42, "z", col("Tetto " + tetto, tetto, rough=0.9), lati=4, r2=0.02, liscio=False)
+        t.rotation_euler = (0, 0, math.radians(45))
+
+
+def sede(n):
+    if n == "milano":
+        F.cielo("#6f7f8b", "#b9c0c2", 0.8)
+        box(-9, 9, -5, 9, -0.03, 0, col("Asfalto bagnato", "#3a434b", rough=0.15, coat=0.5))
+        for i, (x, y, l, h, c) in enumerate(((-2.6, 1.6, 1.0, 2.6, "#8c98a0"), (-1.5, 2.2, 0.8, 3.7, "#a7b0b5"), (-0.6, 1.8, 0.9, 2.2, "#c9b48c"), (0.4, 2.4, 0.7, 4.2, "#7c8a94"), (1.2, 1.7, 1.1, 2.7, "#b8a088"), (2.3, 2.0, 1.0, 3.3, "#93a0a8"))):
+            casa(x, y, l, 0.9, h, c, acc=3)
+        T = col("Tram", "#e9a51f", rough=0.3, coat=0.6)
+        box(-1.25, 0.95, 0.15, 0.7, 0.14, 0.98, T, bev=0.08); box(-1.15, 0.85, 0.2, 0.65, 0.96, 1.06, col("Tetto tram", "#efe9da", rough=0.5), bev=0.04)
+        for k in range(6):
+            box(-1.12 + k * 0.34, -0.85 + k * 0.34, 0.13, 0.15, 0.5, 0.84, col("Vetro tram", "#ffe2a0", emis=0.8, rough=0.1))
+        box(-1.26, 0.96, 0.14, 0.7, 0.3, 0.38, col("Tetto tram", "#efe9da", rough=0.5))
+        for x in (-0.82, 0.2):
+            box(x, x + 0.3, 0.135, 0.15, 0.2, 0.88, col("Porta tram", "#4a2f1a", rough=0.4)); box(x + 0.03, x + 0.27, 0.125, 0.14, 0.45, 0.84, col("Vetro tram", "#ffe2a0", emis=0.8, rough=0.1))
+        box(-0.42, 0.12, 0.12, 0.2, 0.98, 1.14, col("Nero", "#111111")); S.scritta("14 PIENO", -0.15, 0.115, 1.06, 0.12, col("Led tram", "#ffb02e", emis=3), estrudi=0.001)
+        for y in (0.2, 0.62):
+            box(-9, 9, y, y + 0.03, 0, 0.012, col("Rotaia", "#c0c6ca", metal=0.9, rough=0.2))
+        tubo([(-9, 0.42, 1.5), (9, 0.42, 1.5)], 0.008, col("Nero", "#111111"))
+        tubo([(-0.2, 0.42, 1.05), (0.05, 0.42, 1.28), (-0.15, 0.42, 1.5)], 0.015, col("Nero", "#111111"))
+        S.sole(50, -30, 1.7, "#e6eef4", angolo=30); pioggia(150, 3, -1.6, 1.4)
+        F.camera((0.3, -5.2, 1.5), (0.0, 0.6, 1.05), 50, px=(720, 480))
+    elif n == "pianura":
+        F.cielo("#aeb8bd", "#d5dadb", 1.0)
+        box(-14, 14, -5, 14, -0.03, 0, col("Campo", "#6f7a5c", rough=1))
+        box(-14, 14, -0.3, 0.5, -0.02, 0.005, col("Asfalto bagnato", "#3a434b", rough=0.2, coat=0.4))
+        casa(1.9, 4.2, 0.55, 0.55, 2.0, "#9c8f82"); cil((2.17, 4.47, 2.0), 0.42, 0.75, "z", col("Tetto camp", "#7a5a4c", rough=0.9), lati=4, r2=0.02, liscio=False)
+        casa(0.6, 4.4, 1.1, 0.8, 0.8, "#a89c8c", "#7f6458"); casa(2.7, 4.8, 1.0, 0.8, 0.7, "#a29a90", "#7f6458")
+        for k in range(7):
+            cil((-3.6 + k * 0.62, 3.2 + (k % 2) * 0.4, 0), 0.13, 1.7, "z", col("Pioppo", "#7f8a78", rough=1), r2=0.05)
+        cil((-0.75, 0.75, 0), 0.03, 1.5, "z", col("Palo", "#7c868d", metal=0.6, rough=0.4))
+        box(-1.0, -0.5, 0.72, 0.76, 1.1, 1.62, col("Cartello bus", "#f2b21c", rough=0.4), bev=0.02)
+        S.scritta("BUS", -0.75, 0.715, 1.4, 0.2, col("Nero cartello", "#14181c"), estrudi=0.002)
+        S.scritta("FORSE", -0.75, 0.715, 1.2, 0.11, col("Nero cartello", "#14181c"), estrudi=0.002)
+        in_carne(F.supplente(1), 0.1, 0.65, 0, giro=-16, scala=1.0)
+        tieni(0.95, 1.0, 0, valigia, 0.36, 8)
+        S.sole(50, -30, 0.9, "#eef2f4", angolo=60)
+        F.camera((0.2, -4.4, 1.25), (0.15, 0.6, 0.85), 50, px=(720, 480))
+        for i in range(5):  # la nebbia: veli bianchi, più fitti in fondo
+            v = box(-20, 20, 1.6 + i * 0.75, 1.61 + i * 0.75, -0.02, 9, S.col(f"Velo {i}", "#d3d9da", emis=0.55, rough=1))
+            m = v.active_material; b = next(q for q in m.node_tree.nodes if q.type == "BSDF_PRINCIPLED"); b.inputs["Alpha"].default_value = 0.13
+    else:
+        F.cielo("#8fa3b8", "#dfe7ee", 0.9)
+        N = col("Neve", "#f4f8fc", rough=0.85)
+        box(-14, 14, -5, 14, -0.1, 0, N)
+        for x, y, r, h in ((-3.4, 8, 3.0, 4.2), (0.3, 9.5, 3.4, 5.6), (3.8, 8.4, 2.9, 4.0)):
+            cil((x, y, 0), r, h, "z", col("Roccia", "#76828f", rough=1), lati=7, r2=0.03, liscio=False)
+            cil((x, y, h * 0.55), r * 0.47, h * 0.47, "z", N, lati=7, r2=0.02, liscio=False)
+        casa(-0.95, 1.5, 1.9, 0.9, 0.95, "#c98f5a", acc=2)
+        for s in (-1, 1):  # il tetto della scuola, carico
+            t = box(-1.25, 1.25, -0.06, 0.06, -0.42, 0.42, N, bev=0.05); t.location = (0, 1.95 + s * 0.3, 1.2); t.rotation_euler = (math.radians(s * 52), 0, 0)
+        box(-0.62, 0.62, 1.12, 1.16, 1.0, 1.28, col("Insegna", "#f2b21c", rough=0.5), bev=0.01)
+        S.scritta("SCUOLA", 0, 1.115, 1.14, 0.2, col("Nero cartello", "#14181c"), estrudi=0.003)
+        for x, y, s in ((-2.0, 1.9, 1.0), (-2.6, 1.3, 0.8), (1.9, 2.2, 1.1), (2.5, 1.5, 0.85), (1.6, 3.4, 1.0)):
+            for z, r, h in ((0.15, 0.42, 0.6), (0.5, 0.33, 0.55), (0.85, 0.22, 0.5)):
+                cil((x, y, z * s), r * s, h * s, "z", col("Abete", "#3f6b55", rough=1), lati=9, r2=0.03, liscio=False)
+                cil((x, y, (z + h * 0.45) * s), r * 0.6 * s, h * 0.55 * s, "z", N, lati=9, r2=0.02, liscio=False)
+        R = F.supplente(2); F.metti(R, 0.62, 0.2, -0.42, giro=-14)  # sepolto fino alla cravatta
+        sfera((0.62, 0.2, -0.05), 0.42, N, scala=(1.3, 1.1, 0.7))
+        tieni(-0.45, 0.25, -0.06, valigia, 0.4, -12)
+        g, r = col("Fiocco", "#ffffff", emis=0.6), random.Random(9)
+        for _ in range(170):
+            sfera((r.uniform(-2.6, 2.6), r.uniform(-1.8, 2.4), r.uniform(0, 2.8)), r.uniform(0.010, 0.022), g, seg=6)
+        S.sole(42, -36, 2.2, "#eef4ff", angolo=14)
+        F.camera((0.1, -4.6, 1.35), (0.05, 0.6, 0.95), 50, px=(720, 480))
+
+
+def fai_sede(n):
+    F.nuovo()
+    if n.startswith("riso"):
+        riso(n == "riso_punta")
+    else:
+        sede(n)
+    P.rendi("sede_" + n)
+
+
 os.makedirs(OUT, exist_ok=True)
+for n in ("riso_punta", "riso_tonda", "milano", "pianura", "monte"):
+    if FAI & {"tutto", "sedi", n}:
+        fai_sede(n)
 for n in OGGETTI:
     if FAI & {"tutto", "oggetti", n}:
         fai_oggetto(n)
