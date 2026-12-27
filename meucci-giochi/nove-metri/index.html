@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="stile.css?v=2">
+  <link rel="stylesheet" href="stile.css?v=3">
 </head>
 <body data-fase="inizio">
   <main class="gioco" id="gioco">
@@ -30,6 +30,7 @@
         <p class="bollini" id="c-bollini"></p>
       </header>
       <p class="aiuto" id="aiuto" role="status"></p>
+      <button type="button" class="togli" id="togli" hidden>Togli</button>
       <button type="button" class="lente" id="lente" aria-label="Ingrandisci la stanza">+</button>
     </section>
 
@@ -45,6 +46,7 @@
     <section class="foglio" id="foglio">
       <div class="pagina" id="pagina" aria-live="polite"></div>
       <div class="azioni" id="azioni"></div>
+      <p class="cestino" id="cestino">Lascialo qui per toglierlo</p>
     </section>
 
     <section class="copertina" id="copertina">
@@ -77,10 +79,10 @@
     <a class="indietro" href="../" aria-label="Torna ai Giochi del Meucci">←</a>
     <button type="button" class="suoni" id="suoni" aria-pressed="true">♫ <span>Suoni</span></button>
   </main>
-  <script src="sagome.js?v=3"></script>
-  <script src="dati.js?v=3"></script>
-  <script src="regole.js?v=3"></script>
-  <script src="suoni.js?v=3"></script>
-  <script src="gioco.js?v=3"></script>
+  <script src="sagome.js?v=4"></script>
+  <script src="dati.js?v=4"></script>
+  <script src="regole.js?v=4"></script>
+  <script src="suoni.js?v=4"></script>
+  <script src="gioco.js?v=4"></script>
 </body>
 </html>

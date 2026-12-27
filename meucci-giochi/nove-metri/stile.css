@@ -32,6 +32,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid #ffd23f; outline-offs
 .bollini { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .bollini span { background: var(--nero); color: #fff; font-size: 13px; padding: 2px 8px; }
 .aiuto { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: max-content; max-width: 90%; background: #15191ce0; color: #fff; padding: 8px 14px; font-size: 15px; text-align: center; transition: opacity .25s; pointer-events: none; }
+/* togliere un mobile gia' messo */
+.togli { position: absolute; z-index: 1; left: 0; top: 0; min-height: 44px; padding: 0 16px 0 13px; background: var(--nero); color: #fff; font-weight: 750; font-size: 16px; white-space: nowrap; box-shadow: 0 6px 18px #0006; }
+.togli::before { content: "×"; font-size: 23px; line-height: 0; vertical-align: -2px; margin-right: 7px; color: var(--fluoro); }
+.togli:hover { background: #2c343a; }
+.foglio { position: relative; }
+.cestino { position: absolute; inset: 0; z-index: 3; display: none; place-items: center; text-align: center; padding: 16px; background: var(--carta); font-size: 20px; font-weight: 750; box-shadow: inset 0 0 0 3px var(--nero); pointer-events: none; }
+.toglie .cestino { display: grid; }
+.toglie .cestino.sopra { background: var(--fluoro); }
 .aiuto:empty { opacity: 0; transition: none; }
 
 /* il foglio */
@@ -92,15 +100,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid #ffd23f; outline-offs
 .capita h3 { font-size: 25px; line-height: 1.1; font-weight: 800; padding-bottom: 4px; }
 .roba .ospite button { background: var(--fluoro); box-shadow: none; }
 .roba .ospite small, .roba .ospite em { color: var(--nero); }
-
-/* il gruppo dei colleghi */
-.gruppo { margin-bottom: 18px; padding-bottom: 12px; background: #dcd6c6; }
-.gruppo header { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; padding: 9px 13px; background: #2d6a56; color: #fff; }
-.gruppo header strong { font-size: 16px; } .gruppo header span { font-size: 13px; }
-.gruppo .msg { width: fit-content; max-width: 90%; margin: 9px 12px 0; padding: 7px 11px 8px; background: #fff; border-radius: 0 9px 9px 9px; font-size: 16px; line-height: 1.32; text-wrap: pretty; }
-.gruppo .msg strong { display: block; font-size: 13.5px; }
-.gruppo .c0 strong { color: #a03a10; } .gruppo .c1 strong { color: #1f6a8a; } .gruppo .c2 strong { color: #1f7a4d; } .gruppo .c3 strong { color: #7a3a8a; }
-.gruppo .avviso { width: fit-content; max-width: 88%; margin: 10px auto 0; padding: 4px 11px; background: #f3f0e6; border-radius: 7px; font-size: 13.5px; text-align: center; }
 
 .conto { border-top: 2px solid var(--nero); padding: 9px 0 12px; }
 .conto summary { display: flex; justify-content: space-between; gap: 12px; min-height: 30px; align-items: center; cursor: pointer; font-size: 17px; font-weight: 750; list-style: none; }
