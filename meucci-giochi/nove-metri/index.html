@@ -79,10 +79,18 @@
     <a class="indietro" href="../" aria-label="Torna ai Giochi del Meucci">←</a>
     <button type="button" class="suoni" id="suoni" aria-pressed="true">♫ <span>Suoni</span></button>
   </main>
+  <script>
+    /* Prima che arrivino i file del gioco: un tocco dato troppo presto resta in memoria, un file perso fa riprovare una volta. */
+    (() => {
+      const b = document.getElementById('comincia');
+      b.addEventListener('click', () => { if (!window.__gioco) { window.PRESTO = true; b.textContent = 'Ernesto cerca le chiavi…'; } });
+      addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT' && !/[?&]nuova=/.test(location.search)) location.replace(location.pathname + '?nuova=' + Date.now()); }, true);
+    })();
+  </script>
   <script src="sagome.js?v=4"></script>
   <script src="dati.js?v=4"></script>
   <script src="regole.js?v=4"></script>
   <script src="suoni.js?v=4"></script>
-  <script src="gioco.js?v=4"></script>
+  <script src="gioco.js?v=5"></script>
 </body>
 </html>

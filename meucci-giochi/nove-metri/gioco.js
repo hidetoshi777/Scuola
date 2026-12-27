@@ -335,8 +335,11 @@
     if (n < 0) { v.classList.add('ufficio'); v.textContent = '€'; } else { v.style.setProperty('--vx', (n % 3) * 50 + '%'); v.style.setProperty('--vy', Math.floor(n / 3) * 50 + '%'); }
     return v;
   }
+  /* Il tasto nuovo nasce dove stava il vecchio: un doppio tocco, o Invio tenuto premuto, farebbe saltare una frase. */
+  let premuto = -9999;
+  addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
   function tasti(...lista) {
-    $('azioni').replaceChildren(...lista.map(([t, f, cls]) => { const b = el('button', 'tasto ' + (cls || ''), t); b.type = 'button'; b.addEventListener('click', () => { suoni.arma(); f(); }); return b; }));
+    $('azioni').replaceChildren(...lista.map(([t, f, cls]) => { const b = el('button', 'tasto ' + (cls || ''), t); b.type = 'button'; b.addEventListener('click', () => { if (performance.now() - premuto < 500) return; suoni.arma(); f(); premuto = performance.now(); }); return b; }));
   }
   function pagina(...n) { $('pagina').replaceChildren(...n); $('pagina').scrollTop = 0; }
   function vai(f) { fase = f; corpo.dataset.fase = f; dici(''); scegli(null); corpo.classList.remove('toglie'); zoom = { z: 1, x: 0, y: 0 }; limiti(); sporco = true; }
@@ -537,4 +540,5 @@
     nuovoMese();
   }
   window.__gioco = { get s() { return s; }, get fase() { return fase; }, annuncio, get vista() { return vista; }, sx, sy, R, fine, corridoio };
+  if (window.PRESTO) { window.PRESTO = false; $('comincia').textContent = 'Prendi le chiavi'; $('comincia').click(); }
 })();
