@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#120b0e">
+<title>La Colata — Giochi Meucci</title>
+<meta name="description" content="Devia la lava dell'Etna prima che arrivi al paese: scava canali, alza argini, usa le cariche e l'acqua. Cinque livelli in pixel art.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="La Colata · Giochi Meucci">
+<meta property="og:description" content="Devia la lava dell'Etna prima che arrivi al paese. Cinque livelli in pixel art.">
+<meta property="og:url" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/la-colata/">
+<meta property="og:image" content="https://hidetoshi777.github.io/Scuola/meucci-giochi/la-colata/copertina.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23120b0e'/%3E%3Cpath d='M1 14 6 4h4l5 10z' fill='%23453a40'/%3E%3Cpath d='M6 4h4l-1 3 1 3-2 4-1-4 1-3z' fill='%23ff7a20'/%3E%3C/svg%3E">
+<style>
+  html, body { margin: 0; height: 100%; height: 100dvh; background: #000; overflow: hidden; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; outline: none; touch-action: none; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #attesa { position: fixed; inset: 0; display: grid; place-items: center; background: linear-gradient(#1a1226, #3a1c22 62%, #120b0e 62%); color: #f1e2c8; font: 14px/1.5 ui-monospace, Consolas, monospace; text-align: center; z-index: 5; }
+  #attesa > div { width: min(360px, 86vw); }
+  #attesa h1 { margin: 0 0 14px; font-size: 30px; letter-spacing: .12em; color: #ffb040; }
+  #attesa p { margin: 12px 0 0; }
+  #attesa small { display: block; margin-top: 22px; color: #a8948c; font-size: 12px; }
+  .crosta { height: 10px; background: #2a1d20; border: 1px solid #5a4148; overflow: hidden; }
+  .crosta i { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, #7a2010, #ff7a20 60%, #ffd070); animation: cola 1.6s linear infinite; will-change: transform; }
+  @keyframes cola { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  #gira { display: none; }
+  @media (orientation: portrait) and (pointer: coarse) { #gira { display: block; color: #ffb040; } }
+  #err { position: fixed; left: 8px; right: 8px; bottom: 8px; margin: 0; color: #ff8a7a; font: 12px/1.4 monospace; white-space: pre-wrap; z-index: 9; }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="La Colata"></canvas>
+<div id="attesa" role="status"><div>
+  <h1>LA COLATA</h1>
+  <div class="crosta"><i></i></div>
+  <p>L'Etna si sta scaldando… La prima volta può volerci una quindicina di secondi.</p>
+  <p id="gira">Gira il telefono in orizzontale.</p>
+  <small>Realizzato dal Prof. Rossano Bella</small>
+</div></div>
+<pre id="err"></pre>
+<script>
+  // niente WebGL2 o un errore all'avvio: si dice sulla pagina invece di lasciare lo schermo nero
+  function guasto(t) { document.getElementById('attesa')?.remove(); document.getElementById('err').textContent = String(t); }
+  addEventListener('error', (e) => guasto(e.message || e));
+  addEventListener('unhandledrejection', (e) => guasto(e.reason && e.reason.stack || e.reason));
+</script>
+<script type="module">
+  // il gioco si carica dopo che la schermata d'attesa e' stata disegnata: la preparazione degli shader tiene ferma la pagina
+  await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 30)); setTimeout(r, 400); });
+  await import('./main.js');
+  while (!(window.__px && window.__px.ready)) await new Promise((r) => setTimeout(r, 50));
+  document.getElementById('attesa')?.remove();
+  document.getElementById('view').focus();
+</script>
+</body>
+</html>
