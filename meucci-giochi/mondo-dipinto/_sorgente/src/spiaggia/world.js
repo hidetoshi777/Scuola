@@ -2,7 +2,7 @@
 const SUN=V.norm([-.74,.50,.24]);
 const EYE=[.15,15.2,14.7], AIM=[-.02,.55,-.42];
 const BOX={x0:-4.6,z0:-3.7,x1:4.9,z1:3.6,nx:240,nz:186};
-const LOWLAND=9, FRAME=[1.62,.0], SEA=.10;
+const LOWLAND=9, FRAME=[1.62,.0,-.17], SEA=.10;
 LOOSE.crumb=.036;
 const P={dryL:['#EEDDC2','#E6D1B2','#F3E6CF','#E9D3B6'],dryS:['#A9A0C0','#9E97BA','#B3AAC6','#A49AB8'],dampL:['#D3B896','#C9AD8C','#DBC3A2'],dampS:['#8D83A4','#847B9E','#978CAA'],
   grassL:['#B9BC78','#A3AE6C','#CBC488'],grassS:['#6A8286','#5E7880','#78888E'],rockL:['#CDBFAE','#B8A99E','#DDD0BC'],rockS:['#7F7A9A','#706C90','#8C86A4']};

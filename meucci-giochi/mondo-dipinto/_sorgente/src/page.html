@@ -10,7 +10,7 @@ const most=()=>Math.min(devicePixelRatio||1,LOW?3:2,LOW?Math.sqrt(2.3e6/(innerWi
 // changing the size of a canvas wipes it to black, so it only ever happens in loop(), right before the picture is drawn again
 const fit=()=>{const w=innerWidth,h=innerHeight,d=Math.min(res,most()),W=Math.round(w*d),H=Math.round(h*d);if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;stale=false};
 // where we look from. Z: how far we lean in, x y: around which point. on an upright phone the whole picture is shown first, then we lean in
-const cam={Z:1,x:0,y:0},aim={Z:1,x:0,y:0},ASP=()=>innerWidth/innerHeight,HOME=()=>clamp(.80/ASP(),1,1.6);let leant=false;
+const cam={Z:1,x:0,y:0},aim={Z:1,x:0,y:0},ASP=()=>innerWidth/innerHeight,HOME=()=>clamp(1.08/ASP(),1,2.15);let leant=false;
 const keep=c=>{c.Z=clamp(c.Z,1,Math.max(3,HOME()*2));const a=ASP(),X=Math.max(0,1.02-1/c.Z),Y=Math.max(0,Math.min(1,a*.92)-.8/c.Z);c.x=clamp(c.x,-X,X);c.y=clamp(c.y,-Y,Y)};
 const look=()=>{const a=ASP(),z=a<1?1.04:Math.min(FRAME[0],1+(a-1)*.9);PTR.view(a,z*cam.Z,cam.Z*(FRAME[1]*z*Math.min(1,a)+cam.y),cam.Z*cam.x)};
 // the world is composed on a second thread, layer after layer, so the first strokes land at once
@@ -48,13 +48,14 @@ function loop(now){if(gone)return;requestAnimationFrame(loop);if(document.hidden
   const C=PTR.chunks;for(const c of C)c.born=Math.min(1,c.born+el/(q.has('fast')?.05:1.5));
   if(inbox.length&&(!C.length||C[C.length-1].born>.30)){const m=inbox.shift();if(m.parts)takeParts(m.parts);if(m.K.length/11>show.stems.n)show.stems.load(m.K);PTR.add(asBuf(m.S,m.sn),asBuf(m.U,m.un),0);if(m.end){if(PRINTS.n)PTR.vp=PTR.vao(null,true,PRINTS.n);ready=1}}
   if(!PRINTS){acc=0}else{acc+=el;k=Math.min(3,Math.floor(acc/DTS+.25));acc=Math.max(0,Math.min(acc-k*DTS,DTS));
-    if(!leant&&(ready&&C[C.length-1].born>=1||down)){leant=true;aim.Z=HOME();keep(aim)}
+    if(!leant&&(ready&&C[C.length-1].born>=1||down)){leant=true;aim.Z=HOME();aim.x=FRAME[2]||0;keep(aim)}
     // the hand near the edge draws the picture along
     if(down&&cur&&LOW&&cam.Z>1.01){const e=v=>Math.sign(v)*Math.max(0,Math.abs(v)-.60)/.40,p=el*1.5/cam.Z;aim.x+=e(cur[0])*p;aim.y+=e(cur[1])*p*.6;keep(aim)}
     if(!pin){const e=1-Math.exp(-el*(touched?7:1.8));for(const c in cam)cam[c]+=(aim[c]-cam[c])*e}look();
     for(let i=0;i<k;i++){if(cur&&ptr){const a=down?.42:.3;cur[0]+=(ptr[0]-cur[0])*a;cur[1]+=(ptr[1]-cur[1])*a}const at0=cur&&ptr?PTR.touch(cur[0],cur[1],0):null,g=down&&cur?PTR.touch(cur[0],cur[1]):null,quick=lay&&performance.now()-t0<170&&way<.03;show.step(DTS,lay?null:g,{ray:g&&!lay?PTR.ray(cur[0],cur[1]):null,lay:lay&&g?(quick?true:g):null,live:1,at:at0,down,tap});tap=false;if(snd&&ac.state==='running')snd.at(ac.currentTime+.012+i*DTS,show.heard(down))}}
   // the pale fingertip: under the hand, or, before anyone has touched, a slow invitation across the snow
-  let want=0,s=1;if(cur&&ptr){want=down?1:.6;dotC=cur.slice()}else if(!touched&&(dotC=null,ready)&&C[C.length-1].born>=1){idle+=el;const u=(idle%6.4)/6.4,v=clamp((u-.12)/.6);want=.75*sstep(.02,.14,u)*(1-sstep(.70,.86,u));dotP=HINT(v)}
+  let want=0,s=1;if(cur&&ptr){want=down?1:.6;dotC=cur.slice()}else if(!touched&&(dotC=null,ready)&&C[C.length-1].born>=1){idle+=el;const u=(idle%6.4)/6.4,v=clamp((u-.12)/.6);want=.75*sstep(.02,.14,u)*(1-sstep(.70,.86,u));dotP=HINT(v);const h=PTR.project([dotP[0],.12,dotP[1]]);dotC=[.72*Math.tanh(h[0]/.72),h[1]]}      // leaning in, the invitation stays on the screen
+ 
   if(!ptr&&!down&&touched)cur=null;dotA+=(want-dotA)*Math.min(1,el*8);
   if(!PRINTS)look();if(!k&&!stale&&lit)return;                       // a 90 Hz screen asks more often than the world moves
   if(stale)fit();const S=PRINTS?show.compose():show.idle();S.dot=dotA>.01?{p:dotP,c:dotC,a:dotA,s:LOW?1.5:1}:null;S.keepShadow=LOW&&(n&1)===1&&ready;PTR.draw(S);n++;if(!lit){lit=true;cv.style.visibility=''}

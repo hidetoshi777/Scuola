@@ -15,7 +15,7 @@ I 5 quadri ci sono tutti (28/12/2026). Pubblicati su Giochi del Meucci il 28/12/
 ## Comandi
 Mouse. Sinistro: spazza e piega le piante. Destro: rimette quello che copriva. Tocco secco di destro: folata, o sbuffo dell'Etna.
 Telefono. Un dito: spazza; arrivando al bordo la vista lo segue. Due dita: ingrandisce e sposta. Un tocco e poi trascina: rimette quello che copriva. Tocco secco con due dita: folata.
-In verticale il quadro si vede prima intero, poi la vista si avvicina (`HOME` in `page.html`).
+In verticale il quadro si vede prima intero, poi la vista si avvicina di circa due volte: l'altezza del quadro riempie lo schermo (`HOME` in `page.html`; il terzo numero di `FRAME` sposta il punto di partenza, usato in castagneto e spiaggia). Il cerchietto d'invito resta sempre dentro lo schermo.
 Stagno: il dito fermo sull'acqua chiama le carpe, un colpo le fa scappare; il pettirosso vola via se ci si avvicina.
 Agrumeto: arance e limoni si staccano toccandoli, rotolano e si spingono; i ramarri fuggono nel muro; le farfalle vanno sui fiori scoperti.
 Scogliera: granchi che scappano, paguri che si chiudono, il gabbiano vola via.
@@ -53,6 +53,17 @@ Idea che regge ogni quadro: qualcosa copre un luogo, la mano lo scopre, sotto c'
 
 Riferimento 28/12/2026: 60 fps in tutti; CPU mediana 3-4 ms ferma, 10 ms mentre si spazza; 233.000 e 284.000 pennellate. In emulazione, non su un telefono vero.
 
+## Diario del 28/12/2026
+1. Stagno sotto la neve («Mi piace molto»), poi canne che si piegano e tasto destro che rimette la neve, carpe e pettirosso.
+2. Agrumeto con l'Etna, poi il menu iniziale.
+3. Targa da pulire per tornare al menu (idea di Rossano), filmati cancellati: si consegna solo il gioco.
+4. Scogliera, castagneto e spiaggia: cinque quadri, il numero voluto.
+5. Prova di Rossano sul suo telefono: lampi neri, immagine poco nitida e piccola, targa incerta. Corretti.
+6. Audio muto sul telefono: corretto. Pubblicazione su Giochi del Meucci (PR 194).
+7. Vista di partenza ancora più vicina sul telefono, chiesta da lui («Perfetto, l'unica cosa...»).
+
+Lezione di metodo: le prove al computer erano tutte verdi, ma i difetti veri li ha trovati il telefono vero. Ora ci sono prove che li riproducono (`blink`, `hands`, `boxed`, `voice`).
+
 ## Problemi risolti
 - `sampler2DShadow` nel vertex shader non compila su Windows (D3D11): ombra letta a mano da una texture normale.
 - Una variabile globale chiamata `top` blocca tutto: è un nome riservato del browser (anche `name`, `status`, `parent`). `new Function` in Node non se ne accorge, serve il browser.
@@ -84,7 +95,7 @@ Riferimento 28/12/2026: 60 fps in tutti; CPU mediana 3-4 ms ferma, 10 ms mentre 
 - Audio muto sul telefono: il browser lo concede quando il dito si alza, non quando si appoggia. `voice()` ora riprova a ogni gesto finché suona. Le vecchie prove non lo vedevano perché `evaluate` di Playwright conta come gesto: in `voice.py` è la pagina a scrivere il proprio stato.
 - Risoluzione bassa sul telefono: limite a 1,6 e poi solo discesa, fino a 0,88. La faceva crollare anche il risparmio batteria (30 fps fissi). Ora `govern` prova a scendere, tiene la modifica solo se serve, e risale. Minimo 1,25, massimo 2,3 milioni di pixel.
 - Schermi a 90 Hz: si saltava un fotogramma su due (45 fps). Ora si disegna solo quando la scena è avanzata.
-- Quadro piccolo in verticale: vista avvicinata e che segue la mano.
+- Quadro piccolo in verticale: vista avvicinata e che segue la mano. Prima 1,5 volte, poi circa 2 su richiesta: su un telefono è meglio riempire lo schermo e tagliare i lati che mostrare tutto in piccolo.
 - Targa che non torna: dipendeva da `history.back()`, e un tocco che si muoveva di 5 pixel contava come spazzolata. Ora chiude da sola, la cronologia si aggiorna solo se si può. Menu e quadro si parlano con `postMessage` (in certe app sono origini diverse).
 - Prove: con la vista avvicinata alcune coordinate cadono fuori dallo schermo e il tocco si perde; `IN()` le riporta dentro.
 
