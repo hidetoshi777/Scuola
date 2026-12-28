@@ -10,7 +10,7 @@ I 5 quadri ci sono tutti (28/12/2026). Pubblicati su Giochi del Meucci il 28/12/
 | `agrumeto.html` | Quadro 2: agrumeto ai piedi dell'Etna sotto la cenere |
 | `scogliera.html` | Quadro 3: pozza fra i faraglioni di lava, la mano scosta l'acqua e poi torna l'onda |
 | `castagneto.html` | Quadro 4: castagneto d'autunno sotto le foglie, il vento ne fa cadere altre |
-| `spiaggia.html` | Quadro 5: nido di tartarughe a Isola Bella all'alba, la marea liscia tutto |
+| `spiaggia.html` | Quadro 5: nido di tartarughe a Isola Bella all'alba, cinque onde lisciano la sabbia |
 
 ## Comandi
 Mouse. Sinistro: spazza e piega le piante. Destro: rimette quello che copriva. Tocco secco di destro: folata, o sbuffo dell'Etna.
@@ -45,6 +45,8 @@ Idea che regge ogni quadro: qualcosa copre un luogo, la mano lo scopre, sotto c'
 - `still.py pagina.html uscita.png [largh alt] [js]`: immagine ferma, si interrompe al primo errore
 - Stagno: `play.py desk|phone|phone_land`, `play2.py desk|phone` (canne, neve), `play3.py desk|phone a|b` (carpe, pettirosso)
 - Agrumeto: `play_e.py desk|phone|phone_land a|b`, `close.py` (animali da vicino), `ear.py` (livelli del suono)
+- `onda.py desk|phone work/nome.png`: tutto il ritorno della spiaggia in 12 immagini e quanta sabbia resta mossa; `costo_onda.py spiaggia.html`: millisecondi per passo
+- `start.py` con tutti e cinque i quadri dura 65 s: dargli almeno 110 s, o un numero di quadri (`phone 3,4`). Se scade, il browser chiuso a metà sembra un «Page crashed»
 - Scogliera, castagneto, spiaggia: `all_p.sh pagina.html` (tutte le prove di gioco e i fogli di immagini), `play_p.py pagina.html desk|phone|phone_land a|b`
 - `seq.py pagina uscita n dt [js] [x,y,z,zoom]`: sequenza da vicino; `cycle.py pagina`: ciclo intero due volte senza disegnare; `ear3.py pagina`: livelli del suono facendo girare la scena vera; `open.js`: js che scopre tutto
 - Menu: `start.py desk|phone|land [quadri]`; `boxed.py`: menu dentro una scatola come quella delle app, con la cronologia bloccata
@@ -63,6 +65,15 @@ Riferimento 28/12/2026: 60 fps in tutti; CPU mediana 3-4 ms ferma, 10 ms mentre 
 7. Vista di partenza ancora più vicina sul telefono, chiesta da lui («Perfetto, l'unica cosa...»).
 
 Lezione di metodo: le prove al computer erano tutte verdi, ma i difetti veri li ha trovati il telefono vero. Ora ci sono prove che li riproducono (`blink`, `hands`, `boxed`, `voice`).
+
+### Onda della spiaggia, rifatta
+L'utente: «l'onda non molto credibile che rifà la spiaggia». Ora (classe `Swash` in `spiaggia/stage.js`):
+- cinque onde, ognuna più lunga (`during`), più quelle piccole di tutti i giorni con le stesse regole;
+- moto del bagnasciuga vero: corre su, rallenta, si ferma, scivola indietro (`reach`); la riva è divisa in 96 colonne, ognuna col suo ritardo e la sua portata, e l'acqua gira attorno ai mucchi ed entra nelle buche;
+- l'acqua sottile non è fatta di pennellate in più: una piccola mappa (`tex`: bagnato, acqua sopra, lucido, quota) tinge le pennellate della sabbia che ci sono già (`uWet` in `shaders.js`). Sopra viaggiano solo schiuma e filamenti;
+- sabbia bagnata scura e lucida che asciuga in 13 s, una pennellata alla volta; filo di schiuma dove l'onda si ferma;
+- la sabbia si spiana solo sotto l'acqua che passa (`smooth`); in alto, dove il mare non arriva (massimo 3,25), la riporta la brezza dalla duna.
+Tecniche studiate, non copiate, in `glsl-studies` (battigia, merletto di schiuma).
 
 ## Problemi risolti
 - `sampler2DShadow` nel vertex shader non compila su Windows (D3D11): ombra letta a mano da una texture normale.
@@ -99,5 +110,11 @@ Lezione di metodo: le prove al computer erano tutte verdi, ma i difetti veri li 
 - Targa che non torna: dipendeva da `history.back()`, e un tocco che si muoveva di 5 pixel contava come spazzolata. Ora chiude da sola, la cronologia si aggiorna solo se si può. Menu e quadro si parlano con `postMessage` (in certe app sono origini diverse).
 - Prove: con la vista avvicinata alcune coordinate cadono fuori dallo schermo e il tocco si perde; `IN()` le riporta dentro.
 
+- Onda come un'inondazione: un solo telo dritto e uniforme. Vedi «Onda della spiaggia, rifatta».
+- Schiuma a bastoncini sparsi: vanno messi lungo le pareti di una rete di celle (`web`) e fatti sparire a chiazze, non uno alla volta a caso.
+- Telo d'acqua piatto accanto al mare vivo: deve portare la stessa ondulazione (`roll` in `paint`).
+- Mappa del bagnato lenta sul telefono: si saltano le celle asciutte e lontane, un aggiornamento ogni due fotogrammi. Da 2 a 0,2 ms a riposo.
+
 ## Da fare
-- Prova su un telefono vero e ascolto a orecchio.
+- Telefono vero e audio: confermati dall'utente il 28/12.
+- Prossimi miglioramenti decisi, uno alla volta: suoni più veri (*earshot*), poi una sorpresa rara per quadro. Forse dopo: tempo che cambia, menu vivo, luce che si muove. Niente altri quadri.

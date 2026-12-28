@@ -6,7 +6,7 @@ class BeachSound extends Sound{
   at(t,s){const z=(p,v,k=.06)=>p.setTargetAtTime(v,t,k),sp=Math.min(1,s.speed/4.2),R=this.rnd,E=s.ev,w=s.wash;
     z(this.air.g,.055,.5);z(this.brush.g,s.hand?.30*Math.pow(sp,.8):0,s.hand?.05:.12);z(this.brush.f,1500+1300*sp,.1);z(this.body.g,s.hand?.08*sp:0,.09);
     // each wave: a soft body as it climbs, a long fizz as it drains
-    z(this.wind.g,.035+.12*w*w+.36*s.tide,.22);z(this.wind.f,430+420*w+260*s.tide,.3);z(this.hiss.g,.003+.007*w+.034*s.tide*(s.back?1:0)+.012*s.fall,.30);z(this.hiss.f,3400+1500*(1-w),.4);z(this.deep.g,.30*s.rum*s.rum+.22*s.tide,.35);z(this.reed.g,.12*s.shake+.02*s.tide,.1);
+    z(this.wind.g,.035+.075*w*w+.42*s.rush,.14);z(this.wind.f,400+300*w+520*s.rush,.22);z(this.hiss.g,.003+.007*w+.010*s.rush+.030*s.fizz+.010*s.fall,.25);z(this.hiss.f,3300+1500*s.fizz,.4);z(this.deep.g,.22*s.rum*s.rum+.30*s.rush*s.rush,.22);z(this.reed.g,.12*s.shake+.05*s.fall,.1);
     if(E.includes('stir'))this.scr(t,5,.26,1500);if(E.includes('wake'))this.scr(t,9,.34,1300);if(E.includes('out'))this.scr(t,3,.30,1700);if(E.includes('plip')){const f=520+R()*300;this.tone(t,f,f*1.9,.06,.030,'sine',.35,.35);this.scr(t,2,.22,3200)}
     if(s.feet&&t>this.ft){this.scr(t,1,.05+.012*Math.min(6,s.feet),2100);this.ft=t+.34/Math.min(5,s.feet)+R()*.09}
     if(E.includes('peep')){this.peep(t+.03,3,.018);this.bird=t+4}else if(s.tide<.05&&t>this.bird){this.peep(t,1+(R()*2|0),.010);this.bird=t+4+R()*7}}
