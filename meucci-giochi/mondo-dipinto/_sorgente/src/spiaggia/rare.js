@@ -1,0 +1,43 @@
+// ---------- the rare thing on the beach: a mother turtle comes out of the sea, digs, rests, covers everything and goes back ----------
+let MUM;
+function mumBody(){const E=['#E9CFA2','#9A8AA8'],A=['#A8704C','#624360'],B=['#8E5A44','#523A58'],C=['#BD875C','#74506A'],F=['#8A6552','#524362'];
+  ofLimb(0,()=>{layMesh(blob([0,.085,0],[.300,.100,.225],d=>.05*Math.max(0,Math.cos(d[2]*5))-.17*Math.max(0,-d[0])-.05*Math.max(0,d[0]),[1,0,0],16,24),(p,n)=>{if(n[1]<-.05||p[1]<.055)return E;const x=p[0]/.30,z=Math.abs(p[2])/.225,line=z<.27?Math.min(Math.abs((x*2.5+10.5)%1-.5),.6):Math.min(Math.abs((x*2.05+.9*z+10.2)%1-.5)*1.1,Math.abs(z-.80)*3);if(Math.abs(z-.27)<.035||line<.07)return['#CFA273','#7C5E78'];const v=noise(p[0]*9,p[2]*9,3)+.5*noise(p[0]*34,p[2]*34);return z>.80?(v>0?C:A):v>.25?C:v<-.2?B:A},{w:.024,l:.060,cover:7,jit:.18});
+    for(let k=0;k<40;k++){const a=k/40*TAU,q=1-.17*Math.max(0,-Math.cos(a));stroke([Math.cos(a)*.302*q,.066,Math.sin(a)*.228*q],V.norm([Math.cos(a)*.5,1,Math.sin(a)*.5]),V.norm([-Math.sin(a)*.30,0,Math.cos(a)*.225]),.056,.024,vary(k&1?C[0]:E[0],6),vary(k&1?C[1]:E[1],5),{lift:.45})}
+    for(const[x,z]of[[.08,.10],[-.12,-.06],[-.05,.13]])stroke([x,.090+.09*Math.sqrt(1-(x/.3)**2-(z/.225)**2),z],[0,1,0],[1,0,0],.026,.024,'#EFE4D0','#A79FBC',{lift:.6,br:12})});
+  ofLimb(1,()=>{layMesh(blob([.340,.078,0],[.075,.050,.056],null,[1,0,0],7,11),(p,n)=>n[1]>.3?F:E,{w:.022,l:.05,cover:6});layMesh(blob([.425,.088,0],[.078,.056,.060],d=>-.16*Math.max(0,d[0]),[1,0,0],9,14),(p,n)=>n[1]<-.1?E:Math.abs(Math.sin(p[0]*95)*Math.cos(p[2]*85))<.16?E:n[1]>.3?['#A06A4C','#5E4260']:['#B98A62','#735672'],{w:.019,l:.042,cover:7});
+    for(const s of[-1,1]){stroke([.462,.106,s*.047],V.norm([.4,.5,s]),[1,0,0],.026,.024,'#EBD6AE','#9C8FAE',{lift:.35,br:12});stroke([.464,.107,s*.048],V.norm([.4,.5,s]),[1,0,0],.017,.017,'#26232F','#211F34',{lift:.6,br:12});stroke([.478,.070,s*.036],V.norm([.6,0,s]),V.norm([.9,-.15,-s*.5]),.050,.010,'#7A5648','#4A3A54',{lift:.5})}});
+  // the fore flippers: an arm, then a long blade swept back
+  for(const s of[1,-1]){ofLimb(s>0?2:3,()=>{for(let k=0;k<12;k++){const t=k/11,x=.195+.075*Math.sin(t*2.0)-.185*t*t,z=.170+.265*t,w=.085*(1-.55*t)+.018,d=V.norm([.42-1.45*t,-.04,s]);for(let j=0;j<4;j++){const e=(j-1.5)/3;stroke([x-e*w*.95,.055-.030*t+(j===1||j===2?.010:0),s*(z+e*w*.35)],[0,1,.1],d,.085,w*.42,...(j===3||rnd()<.12?E:noise(t*9,j*3)>.1?['#9C7458','#5C4866']:F).map(q=>vary(q,6)),{lift:.2+.08*j,br:(rnd()*8)|0})}}});
+    ofLimb(s>0?4:5,()=>{for(let k=0;k<6;k++){const t=k/5;for(let j=0;j<3;j++){const w=(j-1)*.030*(.75+.6*Math.sin(t*2.6));stroke([-.215-.085*t+w*.64,.040-.016*t+(j===1?.006:0),s*(.120+.085*t+w*.77)],[0,1,.1],V.norm([-.9,0,s*.75]),.070,.034,...(j===2&&k>1?E:F).map(q=>vary(q,6)),{lift:.2+.08*j,br:12})}}})}}
+const MWAY=[[1.75,3.05],[1.05,2.92],[.35,2.80],[-.45,2.62],[-1.15,2.42],[-1.55,2.30]];
+class Mother{
+  constructor(show){this.w=new Trail(MWAY);this.s=0;this.k=0;this.v=0;this.mode='up';this.u=0;this.t=0;this.a=this.w.way(0);this.vis=0;this.nod=0;this.hy=0;this.in=0;this.low=0;this.G=.98;this.y=SEA-.12;this.pt=0;this.ro=0;const p=this.w.at(0);this.x=p[0];this.z=p[1]}
+  step(dt,show,o){this.t+=dt;this.u+=dt;const S=show.snow,go=m=>{this.mode=m;this.u=0},dh=near2(o,this.x,this.z),shy=dh<.80&&(this.used||0)<6;this.used=dh<.80?(this.used||0)+dt:Math.max(0,(this.used||0)-dt*.5);if(shy)this.wait=1.6;this.wait=Math.max(0,(this.wait||0)-dt);const still=this.wait>0;this.in=ease(this.in,still?1:0,still?7:1.6,dt);
+    const d=seaD(this.x,this.z),wet=d<.05,back=this.mode==='down';let nod=0,hy=.12*Math.sin(this.t*.6),low=0;
+    // one heave after another: she pulls, lies still a moment, and pulls again
+    const beat=wet?1.5:2.05,c0=this.k%1;let mv=0;
+    if((this.mode==='up'||back)&&!still){this.k+=dt/beat;const u=this.k%1;mv=wet?.30:.40*Math.sin(clamp(u/.58)*Math.PI);if(!wet&&c0<.58&&u>=.58)show.ev.push('rest');if(!wet&&u<c0)show.ev.push('heave');nod=.14*Math.sin(clamp(u/.58)*Math.PI)-(u>.6?.10:0)}
+    this.v=ease(this.v,mv,8,dt);
+    if(this.mode==='up'){this.s+=this.v*dt;if(this.s>=this.w.len-.02){go('dig')}}
+    else if(this.mode==='dig'){low=1;nod=-.06;if(!still){this.dg=(this.dg||0)+dt;const u=this.dg*1.05%1,s=(this.dg*1.05|0)&1?1:-1;this.side=s;this.kickp=u<.45?Math.sin(u/.45*Math.PI):0;if(u>.18&&u<.42&&this.dg<9.5)for(let i=0,n=dt*120;i<n;i++)this.sand(show,s,i);if(this.lu>u&&this.dg<9.5)show.ev.push('dig');this.lu=u;if(this.dg>9.5)this.kickp=0;if(this.dg>14){go('turn');this.kickp=0;this.a0=this.a;for(let i=0;i<46;i++)this.heap(show)}}}
+    // she turns on the spot, a little at each push
+    else if(this.mode==='turn'){if(!still){this.k+=dt/1.6;const p=Math.pow(Math.max(0,Math.sin((this.k%1)*TAU)),1);this.tn=(this.tn||0)+dt*.95*p;this.v=.10*p;if(this.k%1<c0)show.ev.push('heave');this.a=this.a0+Math.PI*Math.min(1,this.tn/2.6);if(this.tn>=2.6){go('down');this.a=this.a0+Math.PI}}}
+    else if(back){this.s-=this.v*dt;if(this.s<=.02||this.s<.5&&wet)this.off=(this.off||0)+dt;if(this.off>1.8)this.gone=1}
+    const p=this.w.at(this.s);this.x=p[0];this.z=p[1];if(this.mode==='up')this.a=this.w.way(this.s);if(back)this.a+=wrapA(this.w.way(this.s)+Math.PI-this.a)*Math.min(1,dt*2);
+    // she lies on whatever sand is there, and floats where there is none
+    const cx=Math.cos(this.a),cz=Math.sin(this.a),g=e=>Math.max(crust(S,this.x+cx*e,this.z+cz*e),SEA-.105),y1=g(.20),y0=g(-.20);this.low=ease(this.low,low,1.2,dt);this.y=ease(this.y,(y0+y1)/2-.030*this.low,6,dt);this.pt=ease(this.pt,Math.atan2(y1-y0,.40)*.9+.05*this.low,5,dt);this.nod=ease(this.nod,nod,5,dt);this.hy=ease(this.hy,shy?0:hy,2,dt);
+    this.vis=Math.min(sstep(0,1.4,this.t),back?1-sstep(.2,1.7,this.off||0):1);
+    // the wide double track of a grown turtle
+    this.m=(this.m||0)+Math.abs(this.v)*dt;if((this.mode==='up'||back)&&this.m>.095){this.m=0;this.odd=!this.odd;if(d>.03)for(const s of[-1,1]){const off=.265+rr(-.02,.02);this.mark(show,-cz*s*off+cx*(this.odd?.04:.0)*s,cx*s*off+cz*(this.odd?.04:0)*s,this.a+s*1.0,.150,.036);this.mark(show,-cz*s*(off-.09)-cx*.03,cx*s*(off-.09)-cz*.03,this.a+s*.7,.085,.022)}}}
+  mark(show,x,z,a,l,w){if(show.tr.length>900)show.tr.shift();x+=this.x-Math.cos(this.a)*.05;z+=this.z-Math.sin(this.a)*.05;if(seaD(x,z)<.03||isleSD(x,z)>-.4)return;show.tr.push({x,z,a,v:0,l:l*rr(.8,1.15),w:w*rr(.8,1.2),r:[rnd(),rnd(),.1,rnd()],b:(rnd()*8)|0,c:rnd()<.3?1:0})}
+  heap(show){const a=rr(0,TAU),r=.34*Math.sqrt(rnd()),x=Math.cos(a)*r,z=Math.sin(a)*r*.85;this.mark(show,x-Math.cos(this.a)*.12,z-Math.sin(this.a)*.12,rr(0,TAU),rr(.07,.15),rr(.024,.046));}
+  sand(show,s,i){const c=Math.cos(this.a),n=Math.sin(this.a),b=-.27,q=s*.17;show.puff([this.x+c*b-n*q+rr(-.03,.03),this.y+.05,this.z+n*b+c*q+rr(-.03,.03)],[-c*rr(.3,1.1)-n*s*rr(-.1,.4),rr(.35,.95),-n*rr(.3,1.1)+c*s*rr(-.1,.4)],rr(.35,.6),rr(.028,.060),rr(.013,.026),3.6)}
+  get look(){return this.vis>.3?[this.x,.1,this.z]:null}
+  draw(show){if(this.vis<.02)return;const G=this.G,R=turnY(this.a+.035*this.v/.4*Math.sin(this.k*TAU*.5)),wet=seaD(this.x,this.z)<.05,cp=Math.cos(this.pt),sp=Math.sin(this.pt),u=this.k%1,odd=(this.k|0)&1?1:-1,move=this.mode==='up'||this.mode==='down'||this.mode==='turn',bob=wet?.010*Math.sin(this.t*2.2):.012*clamp(this.v/.4)+.004*Math.sin(this.t*1.5);
+    // a pull sweeps the flippers back while they press the sand, then they are lifted forward
+    const pw=u<.58?lerp(.55,-.45,sstep(0,1,u/.58)):lerp(-.45,.55,sstep(0,1,(u-.58)/.42)),li=u<.58?0:Math.sin((u-.58)/.42*Math.PI);
+    show.emit(MUM,(id,p)=>{let v=p,r=q=>q;if(id===1){const o=[.29,.08,0],k=1-.16*this.in,c=Math.cos(this.hy),s=Math.sin(this.hy),a=this.nod-.18*this.in,ca=Math.cos(a),sa=Math.sin(a);r=q=>{const x=ca*q[0]-sa*q[1],y=sa*q[0]+ca*q[1];return[c*x-s*q[2],y,s*x+c*q[2]]};const w=r(V.sub(p,o));v=[o[0]-.085*this.in+w[0]*k,o[1]-.012*this.in+w[1],w[2]]}
+      else if(id>1){const s=id&1?-1:1,fr=id<4;let y=0,l=0;if(move){const f=s*odd*.12;y=(fr?.95:-.55)*(pw+f*(1-li));l=(fr?.30:.16)*li}if(!fr&&this.mode==='dig'){const on=s===(this.side||1)?this.kickp||0:0;y=-.9*on;l=.35*on}if(fr&&this.mode==='dig')y=-.15;y*=1-.7*this.in;const a=-s*y,c=Math.cos(a),n=Math.sin(a),o=fr?[.19,.050,s*.165]:[-.20,.04,s*.12],cl=Math.cos(l),sl=Math.sin(l);r=q=>{const yy=cl*q[1]+sl*s*q[2],zz=cl*q[2]-sl*s*q[1];return[c*q[0]-n*zz,yy,n*q[0]+c*zz]};v=V.add(o,r(V.sub(p,o)))}
+      const T=q=>R([cp*q[0]-sp*q[1],sp*q[0]+cp*q[1],q[2]]),w=T(V.mul(v,G));return{p:[this.x+w[0],this.y+bob+w[1],this.z+w[2]],r:q=>T(r(q))}},this.vis,undefined,G)}
+}
+Beach.prototype.rare=function(dt,o){const M=this.guest;this.rarely(dt,o,!o.alarm&&!o.down&&!this.turtles.length&&!this.set,()=>new Mother(this))};

@@ -48,14 +48,14 @@ class Place extends Scene{
     if(!o.live||!this.k2||g>=0||!S.touched)this.openv=S.touched?S.open():0;this.up+=(this.openv-this.up)*(1-Math.exp(-dt));
     for(const q of this.fruit)this.roll(q,dt,hand,hv);if(g>2.4)for(const q of this.fruit)q.out=1;this.fruit=this.fruit.filter(q=>q.vis>0);
     for(const[i,q]of this.gone){q.t+=dt;if(!this.fruit.some(f=>f.home===i)&&q.t>5){q.g=(q.g||0)+dt/1.6;B.tex[i*4+3]=Math.min(1,q.g);B.dirty=true;if(q.g>=1)this.gone.delete(i)}}
-    this.live(dt,{...o,hand,hv,alarm:this.er>=0||g>=0});
+    const lo={...o,hand,hv,alarm:this.er>=0||g>=0};this.live(dt,lo);this.rare(dt,lo);
     for(const q of this.dust){q.a+=dt;q.v[1]-=q.g*dt;q.p[0]+=q.v[0]*dt+(q.f?Math.sin(q.a*6+q.h)*q.f*dt:0);q.p[1]+=q.v[1]*dt;q.p[2]+=q.v[2]*dt+(q.f?Math.cos(q.a*5+q.h)*q.f*.6*dt:0)}
     this.dust=this.dust.filter(q=>q.a<q.life&&q.p[1]>ground(q.p[0],q.p[2])-.02)}
-  compose(){const D=this.dy;D.n=0;this.show(D);for(const q of this.fruit){const m=q.m,r=v=>[0,1,2].map(d=>m[0][d]*v[0]+m[1][d]*v[1]+m[2][d]*v[2]);this.emit(q.B(),(id,p)=>({p:V.add(q.p,r(p)),r}),clamp(q.vis))}
+  compose(){const D=this.dy;D.n=0;this.show(D);if(this.guest)this.guest.draw(this);for(const q of this.fruit){const m=q.m,r=v=>[0,1,2].map(d=>m[0][d]*v[0]+m[1][d]*v[1]+m[2][d]*v[2]);this.emit(q.B(),(id,p)=>({p:V.add(q.p,r(p)),r}),clamp(q.vis))}
     for(const q of this.dust){const k=q.a/q.life,v=sstep(0,.18,k)*(1-sstep(.6,1,k)),d=q.f?V.norm([Math.cos(q.a*7+q.h),.4*Math.sin(q.a*5+q.h),Math.sin(q.a*7+q.h)]):V.norm(q.v),m=q.f?V.norm([Math.sin(q.a*6+q.h)*.8,.6,.7]):V.norm([-.25,.75,.6]);D.put(q.p,V.norm(V.sub(m,V.mul(d,V.dot(m,d)))),d,q.l*.5,q.w*.5,q.L,q.S,{k:10,x:[v,0,0,0],r:q.r,br:q.b,lift:.3})}
     return{t:this.t%LOOP,wind:this.wind,shake:0,fish:NOFISH,snow:this.snow,stems:this.stems,dyn:D,wet:this.sea}}
   idle(){return{t:0,fish:NOFISH,snow:this.snow}}
-  heard(down){const E=this.ev;return{speed:this.speed,open:this.openv,up:this.up,wind:this.wind,shake:Math.min(1.2,(this.rustle||0)*1.3),hand:down,rum:this.rum,fall:this.fall,ev:E}}
+  heard(down){const E=this.ev;return{speed:this.speed,open:this.openv,up:this.up,wind:this.wind,shake:Math.min(1.2,(this.rustle||0)*1.3),hand:down,rum:this.rum,fall:this.fall,ev:E,vx:this.guest?clamp((this.guest.x||0)/5,-.8,.8):0}}
 }
 // ---------- a sheet of sea that runs in, breaks white along its lip, thins out and drains ----------
 class Surf{

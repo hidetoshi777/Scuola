@@ -1,8 +1,8 @@
 import pathlib,re,sys
 R=pathlib.Path(__file__).resolve().parent.parent
-POND=['util.js','shaders.js','paint.js','world.js','sim.js','reeds.js','render.js','scene.js','stage.js','life.js','sound.js']
-ETNA=['util.js','shaders.js','paint.js','etna/world.js','sim.js','reeds.js','render.js','scene.js','etna/stage.js','sound.js','etna/sound.js']
-PLACE=lambda d:['util.js','shaders.js','paint.js','trees.js',d+'/world.js','sim.js','reeds.js','render.js','scene.js','place.js','critters.js',d+'/stage.js','sound.js',d+'/sound.js']
+POND=['util.js','shaders.js','paint.js','world.js','sim.js','reeds.js','render.js','scene.js','rare.js','stage.js','life.js','fox.js','sound.js']
+ETNA=['util.js','shaders.js','paint.js','etna/world.js','sim.js','reeds.js','render.js','scene.js','rare.js','etna/stage.js','etna/rare.js','sound.js','etna/sound.js']
+PLACE=lambda d:['util.js','shaders.js','paint.js','trees.js',d+'/world.js','sim.js','reeds.js','render.js','scene.js','rare.js','place.js','critters.js',d+'/stage.js',d+'/rare.js','sound.js',d+'/sound.js']
 PAGES={'spiaggia.html':(PLACE('spiaggia'),"La spiaggia all'alba","Una spiaggia di Taormina all'alba, dipinta a pennellate. Passa il dito sulla sabbia per scoprire il nido: le tartarughine escono e corrono al mare; tasto destro, o un tocco e poi trascina, per far tornare la sabbia."),
  'castagneto.html':(PLACE('bosco'),"Il castagneto d'autunno","Un vecchio castagno dell'Etna in autunno, dipinto a pennellate. Passa il dito sulle foglie per scoprire funghi, ricci e un porcospino; tocca i ricci sui rami per farli cadere; tasto destro, o un tocco e poi trascina, per far tornare le foglie."),
  'scogliera.html':(PLACE('scoglio'),"La scogliera di Aci Trezza","Una pozza di marea fra gli scogli di lava di Aci Trezza, dipinta a pennellate. Passa il dito sull'acqua per scoprire granchi, ricci e stelle marine; tasto destro, o un tocco e poi trascina, per far tornare l'acqua."),

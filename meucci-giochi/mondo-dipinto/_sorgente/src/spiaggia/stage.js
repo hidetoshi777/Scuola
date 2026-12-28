@@ -114,13 +114,13 @@ class Beach extends Place{
     this.turtles=this.turtles.filter(t=>t.mode!=='gone');
     // the sea waits for the last of them
     if(this.turtles.some(t=>t.mode!=='swim'))this.since=Math.min(this.since,this.wait-1.8);
-    this.plov.step(dt,this,o.at,o.alarm);if(this.plov.ev)this.ev.push('peep');for(const w of this.whelk)w.step(dt,S,o.at,o.alarm);
+    {const M=this.guest,p=this.plov;p.step(dt,this,M&&Math.hypot(M.x-p.x,M.z-p.z)<.8?[M.x,M.z]:o.at,o.alarm)};if(this.plov.ev)this.ev.push('peep');for(const w of this.whelk)w.step(dt,S,o.at,o.alarm);
     for(const m of this.tr){m.v=Math.min(1,m.v+dt*5);if(o.hand&&Math.hypot(m.x-o.hand[0],m.z-o.hand[1])<.62||this.sea.at(m.x,m.z)>.08)m.out=1;if(m.out)m.v-=dt*9}this.tr=this.tr.filter(m=>m.v>0)}
-  show(D){for(const m of this.tr){const y=crust(this.snow,m.x,m.z)+.006;D.put([m.x,y,m.z],[-.35,.9,.1],[Math.cos(m.a),0,Math.sin(m.a)],m.l*.5,m.w*.5,TRK[0],TRK[1],{k:10,x:[m.v,0,0,0],r:m.r,br:m.b,lift:.3})}
+  show(D){for(const m of this.tr){const y=crust(this.snow,m.x,m.z)+.006;D.put([m.x,y,m.z],[-.35,.9,.1],[Math.cos(m.a),0,Math.sin(m.a)],m.l*.5,m.w*.5,TRK[m.c?2:0],TRK[m.c?3:1],{k:10,x:[m.v,0,0,0],r:m.r,br:m.b,lift:.3})}
     for(const t of this.turtles)t.draw(this);this.plov.draw(this);for(const w of this.whelk)w.draw(this);this.sea.draw(this.dy,this)}
   beasts(){return[...this.turtles.map(t=>['tartarughina',t.mode,t.x,t.z]),['fratino',this.plov.mode==='stand'?'fermo':'corre',this.plov.x,this.plov.z],...this.whelk.map(h=>['paguro',h.in>.5?'chiuso':'fermo',h.x,h.z])]}
   heard(d){const n=this.turtles.filter(t=>t.mode==='run').length,c=NC>>1;let rush=0,fizz=0,wash=0;for(const o of this.sea.sl)if(o.w){const T=o.T[c],w=o.w,k=Math.min(1,w.R/2.6);if(T<w.up)rush=Math.max(rush,k*sstep(-1.2,.15,T)*(1-.75*sstep(.2,1,T/w.up)));fizz=Math.max(fizz,k*sstep(.15*w.up,w.up,T)*(1-sstep(.25,1,(T-w.up)/w.back)));wash=Math.max(wash,sstep(-.6,.6,T)*(1-sstep(w.up,w.up+w.back,T)))}
     return{...super.heard(d),wash,rush,fizz,tide:this.set?1:0,feet:n,fall:this.br||0}}
 }
-const TRK=[rgb('#AB8C76'),rgb('#776E94')];
+const TRK=[rgb('#AB8C76'),rgb('#776E94'),rgb('#F6E9D1'),rgb('#B2A9C7')];
 const HINT=v=>[lerp(-3.1,.1,softRamp(v,.4)),.75+.30*Math.sin(v*Math.PI)],newShow=()=>new Beach(),newSound=(c,o)=>new BeachSound(c,o);

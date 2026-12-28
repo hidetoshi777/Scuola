@@ -35,5 +35,7 @@ class Sound{
     // the robin sings over closed snow, and stops when the ground opens
     if(s.open>.03||s.wind>.08){this.next=t+1.4;if(this.song){z(this.song.g,0,.05);this.song=null}}else if(t>this.next){this.song=this.shot('robin',t+.05,.12,{pan:.3,wet:.7,hp:1500});this.next=t+this.song.d+1.4+R()*2.6}
     if(s.flit){this.shot('wing',t+.05,.34,{pan:s.birdx||0,wet:.25,rate:1.25,dur:.85});if(s.cross)for(let i=0,n=2+(R()*3|0);i<n;i++)this.tone(t+.75+i*(.13+R()*.05),4700,3300,.028,.030,'triangle',.7,s.birdx||0)}
-    if(s.bolt)this.shot('plop',t,.20,{wet:.4,rate:.8});if(s.pad)this.shot('pad',t,.20,{pan:clamp(s.padx||0,-.7,.7),lp:4200})}
+    if(s.bolt)this.shot('plop',t,.20,{wet:.4,rate:.8});if(s.pad)this.shot('pad',t,.20,{pan:clamp(s.padx||0,-.7,.7),lp:4200});
+    // the fox: dry snow under light feet, and the dive
+    const E=s.ev,X=s.vx;if(E.includes('paw'))this.shot('pad',t,.045,{pan:X,lp:3000,rate:1.35});if(E.includes('leap'))this.shot('pad',t,.10,{pan:X,lp:3600,rate:1.1});if(E.includes('dive')){this.shot('pad',t,.26,{pan:X,lp:3400,rate:.8});this.bits('hand',t,7,.05,.5,2600,{d:.12,pan:X})}}
 }
