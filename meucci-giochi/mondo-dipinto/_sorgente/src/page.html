@@ -2,6 +2,7 @@
 <style>html,body{margin:0;height:100%;background:#F1EADB;overflow:hidden;overscroll-behavior:none}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}</style></head><body>
 <canvas id="c" role="img" aria-label="/*ARIA*/"></canvas>
 <script>/*CODE*/</script>
+<script>/*BANK*/</script>
 <script>
 (()=>{const cv=document.getElementById('c'),touch=matchMedia('(pointer:coarse)').matches,small=touch&&Math.min(screen.width,screen.height)<700,q=new URLSearchParams(location.search);
 const LOW=q.has('low')||small;let PTR=null,show=null,ptr=null,down=false,cur=null,snd=null,ac=null,ready=0,touched=false,idle=0;

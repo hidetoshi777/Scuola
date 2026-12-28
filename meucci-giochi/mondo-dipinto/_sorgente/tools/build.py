@@ -12,4 +12,4 @@ for n,(files,title,aria) in PAGES.items():
     if len(sys.argv)>1 and n not in sys.argv[1:]: continue
     if not all((R/'src'/f).exists() for f in files): continue
     js='\n'.join((R/'src'/f).read_text('utf8') for f in files); assert '</script' not in js
-    h=(R/'src/page.html').read_text('utf8').replace('/*TITLE*/',title).replace('/*ARIA*/',aria).replace('/*CODE*/',js); (R/n).write_text(h,'utf8'); print(n,len(h)//1024,'KB','esterni:',re.findall(r'(?:src|href)="?https?:[^"> ]+',h))
+    h=(R/'src/page.html').read_text('utf8').replace('/*TITLE*/',title).replace('/*ARIA*/',aria).replace('/*CODE*/',js).replace('/*BANK*/',(R/'src/bank'/n.replace('.html','.js')).read_text('utf8')); (R/n).write_text(h,'utf8'); print(n,len(h)//1024,'KB','esterni:',re.findall(r'(?:src|href)="?https?:[^"> ]+',h))
