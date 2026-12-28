@@ -237,3 +237,18 @@ mare vivo, fumo dai comignoli, pose nuove con zampognari, albero e presepe più 
 - Blender MCP: se l'addon risulta vecchio va reinstallato (`uvx mcp-for-blender install-addon`) e Blender va aperto.
   Senza, i pezzi si fanno procedurali in JS (l'albero e il presepe della tappa 11).
 - Pages: con «Found 0 artifacts» non basta rilanciare il job, serve `gh run rerun` del run intero.
+
+## Mondo dipinto: lezioni per il telefono (28/12/2026)
+
+Dettagli, ricetta per un quadro nuovo e prove in `mondo-dipinto/_sorgente/LEGGIMI.md`.
+
+- **Audio muto sul telefono**: il browser concede il suono quando il dito si alza, non quando si appoggia. Un `resume()`
+  chiamato solo al `pointerdown` resta sospeso per sempre: ripeterlo a ogni `pointerup`, `touchend` e `click` finché
+  lo stato è `running`. Nelle prove Playwright `evaluate` vale come gesto e nasconde il difetto: far scrivere lo stato
+  alla pagina con `console.log`.
+- **Lampi neri**: cambiare misura a un canvas WebGL lo azzera. Farlo solo un istante prima di ridisegnare.
+- **Risoluzione adattiva**: scendere solo se scendere rende davvero più fluido (il risparmio batteria tiene 30 fps
+  comunque) e poter risalire.
+- **Schermi a 90 Hz**: un limite «salta se sono passati meno di 13,5 ms» li porta a 45 fps.
+- **Tasto indietro**: non dipendere da `history.back()`, e lasciare al tocco almeno 12 pixel di tremolio.
+- **Verticale**: un'isola larga quanto lo schermo lascia metà pagina vuota; avvicinare la vista e farle seguire il dito.
