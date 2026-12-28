@@ -10,5 +10,7 @@ class BeachSound extends Sound{
     const g=(n,a,f)=>this.bits('hand',t,n,.05,a,f,{d:.09});
     if(E.includes('stir'))g(5,.55,1900);if(E.includes('wake'))g(9,.7,1700);if(E.includes('out'))g(3,.6,2200);if(E.includes('plip')){this.shot('drop',t,.07,{pan:.35,wet:.3});this.shot('plop',t,.03,{pan:.35,rate:1.5})}
     if(s.feet&&t>this.ft){this.bits('hand',t,1,.05,.13+.03*Math.min(6,s.feet),2800,{d:.06});this.ft=t+.34/Math.min(5,s.feet)+R()*.09}
+    // the mother: the long drag of a heavy shell, sand thrown behind her, a breath when she stops
+    if(E.includes('heave'))this.bits('hand',t,2,.30,.62,1000,{d:.75,pan:s.vx});if(E.includes('dig'))this.bits('hand',t+.18,4,.05,.55,1700,{d:.12,pan:s.vx});if(E.includes('rest')&&R()<.5)this.bits('hand',t+.15,1,.02,.20,700,{d:.6,pan:s.vx});
     if(E.includes('peep')){this.peep(t+.03,3,.016);this.bird=t+4}else if(s.tide<.05&&t>this.bird){this.peep(t,1+(R()*2|0),.009);this.bird=t+4+R()*7}}
 }

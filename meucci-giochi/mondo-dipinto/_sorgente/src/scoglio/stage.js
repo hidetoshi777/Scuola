@@ -39,7 +39,7 @@ class Pool extends Place{
     // where the lip meets rock it throws a little water up
     if(g>=0&&g<3)for(let i=0,n=dt*420;i<n;i++){const y=rr(-3.2,3.2),d=s.D,l=s.s/s.k+.34*noise(y*.9+SW[0],3.1),x=SW[0]+d[0]*l-d[2]*y,z=SW[1]+d[2]*l+d[0]*y;if(isleSD(x,z)>-.4)continue;const G=ground(x,z),up=sstep(-.12,.14,G-SEA);if(G>SEA+.30||rnd()>.25+up)continue;this.puff([x,Math.max(G,SEA)+.08,z],[d[0]*rr(.4,1.3),rr(.5,1.1)+up*rr(0,1.1),d[2]*rr(.4,1.3)],rr(.35,.6),rr(.03,.07),rr(.014,.028),4.6)}}
   live(dt,o){const S=this.snow;for(const c of this.crab){c.step(dt,S,o.at,o.alarm);if(c.fled)this.ev.push('dash')}for(const h of this.herm)h.step(dt,S,o.at,o.alarm);this.gull.step(dt,o.ray||(o.at?V.sub([o.at[0],0,o.at[1]],EYE):null),o.alarm);if(this.gull.call)this.ev.push('gull')}
-  show(D){for(const c of this.crab)c.draw(this);for(const h of this.herm)h.draw(this);this.gull.draw(this);this.surf.draw(this.dy,this)}
+  show(D){for(const c of this.crab)c.draw(this);for(const h of this.herm)h.draw(this);this.gull.draw(this);this.surf.draw(this.dy,this);this.foam(D)}
   beasts(){return[...this.crab.map(c=>['granchio',c.mode,c.x,c.z]),...this.herm.map(h=>['paguro',h.in>.5?'chiuso':'fuori',h.x,h.z]),['gabbiano',this.gull.u<0?'fermo':'vola',this.gull.p[0],this.gull.p[2]]]}
   heard(d){return{...super.heard(d),wash:this.wash,run:this.crab.reduce((a,c)=>a+(c.mode!=='in'?c.v:0),0)}}
 }

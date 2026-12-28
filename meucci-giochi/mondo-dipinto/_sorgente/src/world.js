@@ -234,9 +234,9 @@ let PRINTS,HARE,ROBIN,RC;
 function buildWorld(){seed(20261228);for(const s of STEPS)s()}
 
 const STEPS=[()=>{seed(20261228);snowfield(0)},()=>snowfield(1),()=>snowfield(2),()=>snowfield(3),()=>{record(hareTracks);underwater()},()=>{ice();FISH.forEach((f,i)=>carp(i,f));fry()},willow,()=>{wall();saplings()},reeds,rose,jetty,
-  ()=>{seed(77);PRINTS=record(prints);HARE=record(hareBody);seed(5)}];
+  ()=>{seed(77);PRINTS=record(prints);HARE=record(hareBody);seed(6);FOX=record(foxBody);seed(5)}];
 // what the hand may clear, and the order in which the wind covers it again
 const CAN=(x,z)=>sstep(.02,-.14,pondSD(x,z)+.05*noise(x*3,z*3)),FRONT=(x,z)=>Math.min(6.5,x+2.9+.75*noise(x*.7,z*3.2,3)+.35*noise(x*2.6,z*7,9));
-const packParts=()=>({P:[PRINTS.f,PRINTS.n],H:[HARE.f,HARE.n],R:[ROBIN.f,ROBIN.n],RC}),takeParts=m=>{PRINTS=asBuf(...m.P);HARE=asBuf(...m.H);ROBIN=asBuf(...m.R);RC=m.RC};
+const packParts=()=>({P:[PRINTS.f,PRINTS.n],H:[HARE.f,HARE.n],R:[ROBIN.f,ROBIN.n],F:[FOX.f,FOX.n],RC}),takeParts=m=>{PRINTS=asBuf(...m.P);HARE=asBuf(...m.H);ROBIN=asBuf(...m.R);FOX=asBuf(...m.F);RC=m.RC};
 const LOWLAND=.12;                                // ground lower than this can be laid bare
 const FRAME=[1.24,.075];                            // closest view on a wide screen, and how far the picture sits below the middle

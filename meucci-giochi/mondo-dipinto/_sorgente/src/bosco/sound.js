@@ -9,6 +9,8 @@ class WoodSound extends Sound{
     z(V.wind.g,.21+.60*Math.pow(s.wind,1.1)+.22*s.rum,.3);z(V.wind.f,1300+4600*s.wind+900*s.rum,.35);z(V.hand.g,s.hand?.40*Math.pow(sp,.7):0,s.hand?.04:.10);z(V.hand.f,3000+8000*sp,.1);
     z(V.fall.g,.05*s.wind+.24*s.fall+.45*Math.min(1,s.shake),.12);
     if(E.includes('wake'))this.shot('leaf',t,.10,{rate:1.2});if(E.includes('huff')){this.sniff(t,.30);this.shot('leaf',t+.03,.13,{rate:1.35,dur:.35})}if(E.includes('stir'))this.shot('leaf',t,.12,{rate:1.15});
+    // the cat is almost silent: a leaf gives under a paw, a push, a landing on moss
+    if(E.includes('paw')&&R()<.7)this.bits('hand',t,2,.03,.20,2700,{d:.07,pan:s.vx});if(E.includes('spring'))this.bits('hand',t,4,.03,.45,2300,{d:.09,pan:s.vx});if(E.includes('land'))this.shot('thud',t,.045,{pan:s.vx,rate:1.5});
     if(E.includes('snap'))this.shot('twig',t,.26,{dur:.22,wet:.3});if(E.includes('thud')){const k=Math.min(1,s.hit/3.4);this.shot('thud',t,.26*k,{rate:1.25,pan:.1});this.shot('leaf',t+.01,.17*k,{rate:1.1,pan:.1})}
     if(s.sniff>.4&&t>this.sn){const n=2+(R()*4|0);for(let i=0;i<n;i++)this.sniff(t+i*.115,.08*s.sniff*(.6+.6*R()));this.sn=t+n*.115+.5+R()*1.6}
     if(s.walk>.06&&t>this.st){this.bits('hand',t,1,.02,.45,2600,{d:.09});this.st=t+.13+R()*.05}

@@ -14,5 +14,7 @@ class SeaSound extends Sound{
     if(s.hand&&sp>.35&&t>this.spl){this.shot('spl',t,.09+.09*R(),{pan:R()*.8-.4,lp:5000,wet:.2});this.spl=t+.5+R()*.9}
     if(s.fall>.5&&!this.hitw)this.shot('plop',t+.15,.22,{wet:.5,rate:.7});this.hitw=s.fall>.2;
     if(s.ev.includes('gull'))this.gull(t+.05,2+(R()*2|0),R()*1.2-.6);else if(t>this.cry){this.gull(t,1+(R()*3|0),R()*1.4-.7);this.cry=t+14+R()*14}
+    // dolphins: a breath at the surface, the burst out of it, the fall back in
+    const E=s.ev,X=s.vx;if(E.includes('blow'))this.bits('hand',t,1,.02,.35,1500,{d:.40,pan:X});if(E.includes('burst')){this.shot('spl',t,.12,{pan:X,wet:.4,lp:5200,rate:.9});this.bits('hand',t+.05,1,.02,.35,1700,{d:.35,pan:X})}if(E.includes('plunge')){this.shot('spl',t,.20,{pan:X,wet:.5,lp:4200,rate:.72});this.shot('plop',t+.03,.16,{pan:X,wet:.5,rate:.62})}
     if((s.run||0)>.12&&t>this.tick){this.tone(t,2300+R()*900,1500,.016,.010,'triangle',.4,R()-.5);this.tick=t+.045+R()*.07}}
 }

@@ -84,6 +84,20 @@ L'onda è stata approvata («Ora l'onda mi convince»). I rumori sintetici sono 
 - `bank_check.py`: giunte dei cicli e attesa dopo il primo tocco (circa 0,15 s con la CPU rallentata 4 volte). `ear3.py pagina file.wav` salva anche il suono.
 - Peso: il menu con tutti i quadri passa da 1,2 a 3,3 MB.
 
+### Sorprese rare (28/12)
+
+Una per quadro. La prima volta dopo 70-130 secondi, poi ogni 200-360, a caso (`Scene.rarely` in `src/rare.js`). Per vederla subito: `#raro` in fondo all'indirizzo, anche del menu (`quadri.html#raro`): arriva dopo 4 secondi e poi ogni 20. Nelle prove: `__s.show.visit(()=>new Fox(__s.show))`.
+
+- Stagno, `src/fox.js`: la volpe annusa le tracce della lepre, ascolta, salta di testa nella neve, si scrolla e se ne va. Le impronte restano finché la mano o la neve nuova non le coprono.
+- Agrumeto, `src/etna/rare.js`: piccola fontana di lava sulla cima e una lingua che scende sulla neve e si raffredda. Nessun bagliore, solo colori caldi.
+- Scogliera, `src/scoglio/rare.js`: un delfino salta fra i faraglioni, poi ripassano in due, uno piccolo.
+- Castagneto, `src/bosco/rare.js`: il gatto selvatico passa dietro il tronco, salta sul muretto, si siede e guarda chi guarda.
+- Spiaggia, `src/spiaggia/rare.js`: la tartaruga madre sale, scava, copre il nido e torna in mare, lasciando la doppia traccia.
+
+Volpe e gatto hanno lo stesso scheletro (`Beast`: il piede appoggiato arretra quanto avanza il corpo, quindi non scivola). Gli animali scappano se la mano si avvicina; la tartaruga ritira la testa e aspetta (al più 6 secondi). Con la vista avvicinata del telefono lo sguardo si sposta piano verso l'ospite (`eye` in `page.html`, `get look()` di ogni ospite) e poi torna; mai mentre la mano lavora, e non per 8 secondi dopo che l'utente ha scelto l'inquadratura con due dita.
+
+Prove: `raro.py pagina desk|phone|phone_land`, `ear_raro.py pagina`.
+
 ## Problemi risolti
 - `sampler2DShadow` nel vertex shader non compila su Windows (D3D11): ombra letta a mano da una texture normale.
 - Una variabile globale chiamata `top` blocca tutto: è un nome riservato del browser (anche `name`, `status`, `parent`). `new Function` in Node non se ne accorge, serve il browser.
@@ -129,6 +143,10 @@ L'onda è stata approvata («Ora l'onda mi convince»). I rumori sintetici sono 
 - Ciclo degli uccelli riconoscibile: cantano 7-16 secondi e tacciono 4-12, a caso (`sing`).
 - `twigs/snap`, prova 3: *earshot* la segnala come non pulita, scartata.
 
+- Animali blu per un istante: i colori sono quattro byte dentro un float. Copiati come float, alcuni diventano «non un numero» e il browser ne cambia un bit. `Scene.emit` ora li copia come interi.
+- Farfalla dell'agrumeto che spariva dopo una ventina di secondi: sceglieva il fiore su cui era già posata, distanza zero, divisione per zero. Trovata da `raro.py`, che conta i valori non validi.
+- Animale in posa da furetto: testa più grande, collo più corto, seduta quasi verticale, zampe davanti dritte sotto le spalle, occhi verso chi guarda.
+
 ## Da fare
 - Telefono vero e audio: confermati dall'utente il 28/12.
-- Prossimi miglioramenti decisi, uno alla volta: onda (fatta, approvata), suoni più veri (fatti, giudizio da avere), poi una sorpresa rara per quadro. Forse dopo: tempo che cambia, menu vivo, luce che si muove. Niente altri quadri.
+- Prossimi miglioramenti decisi, uno alla volta: onda (fatta, approvata), suoni più veri (fatti), una sorpresa rara per quadro (fatta il 28/12, giudizio da avere). Forse dopo: tempo che cambia, menu vivo, luce che si muove. Niente altri quadri.

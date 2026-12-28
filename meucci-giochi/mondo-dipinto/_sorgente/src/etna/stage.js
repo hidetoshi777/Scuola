@@ -43,7 +43,7 @@ class Moth{
     this.fl=!!g;this.to=g||this.spots()[rnd()*4|0];this.on=0}
   step(dt,S,ray,alarm){this.wait-=dt;let near=9;if(ray){const c=V.sub(this.p,EYE),t=V.dot(c,ray)/V.dot(ray,ray);near=V.len(V.sub(c,V.mul(ray,t)))}
     if(this.on){this.fold+=((Math.sin(this.ph*.35)*.5+.5)*1.15+.2-this.fold)*Math.min(1,dt*3);this.ph+=dt*4;if(near<.42||alarm&&this.fl||this.wait<0||this.fl&&S.h[S.at(this.p[0],this.p[2])]>.07){this.pick(alarm?null:S);if(near<.42)this.v=[rr(-1,1),1.7,rr(-.9,.3)]}return}
-    if(alarm&&this.fl)this.pick(null);const d=V.sub(this.to,this.p),l=V.len(d),h=Math.hypot(d[0],d[2]);this.t=(this.t||rr(0,9))+dt;const t=this.t;
+    if(alarm&&this.fl)this.pick(null);const d=V.sub(this.to,this.p),l=V.len(d)+1e-6,h=Math.hypot(d[0],d[2]);this.t=(this.t||rr(0,9))+dt;const t=this.t;
     const cr=Math.min(1,h*.9),w=[d[0]/l*Math.min(.95,l*1.5)+cr*.55*Math.sin(t*2.3+this.i),(d[1]+cr*.55)*1.5+cr*.5*Math.sin(t*5.1),d[2]/l*Math.min(.95,l*1.5)+cr*.5*Math.cos(t*1.9+this.i*2)];if(near<.5)w[1]+=1.6;
     for(let k=0;k<3;k++){this.v[k]+=(w[k]-this.v[k])*(1-Math.exp(-dt*4.2));this.p[k]+=this.v[k]*dt}
     this.p[1]=Math.max(this.p[1],crust(S,this.p[0],this.p[2])+.06);const sp=Math.hypot(this.v[0],this.v[2]);if(sp>.08)this.yaw+=clamp(wrapA(Math.atan2(this.v[2],this.v[0])-this.yaw)*5,-6,6)*dt;
@@ -98,6 +98,7 @@ class Grove extends Scene{
     for(const q of this.fruit)this.roll(q,dt,hand,hv);if(g>=0&&g>2.4)for(const q of this.fruit)q.out=1;this.fruit=this.fruit.filter(q=>q.vis>0);
     for(const[i,q]of this.gone){q.t+=dt;if(!this.fruit.some(f=>f.home===i)&&q.t>5){q.g=(q.g||0)+dt/1.6;B.tex[i*4+3]=Math.min(1,q.g);B.dirty=true;if(q.g>=1)this.gone.delete(i)}}
     if(o.live){const al=this.er>=0||g>=0;for(const l of this.liz){l.step(dt,S,at,al);if(l.fled)this.ev.push('dash')}for(const m of this.moth)m.step(dt,S,o.ray||(at&&o.at?V.sub([at[0],0,at[1]],EYE):null),al)}
+    this.rare(dt,o);
     for(const q of this.dust){q.a+=dt;q.v[1]-=q.g*dt;q.p[0]+=q.v[0]*dt;q.p[1]+=q.v[1]*dt;q.p[2]+=q.v[2]*dt}
     this.dust=this.dust.filter(q=>q.a<q.life&&q.p[1]>ground(q.p[0],q.p[2])-.02)}
   compose(){const D=this.dy;D.n=0;
@@ -105,10 +106,10 @@ class Grove extends Scene{
     for(const q of this.bl){const u=q.a/q.life,h=(q.dark?1.15:.92)*q.w*(1-Math.exp(-3.4*u)),x=VENT[0]+q.x+(q.dark?2.7:2.2)*Math.pow(u,1.45)*q.w,y=VENT[1]+h+.10*Math.sin(u*5+q.o),z=VENT[2]+q.z+(q.dark?.9:.15)*u*u,s=q.s*(.085+.33*Math.pow(u,.75)),v=sstep(0,.05,u)*(1-sstep(.58,1,u)),a=q.r+u*1.5*(q.o>0?1:-.4),c=Math.cos(a),n=Math.sin(a);
       if(v<.03)continue;const r=k=>[c*k[0]-n*k[1],n*k[0]+c*k[1],k[2]];this.emit(q.dark?DARK:PALE,(id,p)=>{const w=r(p);return{p:[x+w[0]*s,y+w[1]*s,z+w[2]*s],r}},v,undefined,s)}
     for(const q of this.fruit){const m=q.m,r=v=>[0,1,2].map(d=>m[0][d]*v[0]+m[1][d]*v[1]+m[2][d]*v[2]);this.emit(q.B,(id,p)=>({p:V.add(q.p,r(p)),r}),clamp(q.vis))}
-    for(const l of this.liz)l.draw(this);for(const m of this.moth)m.draw(this);
+    for(const l of this.liz)l.draw(this);for(const m of this.moth)m.draw(this);if(this.guest)this.guest.draw(this);
     for(const q of this.dust){const k=q.a/q.life,v=sstep(0,.18,k)*(1-sstep(.6,1,k)),d=V.norm(q.v),n=V.norm([-.25,.75,.6]);D.put(q.p,V.norm(V.sub(n,V.mul(d,V.dot(n,d)))),d,q.l*.5,q.w*.5,q.L,q.S,{k:10,x:[v,0,0,0],r:q.r,br:q.b,lift:.3})}
     return{t:this.t%LOOP,wind:this.wind,shake:0,fish:NOFISH,snow:this.snow,stems:this.stems,dyn:D}}
   idle(){return{t:0,fish:NOFISH,snow:this.snow}}
-  heard(down){const E=this.ev,m=this.moth;return{speed:this.speed,open:this.openv,up:this.up,wind:this.wind,shake:Math.min(1.2,(this.rustle||0)*1.3),hand:down,rum:this.rum,fall:this.fall,puff:E.includes('puff'),snap:E.includes('snap'),thud:E.includes('thud'),hit:this.hit||1,dash:E.includes('dash'),busy:m.filter(q=>q.fl).length}}
+  heard(down){const E=this.ev,m=this.moth;return{speed:this.speed,open:this.openv,up:this.up,wind:this.wind,shake:Math.min(1.2,(this.rustle||0)*1.3),hand:down,rum:this.rum,fall:this.fall,puff:E.includes('puff'),snap:E.includes('snap'),thud:E.includes('thud'),hit:this.hit||1,dash:E.includes('dash'),busy:m.filter(q=>q.fl).length,fire:this.guest?this.guest.k:0}}
 }
 const HINT=v=>[lerp(-2.0,1.6,softRamp(v,.4)),1.25-.45*Math.sin(v*Math.PI)],newShow=()=>new Grove(),newSound=(c,o)=>new GroveSound(c,o);
