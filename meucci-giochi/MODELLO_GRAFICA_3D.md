@@ -251,4 +251,5 @@ Dettagli, ricetta per un quadro nuovo e prove in `mondo-dipinto/_sorgente/LEGGIM
   comunque) e poter risalire.
 - **Schermi a 90 Hz**: un limite «salta se sono passati meno di 13,5 ms» li porta a 45 fps.
 - **Tasto indietro**: non dipendere da `history.back()`, e lasciare al tocco almeno 12 pixel di tremolio.
-- **Verticale**: un'isola larga quanto lo schermo lascia metà pagina vuota; avvicinare la vista e farle seguire il dito.
+- **Verticale**: un'isola larga quanto lo schermo lascia metà pagina vuota; avvicinare la vista (circa due volte,
+  finché riempie lo schermo in altezza) e farle seguire il dito.
