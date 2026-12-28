@@ -44,7 +44,7 @@ Idea che regge ogni quadro: qualcosa copre un luogo, la mano lo scopre, sotto c'
 - `python tools/build.py [pagina]` poi `python tools/build_start.py`
 - `still.py pagina.html uscita.png [largh alt] [js]`: immagine ferma, si interrompe al primo errore
 - Stagno: `play.py desk|phone|phone_land`, `play2.py desk|phone` (canne, neve), `play3.py desk|phone a|b` (carpe, pettirosso)
-- Agrumeto: `play_e.py desk|phone|phone_land a|b`, `close.py` (animali da vicino), `ear.py` (livelli del suono)
+- Agrumeto: `play_e.py desk|phone|phone_land a|b`, `close.py` (animali da vicino), `ear3.py` (livelli del suono)
 - `onda.py desk|phone work/nome.png`: tutto il ritorno della spiaggia in 12 immagini e quanta sabbia resta mossa; `costo_onda.py spiaggia.html`: millisecondi per passo
 - `start.py` con tutti e cinque i quadri dura 65 s: dargli almeno 110 s, o un numero di quadri (`phone 3,4`). Se scade, il browser chiuso a metà sembra un «Page crashed»
 - Scogliera, castagneto, spiaggia: `all_p.sh pagina.html` (tutte le prove di gioco e i fogli di immagini), `play_p.py pagina.html desk|phone|phone_land a|b`
@@ -75,6 +75,15 @@ L'utente: «l'onda non molto credibile che rifà la spiaggia». Ora (classe `Swa
 - la sabbia si spiana solo sotto l'acqua che passa (`smooth`); in alto, dove il mare non arriva (massimo 3,25), la riporta la brezza dalla duna.
 Tecniche studiate, non copiate, in `glsl-studies` (battigia, merletto di schiuma).
 
+### Suoni più veri
+L'onda è stata approvata («Ora l'onda mi convince»). I rumori sintetici sono stati sostituiti da suoni calcolati da *earshot* (modelli imparati da registrazioni di pubblico dominio, liberi da usare, nessun file scaricato).
+- `tools/bank.py takes` calcola le prove in `suoni/`; `tools/bank.py` ne fa cicli e gruppi di suoni singoli in `src/bank/<pagina>.js` (MP3 a 32 kHz dentro la pagina). Va lanciato col Python di *earshot* (`G:/Progetti_Giochi/_vendor/earshot/.venv/Scripts/python.exe`). Poi `build.py` e `build_start.py`.
+- Il livello di ogni ciclo segue la scena: mano, vento, onda. Per questo i cicli di mare e vento vengono prima «spianati» (`flat`). La mano è fatta di tanti pezzetti di passi veri (`rubbed`): neve fresca, ghiaia, foglie secche, scopa e mani per la sabbia.
+- Da registrazioni: vento, neve, pettirosso, gocce, bolle, ghiaccio, ali, uccelli del mattino, api, tuono per l'Etna, frutto che cade, rametto, foglie, risacca, schiuma, schizzi.
+- Ancora fatti in codice, perché nel catalogo non ci sono: gabbiano, fratino, naso del porcospino, zampette dei granchi, verso d'allarme del pettirosso. La sabbia sotto la mano è composta con scopa e mani sfregate.
+- `bank_check.py`: giunte dei cicli e attesa dopo il primo tocco (circa 0,15 s con la CPU rallentata 4 volte). `ear3.py pagina file.wav` salva anche il suono.
+- Peso: il menu con tutti i quadri passa da 1,2 a 3,3 MB.
+
 ## Problemi risolti
 - `sampler2DShadow` nel vertex shader non compila su Windows (D3D11): ombra letta a mano da una texture normale.
 - Una variabile globale chiamata `top` blocca tutto: è un nome riservato del browser (anche `name`, `status`, `parent`). `new Function` in Node non se ne accorge, serve il browser.
@@ -89,7 +98,7 @@ Tecniche studiate, non copiate, in `glsl-studies` (battigia, merletto di schiuma
 - L'Etna sembrava il Fuji: scudo largo, cono giovane spostato, seconda bocca, morso della Valle del Bove, conetti laterali.
 - Cenere color fango: prugna e viola freddo, con pochi tocchi caldi.
 - Schermo largo: l'isola veniva tagliata in basso; ogni quadro ha la sua `FRAME` [zoom massimo, spostamento verticale].
-- Boato troppo forte: +18 dB sulla quiete, portato a +10. Misurare con `ear.py`.
+- Boato troppo forte: +18 dB sulla quiete, portato a +10. Misurare con `ear3.py`.
 - Menu: didascalie sbiadite, perché la maschera dell'immagine crea un livello sopra il testo: `position:relative` sulla didascalia. Miniature senza il cerchietto del dito.
 - Prove: attendere un minuto una pagina già rotta è tempo perso, `still.py` esce al primo errore. Se si congela l'attesa del ritorno con `show.wait`, usare 9999.
 - Profilo telefono: `Q` valeva solo dentro il Worker, la scena viva girava a pieno carico. Ora lo imposta anche `page.html`.
@@ -115,6 +124,11 @@ Tecniche studiate, non copiate, in `glsl-studies` (battigia, merletto di schiuma
 - Telo d'acqua piatto accanto al mare vivo: deve portare la stessa ondulazione (`roll` in `paint`).
 - Mappa del bagnato lenta sul telefono: si saltano le celle asciutte e lontane, un aggiornamento ogni due fotogrammi. Da 2 a 0,2 ms a riposo.
 
+- Ciclo MP3: il decodificatore aggiunge silenzio all'inizio e la compressione cambia i campioni, quindi la giunta schiocca. Rimedio: margine di 0,25 s su entrambi i lati e gli ultimi 60 ms fusi con ciò che precede l'inizio (`close`).
+- Banca dei suoni in uno `<script>` a parte: il primo script viene copiato nel Worker che dipinge, e non deve portarsi dietro centinaia di KB.
+- Ciclo degli uccelli riconoscibile: cantano 7-16 secondi e tacciono 4-12, a caso (`sing`).
+- `twigs/snap`, prova 3: *earshot* la segnala come non pulita, scartata.
+
 ## Da fare
 - Telefono vero e audio: confermati dall'utente il 28/12.
-- Prossimi miglioramenti decisi, uno alla volta: suoni più veri (*earshot*), poi una sorpresa rara per quadro. Forse dopo: tempo che cambia, menu vivo, luce che si muove. Niente altri quadri.
+- Prossimi miglioramenti decisi, uno alla volta: onda (fatta, approvata), suoni più veri (fatti, giudizio da avere), poi una sorpresa rara per quadro. Forse dopo: tempo che cambia, menu vivo, luce che si muove. Niente altri quadri.
