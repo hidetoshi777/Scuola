@@ -53,7 +53,7 @@ class Place extends Scene{
     this.dust=this.dust.filter(q=>q.a<q.life&&q.p[1]>ground(q.p[0],q.p[2])-.02)}
   compose(){const D=this.dy;D.n=0;this.show(D);for(const q of this.fruit){const m=q.m,r=v=>[0,1,2].map(d=>m[0][d]*v[0]+m[1][d]*v[1]+m[2][d]*v[2]);this.emit(q.B(),(id,p)=>({p:V.add(q.p,r(p)),r}),clamp(q.vis))}
     for(const q of this.dust){const k=q.a/q.life,v=sstep(0,.18,k)*(1-sstep(.6,1,k)),d=q.f?V.norm([Math.cos(q.a*7+q.h),.4*Math.sin(q.a*5+q.h),Math.sin(q.a*7+q.h)]):V.norm(q.v),m=q.f?V.norm([Math.sin(q.a*6+q.h)*.8,.6,.7]):V.norm([-.25,.75,.6]);D.put(q.p,V.norm(V.sub(m,V.mul(d,V.dot(m,d)))),d,q.l*.5,q.w*.5,q.L,q.S,{k:10,x:[v,0,0,0],r:q.r,br:q.b,lift:.3})}
-    return{t:this.t%LOOP,wind:this.wind,shake:0,fish:NOFISH,snow:this.snow,stems:this.stems,dyn:D}}
+    return{t:this.t%LOOP,wind:this.wind,shake:0,fish:NOFISH,snow:this.snow,stems:this.stems,dyn:D,wet:this.sea}}
   idle(){return{t:0,fish:NOFISH,snow:this.snow}}
   heard(down){const E=this.ev;return{speed:this.speed,open:this.openv,up:this.up,wind:this.wind,shake:Math.min(1.2,(this.rustle||0)*1.3),hand:down,rum:this.rum,fall:this.fall,ev:E}}
 }

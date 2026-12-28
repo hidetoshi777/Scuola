@@ -6,6 +6,7 @@ uniform sampler2D uShadow;
 uniform sampler2D uBend;            // one texel per stem: bend xz, phase, length
 uniform vec4 uBox;                  // snow grid: min xz, 1/size
 uniform vec4 uF[8]; uniform vec4 uG[8];
+uniform sampler2D uWet; uniform float uSea; // r wet, g water over it, b still shining, a height of the sand
 uniform float uWind, uPer, uBorn; uniform vec3 uShake; uniform float uLow;
 vec4 snowAt(vec2 p){ return textureLod(uSnow, clamp((p-uBox.xy)*uBox.zw,0.004,0.996), 0.); }
 const vec2 PD[8]=vec2[8](vec2(-.33,.94),vec2(.87,.5),vec2(-.94,.1),vec2(.2,-.98),vec2(-.4,-.45),vec2(.45,.1),vec2(-.1,.35),vec2(.75,-.6));
@@ -76,15 +77,26 @@ vec3 paint(int k, vec3 p, vec3 n, vec3 lit, vec3 sha, vec4 aux, vec4 sd, out flo
     K=op*f; K=smoothstep(.12,.8,K+(sd.x-.5)*.22);
     vec3 c=mix(sha,lit,K); float ab=1.-exp(-d*mix(.80,.36,K)); return mix(c,DEEP*(.9+.35*sd.z),ab*(1.-.35*K));
   }
+  float film=0.;
+  float roll=0.;
+  if(uSea>.5&&(k==0||k==1||k==7)){ vec4 w=textureLod(uWet,clamp((p.xz-uBox.xy)*uBox.zw,0.004,0.996),0.); film=w.g*smoothstep(.16,.05,p.y-w.a*.8);
+    if(aux.z<.5){ float on=smoothstep(.16,.05,p.y-w.a*.8), m=on*smoothstep(sd.y*.6,sd.y*.6+.4,w.r)*(k==0?.5:1.), sh=on*w.b*step(.70,sd.z);
+      lit=mix(lit,lit*vec3(.835,.785,.745),m); sha=mix(sha,sha*vec3(.84,.82,.86),m); lit=mix(lit,vec3(.875,.905,.875),sh*.62); sha=mix(sha,vec3(.66,.74,.83),sh*.6);
+      float wv=smoothstep(.02+sd.y*.10,.12+sd.y*.12,film); vec3 wl=mix(vec3(.835,.880,.800),vec3(.585,.800,.790),smoothstep(.35,.95,film)), ws=mix(vec3(.640,.720,.780),vec3(.505,.700,.775),smoothstep(.35,.95,film));
+      float o=wv*mix(.42,.93,smoothstep(.30,.80,film)); lit=mix(lit,wl,o); sha=mix(sha,ws,o); roll=o*smoothstep(.35,.85,film); }
+    else { float o=.80*smoothstep(.10,.80,film+(sd.y-.5)*.3); lit=mix(lit,vec3(.640,.835,.810),o); sha=mix(sha,vec3(.490,.685,.770),o); } }
   float S=shadowAt(p+n*.03,k==1||k==7?.0075:.004,sd.x);
   if(k==1||k==7||k==2){ // the snow shades itself: march through its own thickness
     float o=0.; for(int i=1;i<8;i++){ vec3 q=p+uSun*(float(i)*.075); o=max(o,(snowAt(q.xz).r+(k==2?0.:aux.x)-q.y)/.05); } if((k==2||aux.x<uLow)&&(k!=1||aux.z<.5)) S*=1.-clamp(o,0.,1.);
   }
   float f;
   if(k==1) f=aux.z>.5?smoothstep(.34,.84,nl):smoothstep(.20,.45,nl); else if(k==7) f=smoothstep(.1,.5,nl); else if(k==5) f=.35+.65*step(.36,sd.z); else if(k==11) f=.45+.55*step(.30,sd.z); else if(k==12) f=1.; else if(k==2||k==8) f=1.; else f=smoothstep(-.02,.34,nl);
+  if(roll>.01){ // the sheet carries the same swell as the sea behind it
+    float w=6.2831853/uPer, a1=dot(p.xz,vec2(3.1,1.7))-uT*w*9., a2=dot(p.xz,vec2(-4.2,7.3))-uT*w*13., a3=dot(p.xz,vec2(6.3,-3.1))+uT*w*17.;
+    vec3 m=normalize(vec3(0.,1.,0.)-vec3(.88,0.,.48)*.15*cos(a1)-vec3(-.45,0.,.89)*.07*cos(a2)-vec3(.90,0.,-.44)*.12*cos(a3)); f=mix(f,smoothstep(.34,.84,dot(m,uSun)),roll); }
   K=f*S; K=smoothstep(.22,.74,K+(sd.x-.5)*.2);
   vec3 c=mix(sha,lit,K);
-  if(k==1&&aux.z>.5) c=mix(c,mix(vec3(.66,.76,.88),vec3(.97,.985,.96),K),.85*(1.-smoothstep(.035,.105,snowAt(p.xz).r+(sd.y-.5)*.05))); // it breaks white where it runs thin
+  if(k==1&&aux.z>.5) c=mix(c,mix(vec3(.66,.76,.88),vec3(.97,.985,.96),K),.85*(1.-min(1.,film*2.5))*(1.-smoothstep(.035,.105,snowAt(p.xz).r+(sd.y-.5)*.05))); // it breaks white where it runs thin
   if(k==0||k==9||k==10) c*=mix(1.,.90+.16*clamp(n.y*.6+.5,0.,1.),1.-K);
   return c;
 }
