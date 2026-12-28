@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><title>Painted World</title><style>body{margin:0;background:#F1EADB}canvas{display:block}</style><canvas id=c></canvas><canvas id=d></canvas>
+<script src=util.js></script><script src=shaders.js></script><script src=world.js></script><script src=sim.js></script><script src=reeds.js></script><script src=render.js></script><script src=stage.js></script>
+<script>
+window.boot=(res,out)=>{const c=document.getElementById('c'),d=document.getElementById('d');c.width=c.height=res;d.width=d.height=out;window.C2=d.getContext('2d');C2.imageSmoothingQuality='high';window.PT=new Painter(c);for(const s of STEPS){s();PT.take()}window.SH=new Show();SH.wait=.45;window.LOG=[];window.fi=0;return{strokes:PT.total,err:PT.gl.getError()}};
+// state of frame i: steps are taken in order, so the film is identical however it is cut
+window.frame=(i,draw)=>{while(fi<i){fi++;const t=fi*FILM.dt;SH.t=(fi-1)*FILM.dt;SH.step(FILM.dt,FILM.hand(t));const h=FILM.hand(t);LOG.push([+SH.speed.toFixed(3),+SH.openv.toFixed(3),+SH.wind.toFixed(4),SH.ev.length,+SH.shake.toFixed(4),h?+h[0].toFixed(2):0,+SH.up.toFixed(3)])}
+  if(!draw)return 0;const s=SH.compose();s.dot=FILM.dot(i*FILM.dt);PT.draw(s);C2.drawImage(PT.cv,0,0,C2.canvas.width,C2.canvas.height);return PT.gl.getError()};
+window.pose=(u,t)=>{SH.t=t||u*3;SH.hare=u;SH.dust=[];PT.draw(SH.compose());C2.drawImage(PT.cv,0,0,C2.canvas.width,C2.canvas.height)};
+window.grab=()=>C2.canvas.toDataURL('image/png').split(',')[1];
+</script>

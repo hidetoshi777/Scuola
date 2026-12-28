@@ -1,0 +1,64 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#F1EADB"><title>/*TITLE*/</title>
+<style>html,body{margin:0;height:100%;background:#F1EADB;overflow:hidden;overscroll-behavior:none}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}</style></head><body>
+<canvas id="c" role="img" aria-label="/*ARIA*/"></canvas>
+<script>/*CODE*/</script>
+<script>
+(()=>{const cv=document.getElementById('c'),touch=matchMedia('(pointer:coarse)').matches,small=touch&&Math.min(screen.width,screen.height)<700,q=new URLSearchParams(location.search);
+const LOW=q.has('low')||small;let PTR=null,show=null,ptr=null,down=false,cur=null,snd=null,ac=null,ready=0,touched=false,idle=0;
+// pixels: as sharp as the screen allows, within what a phone can hold in memory
+const most=()=>Math.min(devicePixelRatio||1,LOW?3:2,LOW?Math.sqrt(2.3e6/(innerWidth*innerHeight)):9);let res=Math.min(most(),2),stale=true;
+// changing the size of a canvas wipes it to black, so it only ever happens in loop(), right before the picture is drawn again
+const fit=()=>{const w=innerWidth,h=innerHeight,d=Math.min(res,most()),W=Math.round(w*d),H=Math.round(h*d);if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;stale=false};
+// where we look from. Z: how far we lean in, x y: around which point. on an upright phone the whole picture is shown first, then we lean in
+const cam={Z:1,x:0,y:0},aim={Z:1,x:0,y:0},ASP=()=>innerWidth/innerHeight,HOME=()=>clamp(.80/ASP(),1,1.6);let leant=false;
+const keep=c=>{c.Z=clamp(c.Z,1,Math.max(3,HOME()*2));const a=ASP(),X=Math.max(0,1.02-1/c.Z),Y=Math.max(0,Math.min(1,a*.92)-.8/c.Z);c.x=clamp(c.x,-X,X);c.y=clamp(c.y,-Y,Y)};
+const look=()=>{const a=ASP(),z=a<1?1.04:Math.min(FRAME[0],1+(a-1)*.9);PTR.view(a,z*cam.Z,cam.Z*(FRAME[1]*z*Math.min(1,a)+cam.y),cam.Z*cam.x)};
+// the world is composed on a second thread, layer after layer, so the first strokes land at once
+const src=()=>document.scripts[0].textContent;
+const work=`${src()}\nonmessage=e=>{Q=e.data;const a=brushAtlas();postMessage({a},[a.d.buffer]);for(const s of STEPS){s();const S=ST.f.slice(0,ST.n*FL),U=UN.f.slice(0,UN.n*FL);const m={S,sn:ST.n,U,un:UN.n,K:new Float32Array(STEMS)};if(PRINTS)Object.assign(m,{end:1,parts:packParts()});postMessage(m,[S.buffer,U.buffer]);ST=new Buf(60000);UN=new Buf(60000)}}`;
+const inbox=[];
+function got(m){if(m.a){cv.style.visibility='hidden';fit();PTR=new Painter(cv,{atlas:m.a,shadow:LOW?2048:4096});Q=LOW?.5:1;show=newShow();show.snow.dirty=true;requestAnimationFrame(loop)}else inbox.push(m)}
+function local(){Q=LOW?.5:1;got({a:brushAtlas()});let i=0;(function next(){if(i>=STEPS.length)return;STEPS[i++]();const m={S:ST.f.slice(0,ST.n*FL),sn:ST.n,U:UN.f.slice(0,UN.n*FL),un:UN.n,K:new Float32Array(STEMS)};if(PRINTS)m.end=1;ST=new Buf(60000);UN=new Buf(60000);inbox.push(m);setTimeout(next,30)})()}
+try{const w=new Worker(URL.createObjectURL(new Blob([work],{type:'text/javascript'})));let any=false;w.onmessage=e=>{any=true;got(e.data);if(e.data.end)w.terminate()};w.onerror=e=>{e.preventDefault&&e.preventDefault();if(!any)local()};w.postMessage(LOW?.5:1)}catch(e){local()}
+// a phone lets sound start when the finger lifts, not when it lands: so ask again at every gesture until it really runs
+function voice(){if(q.has('mute'))return;if(ac){if(ac.state!=='running'&&ac.state!=='closed'){const r=ac.resume();if(r&&r.catch)r.catch(()=>{})}return}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();snd=newSound(ac,ac.destination);if(ac.state==='suspended')ac.resume()}
+// left button or one finger: wipe and bend. right button, or a tap and then a drag: lay the snow back. two fingers: lean in and move about; a short tap of two fingers or of the right button calls the wind
+const at=e=>PTR?[e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2]:null,F=new Map();let tap=false,lay=false,spent=false,t0=0,way=0,pin=null,tapT=-1e9,tapP=[0,0],downT=0;
+const mid=()=>{let x=0,y=0;for(const p of F.values()){x+=p[0]/F.size;y+=p[1]/F.size}return[x,y]},gap=()=>{const[p,q]=[...F.values()];return Math.max(30,Math.hypot((p[0]-q[0])*innerWidth/2,(p[1]-q[1])*innerHeight/2))};
+cv.addEventListener('pointerdown',e=>{const p=at(e);if(!p)return;touched=true;voice();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(e.pointerType==='touch'){F.set(e.pointerId,p);if(F.size===2){const m=mid();down=false;lay=false;spent=true;leant=true;t0=e.timeStamp;way=0;ptr=null;pin={g:gap(),Z:cam.Z,x:cam.x+m[0]/cam.Z,y:cam.y+m[1]/cam.Z,m}}if(F.size>1)return;downT=t0=e.timeStamp;way=0;lay=e.timeStamp-tapT<320&&Math.hypot((p[0]-tapP[0])*ASP(),p[1]-tapP[1])<.14}else if(e.button===2){lay=true;t0=e.timeStamp;way=0}else if(e.button!==0)return;
+  down=true;tap=!lay;ptr=p;cur=p.slice()});
+cv.addEventListener('pointermove',e=>{const p=at(e);if(!p)return;if(e.pointerType==='touch'){if(!F.has(e.pointerId))return;F.set(e.pointerId,p);if(pin&&F.size===2){const m=mid(),k=gap()/pin.g;way=Math.max(way,Math.abs(k-1),Math.hypot(m[0]-pin.m[0],m[1]-pin.m[1]));if(way>.03){aim.Z=pin.Z*k;aim.Z=clamp(aim.Z,1,Math.max(3,HOME()*2));aim.x=pin.x-m[0]/aim.Z;aim.y=pin.y-m[1]/aim.Z;keep(aim);Object.assign(cam,aim)}return}if(spent)return;const q=p;if(ptr)way+=Math.hypot(q[0]-ptr[0],q[1]-ptr[1]);ptr=q}else{if(ptr&&lay)way+=Math.hypot(p[0]-ptr[0],p[1]-ptr[1]);ptr=p}if(!down&&!cur)cur=ptr.slice()});
+const up=e=>{const T=e.pointerType==='touch';if(T)F.delete(e.pointerId);const brief=e.type==='pointerup'&&e.timeStamp-t0<280&&way<.06;if(T){if(!spent&&brief&&!lay){tapT=e.timeStamp;tapP=at(e)||tapP}else tapT=-1e9;if(pin&&F.size<2){pin=null;if(show&&PRINTS&&brief)show.breeze()}}
+  if(lay&&(T?!F.size:!(e.buttons&2))){lay=false;down=false;if(show&&PRINTS&&brief&&!T)show.breeze()}
+  if(T?!F.size:!e.buttons){down=false;lay=false;spent=false;if(T)ptr=null}};
+addEventListener('pointerup',up);for(const k of['pointerup','touchend','click'])addEventListener(k,()=>{if(touched)voice()},{passive:true});addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{if(!down)ptr=null});cv.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('resize',()=>stale=true);addEventListener('message',e=>{if(e.data==='bye')__s.bye()});if(parent!==window)addEventListener('keydown',e=>{if(e.key==='Escape')parent.postMessage('home','*')});document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume();last=0});
+// if the phone takes the graphics memory away, show the bare paper, never a black square, and paint again
+let gone=false;const again=()=>{if(!gone&&!document.hidden)location.reload()};cv.addEventListener('webglcontextlost',e=>{e.preventDefault();cv.style.visibility='hidden';setTimeout(again,2500)});cv.addEventListener('webglcontextrestored',again);
+let last=0,acc=0,dotA=0,dotP=[0,0],dotC=null,n=0,lit=false;const DTS=1/60;window.__s={get show(){return show},get P(){return PTR},ms:[],get ready(){return ready},get res(){return res},cam,bye(){gone=true;try{if(ac)ac.close()}catch(_){}const x=PTR&&PTR.gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}};
+// how sharp to paint. fewer pixels only if that really makes it flow better (a phone saving battery holds 30 pictures a second whatever we do), and more again when there is room
+const gov={w:[],skip:30,m:'',was:0,med:0,top:9,rest:0,low:0,ok:0};
+function govern(el){if(gov.skip>0){gov.skip--;return}gov.w.push(el);if(gov.w.length<36)return;const med=gov.w.sort((a,b)=>a-b)[18],G=gov,set=r=>{res=r;stale=true;G.skip=8};G.w=[];const least=LOW?1.25:.7;if(G.rest>0)G.rest--;
+  if(G.m==='less'){G.m='';if(med<G.med*.90)G.top=G.was*.99;else{set(G.was);G.rest=40}}else if(G.m==='more'){G.m='';if(med>G.med*1.10){set(G.was);G.top=G.was*1.01}}
+  else if(med>.0215){G.ok=0;if(++G.low>1&&!G.rest&&res>least){G.low=0;G.m='less';G.was=res;G.med=med;set(Math.max(least,res*.80))}}
+  else{G.low=0;const r=Math.min(most(),res*1.25);if(med<.0185&&!down&&++G.ok>2&&r<G.top&&r>res*1.04){G.ok=0;G.m='more';G.was=res;G.med=med;set(r)}}}
+function loop(now){if(gone)return;requestAnimationFrame(loop);if(document.hidden)return;const el=last?Math.min(.1,(now-last)/1000):DTS;if(last&&el<.0100)return;let k=1;last=now;const t0=performance.now();
+  // lay in the next layer once the one before it is well under way
+  const C=PTR.chunks;for(const c of C)c.born=Math.min(1,c.born+el/(q.has('fast')?.05:1.5));
+  if(inbox.length&&(!C.length||C[C.length-1].born>.30)){const m=inbox.shift();if(m.parts)takeParts(m.parts);if(m.K.length/11>show.stems.n)show.stems.load(m.K);PTR.add(asBuf(m.S,m.sn),asBuf(m.U,m.un),0);if(m.end){if(PRINTS.n)PTR.vp=PTR.vao(null,true,PRINTS.n);ready=1}}
+  if(!PRINTS){acc=0}else{acc+=el;k=Math.min(3,Math.floor(acc/DTS+.25));acc=Math.max(0,Math.min(acc-k*DTS,DTS));
+    if(!leant&&(ready&&C[C.length-1].born>=1||down)){leant=true;aim.Z=HOME();keep(aim)}
+    // the hand near the edge draws the picture along
+    if(down&&cur&&LOW&&cam.Z>1.01){const e=v=>Math.sign(v)*Math.max(0,Math.abs(v)-.60)/.40,p=el*1.5/cam.Z;aim.x+=e(cur[0])*p;aim.y+=e(cur[1])*p*.6;keep(aim)}
+    if(!pin){const e=1-Math.exp(-el*(touched?7:1.8));for(const c in cam)cam[c]+=(aim[c]-cam[c])*e}look();
+    for(let i=0;i<k;i++){if(cur&&ptr){const a=down?.42:.3;cur[0]+=(ptr[0]-cur[0])*a;cur[1]+=(ptr[1]-cur[1])*a}const at0=cur&&ptr?PTR.touch(cur[0],cur[1],0):null,g=down&&cur?PTR.touch(cur[0],cur[1]):null,quick=lay&&performance.now()-t0<170&&way<.03;show.step(DTS,lay?null:g,{ray:g&&!lay?PTR.ray(cur[0],cur[1]):null,lay:lay&&g?(quick?true:g):null,live:1,at:at0,down,tap});tap=false;if(snd&&ac.state==='running')snd.at(ac.currentTime+.012+i*DTS,show.heard(down))}}
+  // the pale fingertip: under the hand, or, before anyone has touched, a slow invitation across the snow
+  let want=0,s=1;if(cur&&ptr){want=down?1:.6;dotC=cur.slice()}else if(!touched&&(dotC=null,ready)&&C[C.length-1].born>=1){idle+=el;const u=(idle%6.4)/6.4,v=clamp((u-.12)/.6);want=.75*sstep(.02,.14,u)*(1-sstep(.70,.86,u));dotP=HINT(v)}
+  if(!ptr&&!down&&touched)cur=null;dotA+=(want-dotA)*Math.min(1,el*8);
+  if(!PRINTS)look();if(!k&&!stale&&lit)return;                       // a 90 Hz screen asks more often than the world moves
+  if(stale)fit();const S=PRINTS?show.compose():show.idle();S.dot=dotA>.01?{p:dotP,c:dotC,a:dotA,s:LOW?1.5:1}:null;S.keepShadow=LOW&&(n&1)===1&&ready;PTR.draw(S);n++;if(!lit){lit=true;cv.style.visibility=''}
+  if(ready&&C[C.length-1].born>=1)govern(el);
+  __s.ms.push([el*1000,performance.now()-t0]);if(__s.ms.length>600)__s.ms.shift()}
+})();
+</script></body></html>

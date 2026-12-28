@@ -1,0 +1,92 @@
+# Mondo dipinto
+
+Piccoli luoghi vivi dipinti a pennellate 3D su carta nuda, da cambiare con un gesto della mano. WebGL2 puro, nessuna libreria, nessuna immagine esterna, tutto offline.
+I 5 quadri ci sono tutti (28/12/2026). Pubblicati su Giochi del Meucci il 28/12/2026: https://hidetoshi777.github.io/Scuola/meucci-giochi/mondo-dipinto/ (repo Scuola, `meucci-giochi/mondo-dipinto`). Per aggiornare: `build.py`, `build_start.py`, `publish.py <cartella mondo-dipinto del repo>`, poi PR e merge. Niente film: si consegna solo il gioco.
+
+| File | Cosa è |
+|---|---|
+| `quadri.html` | Menu iniziale con tutti i quadri dentro (un solo file, è quello da dare o pubblicare) |
+| `stagno.html` | Quadro 1: stagno sotto la neve |
+| `agrumeto.html` | Quadro 2: agrumeto ai piedi dell'Etna sotto la cenere |
+| `scogliera.html` | Quadro 3: pozza fra i faraglioni di lava, la mano scosta l'acqua e poi torna l'onda |
+| `castagneto.html` | Quadro 4: castagneto d'autunno sotto le foglie, il vento ne fa cadere altre |
+| `spiaggia.html` | Quadro 5: nido di tartarughe a Isola Bella all'alba, la marea liscia tutto |
+
+## Comandi
+Mouse. Sinistro: spazza e piega le piante. Destro: rimette quello che copriva. Tocco secco di destro: folata, o sbuffo dell'Etna.
+Telefono. Un dito: spazza; arrivando al bordo la vista lo segue. Due dita: ingrandisce e sposta. Un tocco e poi trascina: rimette quello che copriva. Tocco secco con due dita: folata.
+In verticale il quadro si vede prima intero, poi la vista si avvicina (`HOME` in `page.html`).
+Stagno: il dito fermo sull'acqua chiama le carpe, un colpo le fa scappare; il pettirosso vola via se ci si avvicina.
+Agrumeto: arance e limoni si staccano toccandoli, rotolano e si spingono; i ramarri fuggono nel muro; le farfalle vanno sui fiori scoperti.
+Scogliera: granchi che scappano, paguri che si chiudono, il gabbiano vola via.
+Castagneto: il porcospino annusa, cammina e si chiude a palla se lo si tocca; i ricci cadono dall'albero e si aprono; ghiandaia e lumache.
+Spiaggia: scoperto il nido, le tartarughine escono e corrono al mare, evitando la mano; la marea aspetta l'ultima; un fratino corre sulla riva.
+Targa in alto a sinistra (solo nel menu): è coperta come il quadro, basta un tocco (si pulisce da sola e riporta ai quadri); spazzolandola si pulisce soltanto. Anche Esc e il tasto indietro.
+Indirizzo: `?fast` dipinge subito, `?low` profilo telefono, `?mute` senza suono.
+
+## Com'è fatto
+Motore comune in `src/`: `util` (vettori, rumore, colori), `paint` (pennellate, forme, steli), `shaders`, `render` (Painter), `sim` (strato che la mano sposta: neve o cenere), `reeds` (molle degli steli), `scene` (polvere e parti mobili), `sound` (voci di base), `page.html` (gesti e ciclo).
+Quadro 1: `world`, `stage`, `life`. Gli altri: `etna/`, `scoglio/`, `bosco/`, `spiaggia/`, ognuno con `world`, `stage`, `sound`.
+Parti riusabili: `place` (classe `Place`: gesto, polvere, ritorno, frutti che cadono; `Surf` velo d'acqua), `critters` (`Housed` paguro o lumaca, `Flyer` uccello), `trees` (`tree stem fern part boatAt`).
+
+Tipi di pennellata (`K` in `paint.js`): 0 ferma, 1 sullo strato, 2 brina, 3 fondo e 4 alghe sott'acqua, 5 stelo, 6 pesce, 7 granelli, 8 ghiaccio, 9 punto, 10 mobile, 11 filo d'erba e 12 fiore che si alzano quando lo strato se ne va, 13 foglia su ramo a molla, 14 frutto.
+
+## Ricetta per un quadro nuovo
+1. Cartella `src/<nome>/` con `world.js`, `stage.js`, `sound.js`; una riga in `PAGES` di `tools/build.py` e una in `Q` di `tools/build_start.py`.
+2. `world.js` deve definire: `SUN EYE AIM BOX LOWLAND FRAME`, `isleSD ground baseSnow surf snowTint`, `CAN` (dove si può scoprire), `FRONT` (ordine in cui lo strato torna), `PRINTS`, `ROBIN`, `packParts takeParts`, `STEPS`. `PRINTS` si valorizza SOLO nell'ultimo passo: segnala la fine.
+3. `stage.js` deve definire: classe che estende `Place` (ganci `rim drizzle shed picked during live show heard beasts`), più `HINT newShow newSound`.
+4. Prima un'immagine ferma (`still.py`), poi il gesto, poi gli animali, poi il suono. Guardare intero, miniatura e ritagli.
+5. Rifare la miniatura in `src/miniature/`, `build.py`, `build_start.py`, prove.
+
+Idea che regge ogni quadro: qualcosa copre un luogo, la mano lo scopre, sotto c'è vita, una causa naturale lo ricopre.
+
+## Prove (da lanciare insieme, tranne `perf`, che vuole la macchina libera)
+- `python tools/build.py [pagina]` poi `python tools/build_start.py`
+- `still.py pagina.html uscita.png [largh alt] [js]`: immagine ferma, si interrompe al primo errore
+- Stagno: `play.py desk|phone|phone_land`, `play2.py desk|phone` (canne, neve), `play3.py desk|phone a|b` (carpe, pettirosso)
+- Agrumeto: `play_e.py desk|phone|phone_land a|b`, `close.py` (animali da vicino), `ear.py` (livelli del suono)
+- Scogliera, castagneto, spiaggia: `all_p.sh pagina.html` (tutte le prove di gioco e i fogli di immagini), `play_p.py pagina.html desk|phone|phone_land a|b`
+- `seq.py pagina uscita n dt [js] [x,y,z,zoom]`: sequenza da vicino; `cycle.py pagina`: ciclo intero due volte senza disegnare; `ear3.py pagina`: livelli del suono facendo girare la scena vera; `open.js`: js che scopre tutto
+- Menu: `start.py desk|phone|land [quadri]`; `boxed.py`: menu dentro una scatola come quella delle app, con la cronologia bloccata
+- Telefono: `blink.py pagina` (fotogrammi neri), `hands.py pagina` (due dita, bordo, tocco e trascina, memoria grafica persa), `shots.py largh alt densità nome quadri...`
+- `voice.py [pagine]` (l'audio parte davvero sul telefono), `site.py indirizzo nome` (copia pubblicata: elenco, menu, quadro, ritorno), `silent.py pagina.html` (muto prima del tocco), `perf.py pagina.html` (telefono con processore 4 volte più lento)
+
+Riferimento 28/12/2026: 60 fps in tutti; CPU mediana 3-4 ms ferma, 10 ms mentre si spazza; 233.000 e 284.000 pennellate. In emulazione, non su un telefono vero.
+
+## Problemi risolti
+- `sampler2DShadow` nel vertex shader non compila su Windows (D3D11): ombra letta a mano da una texture normale.
+- Una variabile globale chiamata `top` blocca tutto: è un nome riservato del browser (anche `name`, `status`, `parent`). `new Function` in Node non se ne accorge, serve il browser.
+- Pennellate mobili oltre 6.000: «bufferSubData: buffer overflow» e animali spariti. Ora il buffer cresce da solo (`render.js`).
+- Pennellate nere = colore non valido. La funzione colore di `layMesh` deve restituire la coppia [luce, ombra], non un colore solo.
+- Parti mobili: una matrice per arto, non una funzione per pennellata (il pettirosso raddoppiava il costo del fotogramma).
+- `emit` scala le posizioni ma non le pennellate: passare `size`.
+- Strato: assestamento un passo su due, misura dell'apertura uno su quattro, invio alla scheda video solo se è cambiato.
+- Animali che rientrano nel muro: tenere la quota del terreno basso, altrimenti risalgono sul terrazzo dietro.
+- Due animali uguali finiscono nello stesso punto: ognuno evita la meta dell'altro.
+- Il ramarro sembrava un cetriolo: servono collo stretto, testa a cuneo, zampe larghe di lato e corpo che segue la traccia della testa. Verde spento, mai acceso.
+- L'Etna sembrava il Fuji: scudo largo, cono giovane spostato, seconda bocca, morso della Valle del Bove, conetti laterali.
+- Cenere color fango: prugna e viola freddo, con pochi tocchi caldi.
+- Schermo largo: l'isola veniva tagliata in basso; ogni quadro ha la sua `FRAME` [zoom massimo, spostamento verticale].
+- Boato troppo forte: +18 dB sulla quiete, portato a +10. Misurare con `ear.py`.
+- Menu: didascalie sbiadite, perché la maschera dell'immagine crea un livello sopra il testo: `position:relative` sulla didascalia. Miniature senza il cerchietto del dito.
+- Prove: attendere un minuto una pagina già rotta è tempo perso, `still.py` esce al primo errore. Se si congela l'attesa del ritorno con `show.wait`, usare 9999.
+- Profilo telefono: `Q` valeva solo dentro il Worker, la scena viva girava a pieno carico. Ora lo imposta anche `page.html`.
+- `emit` copiava ogni pennellata con `subarray`: lento con tante bestie. Copia numero per numero.
+- Marea a coriandoli: pennellate troppo piccole e rade. Servono grandi, circa tre volte l'area, chiare sul bordo e turchesi verso il mare.
+- Tartarughine come coleotteri: pinne lunghe quasi quanto il guscio, bordo chiaro, testa grande.
+- Barca rovesciata = tavola da surf. Meglio dritta e inclinata, col fianco dipinto in vista.
+- Ombra dell'albero grande e piatta: buchi di luce `DAPPLE` solo nel passo delle ombre.
+- Sassi come bolle di vetro: un colore per sasso, non per pennellata.
+- Animale sotto lo strato: deve stare più basso dello spessore, altrimenti spuntano gli occhi.
+- `TAU` è già in `scene.js`: non ridichiararla nei `world.js`.
+
+- Lampi neri sul telefono: cambiare misura a un canvas lo azzera al nero, e succedeva dopo aver disegnato. Ora si cambia solo dentro `loop`, un istante prima del disegno (`stale`). Se il telefono toglie la memoria grafica si vede la carta, non il nero, e il quadro si ridipinge. Chiudendo un quadro si libera la sua memoria (`bye`).
+- Audio muto sul telefono: il browser lo concede quando il dito si alza, non quando si appoggia. `voice()` ora riprova a ogni gesto finché suona. Le vecchie prove non lo vedevano perché `evaluate` di Playwright conta come gesto: in `voice.py` è la pagina a scrivere il proprio stato.
+- Risoluzione bassa sul telefono: limite a 1,6 e poi solo discesa, fino a 0,88. La faceva crollare anche il risparmio batteria (30 fps fissi). Ora `govern` prova a scendere, tiene la modifica solo se serve, e risale. Minimo 1,25, massimo 2,3 milioni di pixel.
+- Schermi a 90 Hz: si saltava un fotogramma su due (45 fps). Ora si disegna solo quando la scena è avanzata.
+- Quadro piccolo in verticale: vista avvicinata e che segue la mano.
+- Targa che non torna: dipendeva da `history.back()`, e un tocco che si muoveva di 5 pixel contava come spazzolata. Ora chiude da sola, la cronologia si aggiorna solo se si può. Menu e quadro si parlano con `postMessage` (in certe app sono origini diverse).
+- Prove: con la vista avvicinata alcune coordinate cadono fuori dallo schermo e il tocco si perde; `IN()` le riporta dentro.
+
+## Da fare
+- Prova su un telefono vero e ascolto a orecchio.

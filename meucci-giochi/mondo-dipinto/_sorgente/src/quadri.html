@@ -1,0 +1,51 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#F1EADB"><title>Mondo dipinto</title>
+<style>
+html,body{margin:0;min-height:100%;background:#F1EADB;color:#4b4658;font-family:Georgia,"Iowan Old Style",serif}
+main{min-height:100vh;min-height:100dvh;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:1.5vh min(3vw,44px)}
+button.q{all:unset;cursor:pointer;width:min(29vw,49vh,560px);text-align:center;transition:transform .5s cubic-bezier(.22,.8,.3,1);-webkit-tap-highlight-color:transparent}
+button.q img{display:block;width:100%;aspect-ratio:1;object-fit:cover;margin:-5% 0 -4%;-webkit-mask:radial-gradient(closest-side,#000 90%,transparent);mask:radial-gradient(closest-side,#000 90%,transparent)}
+button.q span{display:block;position:relative;margin-top:-5%;padding-bottom:4px;font-size:clamp(15px,1.45vw,21px)}
+button.q:focus-visible span{text-decoration:underline;text-underline-offset:5px}
+@media(hover:hover){button.q:hover{transform:translateY(-6px)}}
+@media(orientation:portrait){main{gap:2vh 16px}button.q{width:min(86vw,460px)}button.q span{margin-top:-7%;font-size:18px}}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .6s;background:#F1EADB}iframe.on{opacity:1}
+#back{all:unset;position:fixed;left:max(6px,env(safe-area-inset-left));top:max(6px,env(safe-area-inset-top));width:92px;height:76px;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}@media(pointer:coarse){#back{left:max(20px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:110px;height:91px}}#back[hidden]{display:none}#back canvas{display:block;width:100%;height:100%}#back:focus-visible{outline:2px solid #6b6580;outline-offset:-2px;border-radius:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main>/*CARDS*/</main>
+<button id="back" hidden aria-label="Torna ai quadri"><canvas></canvas></button>
+<script>/*DATA*/
+
+// ---------- the way back: a small painted board, covered like everything else. brush it clean, then touch the arrow ----------
+class Board{
+  constructor(b,go){this.b=b;this.go=go;this.cv=b.querySelector('canvas');this.g=this.cv.getContext('2d');this.on=false;this.S=[];let p=null,p0=null,did=0,far=0,down=false;
+    const at=e=>{const r=b.getBoundingClientRect();return[(e.clientX-r.left)*92/r.width,(e.clientY-r.top)*76/r.height]};
+    b.addEventListener('pointerdown',e=>{if(e.button)return;down=true;did=0;far=0;p=p0=at(e);try{b.setPointerCapture(e.pointerId)}catch(_){}});
+    b.addEventListener('pointermove',e=>{if(!down)return;const q=at(e);did+=Math.hypot(q[0]-p[0],q[1]-p[1]);far=Math.max(far,Math.hypot(q[0]-p0[0],q[1]-p0[1]));if(far>4)this.brush(q,q[0]-p[0],q[1]-p[1],17);p=q});
+    const up=e=>{if(!down)return;down=false;if(far<=12&&did<30&&e.type==='pointerup'){if(this.going)return;this.going=1;const c=this.clean();if(!c)this.brush(p,0,0,90);setTimeout(()=>{this.going=0;if(this.on)go()},c?0:420)}};           // a touch always leads back: if it was still covered, it blows clean first
+    b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
+    b.addEventListener('click',e=>{if(e.detail===0)go()})}                     // from the keyboard it simply works
+  clean(){return this.S.filter(s=>s.k<.5).length<this.S.length*.5}
+  start(colors){this.dark=parseInt(colors[0].slice(1,3),16)<190;const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],d=1.2*Math.min(3,devicePixelRatio||1);this.cv.width=92*d;this.cv.height=76*d;this.d=d;
+    const lay=(n,rx,ry,l,w,c,j)=>Array.from({length:n},()=>{const a=R(0,6.283),r=Math.sqrt(Math.random());return{x:46+Math.cos(a)*r*rx,y:38+Math.sin(a)*r*ry,a:R(-j,j),l:R(.7,1.3)*l,w:R(.8,1.2)*w,c:pick(c),h:Array.from({length:6},()=>[R(0,.22),R(0,.25),R(-.10,.10)]),k:0,ox:0,oy:0,vx:0,vy:0,t:0}});
+    this.W=lay(46,27,18,24,7,['#B99670','#A98560','#C8A982','#9A7758','#8F7F8C'],.16);this.S=lay(96,33,24,15,6.5,colors,.55);
+    const A=(x0,y0,x1,y1,w)=>({x:(x0+x1)/2,y:(y0+y1)/2,a:Math.atan2(y1-y0,x1-x0),l:Math.hypot(x1-x0,y1-y0)*1.15,w,c:'#4A4260',h:Array.from({length:6},()=>[R(0,.06),R(0,.10),R(-.05,.05)]),k:0,ox:0,oy:0});
+    this.A=[A(64,39,29,38,6),A(28,38,42,27,5.5),A(28,38,42,50,5.5)];this.idle=0;this.on=true;this.last=0;this.awake=1;requestAnimationFrame(t=>this.step(t))}
+  stop(){this.on=false}
+  brush(q,dx,dy,r){const v=Math.hypot(dx,dy);this.idle=0;for(const s of this.S){if(s.k>=1)continue;const x=s.x-q[0],y=s.y-q[1],l=Math.hypot(x,y);if(l>r)continue;const u=l||1;s.gone=1;s.vx+=dx*9+x/u*(v?30:70)*(.6+Math.random()*.8);s.vy+=dy*9+y/u*(v?30:70)*(.6+Math.random()*.8)-20}this.wake()}
+  wake(){if(!this.awake&&this.on){this.awake=1;this.last=0;requestAnimationFrame(t=>this.step(t))}}
+  draw(s,al){const g=this.g;if(al<.02)return;g.save();g.translate(s.x+s.ox,s.y+s.oy);g.rotate(s.a);g.lineCap='round';const n=s.h.length;for(let i=0;i<n;i++){const[u,v,c]=s.h[i],y=((i+.5)/n-.5)*s.w;g.globalAlpha=al*.92;g.strokeStyle=s.c;g.lineWidth=s.w/n*1.75;g.beginPath();g.moveTo(-s.l*(.5-u*.4),y);g.lineTo(s.l*(.5-v),y+c*4);g.stroke();g.globalAlpha=al*Math.abs(c)*1.6;g.strokeStyle=c>0?'#fff':'#3a3550';g.stroke()}g.restore()}
+  step(t){if(!this.on)return;const dt=this.last?Math.min(.05,(t-this.last)/1000):.016;this.last=t;this.idle+=dt;let mv=0;
+    if(this.idle>5&&this.S.some(s=>s.gone)){for(const s of this.S)if(s.gone&&Math.random()<dt*1.6){s.gone=0;s.back=1;s.ox=-14+Math.random()*10;s.oy=-26-Math.random()*8;s.vx=s.vy=0}}
+    for(const s of this.S){if(s.gone&&s.k<1){s.k=Math.min(1,s.k+dt*2.6);s.ox+=s.vx*dt;s.oy+=s.vy*dt;s.vx*=1-3*dt;s.vy=s.vy*(1-3*dt)+90*dt;mv=1}else if(s.back){const e=1-Math.exp(-dt*5);s.ox-=s.ox*e;s.oy-=s.oy*e;s.k=Math.max(0,s.k-dt*2.2);mv=1;if(s.k===0&&Math.abs(s.oy)<.2){s.ox=s.oy=0;s.back=0}}else if(s.gone)mv=1}
+    const g=this.g;g.setTransform(this.d,0,0,this.d,0,0);g.clearRect(0,0,92,76);for(const s of this.W)this.draw(s,1);for(const s of this.A)this.draw(s,1);for(const s of this.S)this.draw(s,1-s.k);
+    for(const s of this.A)this.draw({...s,c:this.dark?'#F6EBD8':s.c,w:s.w*.7,h:s.h.slice(0,4)},(this.dark?.34:.20)*this.S.filter(s=>!s.gone).length/this.S.length);                                         // the arrow still shows, faintly, as a hollow
+    if(mv)requestAnimationFrame(t=>this.step(t));else this.awake=0}
+}
+(()=>{const back=document.getElementById('back'),main=document.querySelector('main');let f=null,from=null;let pushed=false,mine=0;
+// the way back never depends on the browser's history: some apps that show a page keep it locked
+const home=()=>{if(!f)return;shut();if(pushed){pushed=false;mine=Date.now();try{history.back()}catch(_){}}};const board=new Board(back,home);
+const shut=()=>{if(!f)return;const g=f;f=null;g.classList.remove('on');back.hidden=true;board.stop();main.inert=false;setTimeout(()=>{g.contentWindow.postMessage('bye','*');setTimeout(()=>g.remove(),60)},650);if(from)from.focus({preventScroll:true})};
+const open=b=>{if(f)return;from=b;f=document.createElement('iframe');f.title=b.textContent.trim();f.allow='autoplay';f.srcdoc=PAGES[+b.dataset.i];document.body.insertBefore(f,back);const g=f;f.onload=()=>{g.classList.add('on');g.focus()};back.hidden=false;board.start(COVER[+b.dataset.i]);main.inert=true;try{history.pushState({q:1},'');pushed=true}catch(_){pushed=false}};
+for(const b of document.querySelectorAll('.q'))b.onclick=()=>open(b);addEventListener('message',e=>{if(f&&e.source===f.contentWindow&&e.data==='home')home()});addEventListener('popstate',()=>{if(Date.now()-mine<700){mine=0;return}pushed=false;shut()});addEventListener('keydown',e=>{if(e.key==='Escape')home()})})();
+</script></body></html>
