@@ -2,7 +2,7 @@
 // it comes after a minute or two of looking, never at the same moment, then not again for a good while. with #raro in the address it comes at once
 const SOON=()=>{try{if(/raro/.test(location.hash))return true}catch(_){}try{return /raro/.test(parent.location.hash)}catch(_){return false}};
 Scene.prototype.rarely=function(dt,o,calm,make){if(this.guest){this.guest.step(dt,this,o);if(this.guest.gone)this.guest=null;return}if(!o.live)return;const R=(a,b)=>a+(b-a)*Math.random();
-  if(this.rareIn===undefined)this.rareIn=SOON()?4:R(70,130);this.rareIn-=dt;if(this.rareIn<0&&calm){this.guest=make();this.rareIn=SOON()?20:R(200,360)}};
+  if(this.rareIn===undefined)this.rareIn=SOON()?4:R(70,130);this.rareIn-=dt;if(this.rareIn<0&&calm&&!(this.sky&&this.sky.busy)){this.guest=make();this.rareIn=SOON()?20:R(200,360)}};
 Scene.prototype.visit=function(make){this.guest=make();return this.guest};
 const ofLimb=(id,fn)=>{const a=ST.n;fn();for(let i=a;i<ST.n;i++)ST.f[i*FL+15]=id};
 const ease=(a,b,r,dt)=>a+(b-a)*(1-Math.exp(-dt*r));

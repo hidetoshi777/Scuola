@@ -17,15 +17,24 @@ const under=(p,n,lit,sha,o)=>UN.put(p,n,[1,0,0],0,0,rgb(lit),rgb(sha),{...o,r:uv
 let Q=1; // thins the finest strokes on small devices
 // ---------- generic painter: strokes laid over any triangle mesh ----------
 function mesh(){return{p:[],n:[],f:[],q:[]}}              // f = flow direction, q = free vec per vertex
+let _REC=false;
+const AO_C=[68,66,102];
+function aoCol(p,n,L,S,kk,o){
+  if(_REC||kk!==0||o.ao===false||typeof ground!=='function')return[L,S];
+  const dy=p[1]-ground(p[0],p[2]);
+  if(dy<-.08||dy>.24)return[L,S];
+  const cr=(1-sstep(-.02,.24,dy))*sstep(.72,-.15,n[1])*.26;
+  return cr>.005?[mixc(L,AO_C,cr),mixc(S,AO_C,cr*.75)]:[L,S];
+}
 function layMesh(m,tint,o={}){const w=o.w||.03,l=o.l||.14,cover=o.cover||4,kk=o.k||0;
   for(let i=0;i<m.p.length;i+=3){const A=m.p[i],B=m.p[i+1],C=m.p[i+2];
-    for(let j=0;j<3;j++){const c=tint(m.p[i+j],m.n[i+j],m.q[i+j],true);under(m.p[i+j],m.n[i+j],c[0],c[1],{k:kk,x:o.x?o.x(m.p[i+j]):undefined})}
+    for(let j=0;j<3;j++){const c=tint(m.p[i+j],m.n[i+j],m.q[i+j],true),ac=aoCol(m.p[i+j],m.n[i+j],c[0],c[1],kk,o);under(m.p[i+j],m.n[i+j],ac[0],ac[1],{k:kk,x:o.x?o.x(m.p[i+j]):undefined})}
     const cr=V.cross(V.sub(B,A),V.sub(C,A)),ar=V.len(cr)*.5;let N=ar*cover/(w*l*.8);N=Math.floor(N)+(rnd()<N%1?1:0);
     for(let s=0;s<N;s++){let a=rnd(),b=rnd();if(a+b>1){a=1-a;b=1-b}const c=1-a-b;const mx=(X)=>[0,1,2].map(d=>X[i][d]*c+X[i+1][d]*a+X[i+2][d]*b);
       const p=mx(m.p),n=V.norm(mx(m.n)),q=m.q[i]?m.q[i].map((_,d)=>m.q[i][d]*c+m.q[i+1][d]*a+m.q[i+2][d]*b):null;let t=mx(m.f);
       t=V.norm(V.sub(t,V.mul(n,V.dot(t,n))));const bt=V.cross(n,t),g=gauss()*(o.jit===undefined?.22:o.jit);t=V.norm(V.add(t,V.mul(bt,g)));
-      const T=tint(p,n,q,false);if(!T)continue;const z=T[2]||1,sm=rr(.6,1.35)*z;
-      stroke(p,n,t,l*sm*rr(.8,1.25),w*sm,vary(T[0],T[3]||8),vary(T[1],T[3]?T[3]*.7:6),{k:kk,lift:(o.lift||.25)*rr(.4,1.4)+(T[4]||0),x:o.x?o.x(p):undefined})}}}
+      const T=tint(p,n,q,false);if(!T)continue;const ac=aoCol(p,n,T[0],T[1],kk,o),z=T[2]||1,sm=rr(.6,1.35)*z;
+      stroke(p,n,t,l*sm*rr(.8,1.25),w*sm,vary(ac[0],T[3]||8),vary(ac[1],T[3]?T[3]*.7:6),{k:kk,br:typeof o.br==='function'?o.br():o.br,lift:(o.lift||.25)*rr(.4,1.4)+(T[4]||0),x:o.x?o.x(p):undefined})}}}
 const quad=(m,a,b,c,d,na,nb,nc,nd,f,qa,qb,qc,qd)=>{m.p.push(a,b,c,a,c,d);m.n.push(na,nb,nc,na,nc,nd);for(let i=0;i<6;i++)m.f.push(Array.isArray(f[0])?f[[0,1,2,0,2,3][i]]:f);m.q.push(qa,qb,qc,qa,qc,qd)};
 function tube(path,rad,nu,nv){const m=mesh(),P=[],N=[],F=[];let ref=[0,0,1];
   for(let i=0;i<=nu;i++){const t=i/nu,p=path(t),d=V.norm(V.sub(path(Math.min(1,t+.01)),path(Math.max(0,t-.01))));const u=V.norm(V.cross(ref,d)),v=V.cross(d,u);P.push([]);N.push([]);F.push(d);
@@ -42,7 +51,7 @@ function block(c,ax,ay,az,j){const s=[];for(let i=0;i<8;i++){const sx=i&1?1:-1,s
   const m=mesh(),F=(a,b,d,e,f)=>{let n=V.norm(V.cross(V.sub(s[b],s[a]),V.sub(s[e],s[a])));const o=V.sub(V.mul(V.add(V.add(s[a],s[b]),V.add(s[d],s[e])),.25),c);if(V.dot(n,o)<0)n=V.mul(n,-1);quad(m,s[a],s[b],s[d],s[e],n,n,n,n,f,[0,0,0],[0,0,0],[0,0,0],[0,0,0])};
   F(4,5,7,6,ax);F(0,1,3,2,ax);F(0,4,6,2,az);F(1,5,7,3,az);F(2,3,7,6,ax);F(0,1,5,4,ax);return m}
 // the parts that move by themselves are recorded once and re-placed every frame
-function record(fn){const a=ST,b=UN;ST=new Buf(4000);UN=new Buf(8000);fn();const r=ST;ST=a;UN=b;return r}
+function record(fn){const a=ST,b=UN,p=_REC;_REC=true;ST=new Buf(4000);UN=new Buf(8000);fn();const r=ST;ST=a;UN=b;_REC=p;return r}
 // foot, tip, reach, length per unit of reach, phase, quickness, habit (0 straight, 1 curving, 2 arching briar)
 const STEMS=[];const plant=(a,b,m,len,ph,w,q)=>{STEMS.push(a[0],a[1],a[2],b[0],b[1],b[2],m,len,ph,w*(1+.12*Math.sin(ph*7.3+a[0]*31)),q);return STEMS.length/11-1};
 const gNormal=(f,x,z,e=.05)=>V.norm([f(x-e,z)-f(x+e,z),2*e,f(x,z-e)-f(x,z+e)]);

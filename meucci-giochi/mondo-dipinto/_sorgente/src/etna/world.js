@@ -3,6 +3,7 @@ const SUN=V.norm([-.70,.58,.30]);
 const EYE=[.15,15.2,14.7], AIM=[-.02,.98,-.42];
 const BOX={x0:-3.9,z0:-1.6,x1:4.1,z1:3.9,nx:240,nz:166};
 const LOWLAND=9, FRAME=[1.20,-.055];
+const SNOWS=false,WATERY=()=>false;                  // what falls from a cloud here, and where it meets water
 const P={
   ashL:['#918491','#877A89','#9D8F98','#7E7282','#948594'], ashS:['#54507A','#4C4872','#5D5983','#464470','#525680'],
   lavaL:['#A89690','#958483','#B4A196','#877879'], lavaS:['#504C6E','#474468','#5B5678','#46506C'],
@@ -36,7 +37,8 @@ function mantle(part){if(part===0){const n=150,a=i=>-5.4+10.8*i/n,b=j=>-4.6+9.4*
       if(edge>.2){const o2=V.norm([x/4.9,0,z/3.9]),wa=ang+noise(x*.8+9,z)*1.0+gauss()*.3,sw=V.norm(V.add([Math.cos(wa),0,Math.sin(wa)],V.mul(o2,.18*(o2[0]<0?-1:1))));t=V.norm(V.mix(t,sw,edge*.9));if(W<.05&&edge>.75)continue;ek=1+edge*.8}
       const q=rr(.65,1.35),v=clamp(.5+.62*noise(x*.9,z*1.3,4)+.25*noise(x*2.6,z*3.4,8)+gauss()*.15);let c=[mixc(rnd()<.18?'#8C7568':'#776A7C',rnd()<.25?'#B7A497':'#A99AA0',v),mixc('#4D4974',rnd()<.3?'#6A7396':'#68638C',v)];
       if(edge>.45&&rnd()<.42)c=rnd()<.6?[pick(P.soilL),pick(P.soilS)]:[pick(P.greenL),pick(P.greenS)];      // the cut edge shows what the ash lies on
-      stroke([x,g,z],gNormal(ground,x,z),t,L*q*rr(.8,1.3),W*q*ek,vary(c[0],6,3),vary(c[1],6,5),{k:K.SNOW,lift:lift*rr(.3,1.3),x:[g,0,0,0]})}};
+      const drE=edge>.35&&rnd()<.75;
+      stroke([x,g,z],gNormal(ground,x,z),t,L*q*rr(.8,1.3)*(drE?1+edge*.25:1),W*q*ek,vary(c[0],6,3),vary(c[1],6,5),{k:K.SNOW,lift:lift*rr(.3,1.3),x:[g,0,0,0],br:drE?8+(rnd()*4|0):undefined})}};
   if(part===0)lay(40000,.48,.112,.12);if(part===1)lay(40000,.27,.060,.28);if(part===2)lay(44000,.13,.028,.42);
   if(part===3)for(let i=0;i<15000*Math.max(.7,Q);i++){const x=rr(-3.4,3.2),z=rr(-1.0,3.1);if(clearSD(x,z)>.4)continue;const g=ground(x,z),nn=V.norm([gauss()*1.1,.75,gauss()*1.1]),t=V.norm(V.cross(nn,[gauss(),gauss(),gauss()])),c=snowTint(),q=rr(.5,1.4);
     stroke([x,g+rr(0,.05),z],nn,t,.070*q,.032*q,vary(c[0],8,3),vary(c[1],8,5),{k:K.CRUMB,lift:rr(.2,.6),x:[g,0,0,0]})}}
@@ -50,7 +52,7 @@ function meadow(part){if(part===0){const n=80,a=i=>-3.6+7*i/n,b=j=>-1.2+4.5*j/n;
     for(let i=0;i<20;i++){const x=rr(-2.9,2.3),z=rr(-.7,2.5);if(clearSD(x,z)>-.1)continue;const r=rr(.035,.075),y=ground(x,z);layMesh(block([x,y+r*.4,z],[r,0,r*.3],[0,r*.6,0],[-r*.25,0,r*.8],.25),()=>[pick(P.lavaL),pick(P.lavaS)],{w:.022,l:.055,cover:4})}}
   if(part===1){ // blades and clover
     const N=Math.round(11500*Math.max(.62,Q));for(let i=0;i<N;i++){const x=rr(-3.4,3.1),z=rr(-1.05,2.95),s=clearSD(x,z),d=fbm(x*1.3,z*1.5,2);if(s>-.02||d<-.16&&rnd()<.85)continue;const g=ground(x,z),tf=sstep(.12,.45,noise(x*2.4+1,z*2.9,6)),h=rr(.07,.16)*(1+.7*d+1.1*tf)*(1-.4*sstep(-.4,0,s)),n2=noise(x*1.9+7,z*2.3),ln=gauss()*.5+.15,wait=clamp(.30+.25*d+rr(-.12,.12),.12,.6),ph=x*2+rr(0,2),c=[pick(P.greenL),pick(P.greenS)];
-      for(let j=0;j<2;j++){const t=(j+.5)/2;stroke([x+ln*h*t*t,g+h*t,z+gauss()*.004],[0,.3,1],V.norm([ln*t*1.6,1,0]),h*.85,lerp(.024,.013,t),vary(mixc(mixc(c[0],n2>0?'#C2BC78':'#5C7A58',Math.abs(n2)*.8),'#D2CF90',t*(.25+.3*tf)),9),vary(c[1],6),{k:K.BLADE,lift:rr(.1,.5),x:[wait,0,h*t,ph]})}
+      for(let j=0;j<2;j++){const t=(j+.5)/2;stroke([x+ln*h*t*t,g+h*t,z+gauss()*.004],[0,.3,1],V.norm([ln*t*1.6,1,0]),h*.85,lerp(.024,.013,t),vary(mixc(mixc(c[0],n2>0?'#C2BC78':'#5C7A58',Math.abs(n2)*.8),'#D2CF90',t*(.25+.3*tf)),9),vary(c[1],6),{k:K.BLADE,lift:rr(.1,.5),x:[wait,0,h*t,ph],br:16+(rnd()*4|0)})}
       if(i%3===0)for(let k=0;k<3;k++){const a=k*2.094+ph,y=h*.6;stroke([x+Math.cos(a)*.022,g+y,z+Math.sin(a)*.02],[0,1,0],[Math.cos(a),.1,Math.sin(a)],.044,.032,vary('#9DB45A',8),vary('#44706A',6),{k:K.BLOOM,lift:.4,x:[wait,0,y,ph],br:12+k})}}}
   if(part===2){ // flowers: drifts of yellow sorrel, a scatter of daisies, a few poppies, borage by the wall
     const flower=(x,z,h,R,n,pl,ps,cl,cs,w,tilt=.25)=>{const g=ground(x,z),wait=rr(.42,.60),ph=x*2+rr(0,2);BLOOMS.push([x,g+h,z]);for(let j=0;j<2;j++)stroke([x,g+h*(.25+.5*j),z],[0,.3,1],[.05,1,0],h*.6,.011,vary('#93A85A',6),vary('#4B7369',6),{k:K.BLADE,lift:.1,x:[wait-.1,0,h*(.25+.5*j),ph]});
@@ -121,7 +123,7 @@ function pear(){const B=[-1.95,-1.46];const g=surf(B[0],B[1])-.12;
     else for(let i=0,k=2+(rnd()*3|0);i<k;i++){const a=(i-(k-1)/2)*.48,p=V.add(c,V.add(V.mul(u,h*Math.cos(a)*1.02),V.mul(s,w*Math.sin(a)*1.05))),d=V.norm(V.add(u,V.mul(s,a)));layMesh(blob(V.add(p,V.mul(d,.045)),[.034,.056,.034],null,d,6,9),()=>rnd()<.4?['#E8A85A','#9C5F5C']:['#D9694A','#8C4358'],{w:.020,l:.045,cover:5})}};
   pad([B[0],g,B[1]],[.05,1,0],.1,.27,.19,2);pad([B[0]-.36,g,B[1]+.05],[-.35,1,.05],.45,.22,.16,1);pad([B[0]+.36,g,B[1]+.08],[.45,1,.1],-.3,.21,.155,1)}
 function crate(){const C=[-3.32,1.02],y0=surf(C[0],C[1])-.05,ax=V.norm([1,0,-.32]),az=[-ax[2],0,ax[0]],wd=(p,n)=>n[1]>.8&&noise(p[0]*7,p[2]*7)>.1?snowTint():noise(p[0]*4,p[1]*16,p[2]*4)>.05?['#D8BC90','#8781A6']:['#B9986F','#6A6488'];
-  const at=(u,v,y)=>V.add([C[0],y0+y,C[1]],V.add(V.mul(ax,u),V.mul(az,v))),bd=(u,v,y,a,b,h)=>layMesh(block(at(u,v,y),V.mul(ax,a),[0,h,0],V.mul(az,b),.04),wd,{w:.028,l:.13,cover:5,jit:.1});
+  const at=(u,v,y)=>V.add([C[0],y0+y,C[1]],V.add(V.mul(ax,u),V.mul(az,v))),bd=(u,v,y,a,b,h)=>layMesh(block(at(u,v,y),V.mul(ax,a),[0,h,0],V.mul(az,b),.04),wd,{w:.028,l:.13,cover:5,jit:.1,br:()=>20+(rnd()*4|0)});
   for(const y of[.07,.18]){bd(0,.27,y,.40,.014,.042);bd(0,-.27,y,.40,.014,.042);bd(.40,0,y,.014,.27,.042);bd(-.40,0,y,.014,.27,.042)}for(const u of[-.38,.38])for(const v of[-.25,.25])bd(u,v,.14,.026,.026,.135);
   for(let i=0;i<4;i++)for(let j=0;j<3;j++)orb(at(-.28+i*.187+rr(-.02,.02),-.17+j*.17+rr(-.02,.02),.15+rr(0,.03)),.088,'orange',K.STATIC,()=>[0,0,0,0]);for(const[u,v]of[[-.10,-.05],[.12,.08],[.02,.16]])orb(at(u,v,.285),.088,'orange',K.STATIC,()=>[0,0,0,0])}
 function windfall(){for(const[x,z,k]of[[3.35,.52,1],[3.02,.86,1],[3.62,.30,1],[2.30,-1.02,1],[-2.55,-2.35,0],[-3.75,-1.55,0]])orb([x,surf(x,z)+(k?.045:.03),z],k?.092:.064,k?'orange':'lemon',K.STATIC,()=>[0,0,0,0])}
@@ -131,7 +133,7 @@ function jar(){const J=[-3.70,.02],g=surf(J[0],J[1])-.06,rad=t=>.07+.165*Math.po
   stroke([J[0],g+.605,J[1]],[0,1,0],[1,0,0],.15,.10,'#5A3E48','#3C304C',{lift:.6,br:12})}
 // ---------- 7. dry stems and wild fennel along the edges ----------
 function stem(x,z,h,lean,c,w){const g=surf(x,z)-.03,ph=x*1.3+z+rr(0,1.5),lz=rr(-.25,.25)*h,n=Math.max(2,Math.round(h/.15)),pt=t=>[x+lean*h*t*t,g+h*(t-.18*lean*lean*t*t),z+lz*t*t],id=plant([x,g,z],pt(1),h/1.2,1.2,ph,9.5/Math.sqrt(Math.max(.3,h)),1);
-  for(let j=0;j<n;j++){const t=(j+.5)/n;stroke(pt(t),[0,0,1],V.norm(V.sub(pt(t+.05),pt(t-.05))),h/n*1.55,w*lerp(1.1,.6,t)*rr(.8,1.25),vary(c[0],10),vary(c[1],8),{k:K.STEM,lift:rr(.1,.5),x:[x,z,t*h/1.2,id]})}return{pt,id}}
+  for(let j=0;j<n;j++){const t=(j+.5)/n;stroke(pt(t),[0,0,1],V.norm(V.sub(pt(t+.05),pt(t-.05))),h/n*1.55,w*lerp(1.1,.6,t)*rr(.8,1.25),vary(c[0],10),vary(c[1],8),{k:K.STEM,lift:rr(.1,.5),x:[x,z,t*h/1.2,id],br:16+(rnd()*4|0)})}return{pt,id}}
 function edges(){const D=[['#D8B97E','#8C86A6'],['#C3A06C','#77759A'],['#E2C993','#9A93B0']],G=[['#A3B162','#4F7A70'],['#8DA25A','#44706C'],['#B9BE74','#5E867A']];
   for(const[x,z,n,h,gr]of[[-4.1,.75,20,.42,0],[-3.9,1.95,24,.40,0],[-2.6,2.95,22,.36,1],[-.9,3.32,16,.30,0],[1.5,3.30,24,.38,1],[3.1,2.45,28,.46,0],[4.1,1.0,24,.50,1],[4.25,-.2,18,.42,0],[3.4,-1.9,26,.46,1],[1.6,-2.2,22,.40,0],[-3.9,-1.2,20,.44,1],[2.05,.25,10,.26,1]])for(let i=0;i<n;i++)stem(x+gauss()*.24,z+gauss()*.12,h*rr(.5,1.1),.2+gauss()*.35,pick(gr?G:D),.019);
   for(const[x,z,h]of[[3.72,1.72,1.15],[3.95,1.55,.92],[-4.15,-.35,.95],[3.55,1.95,.80]]){const s=stem(x,z,h,.12+gauss()*.12,['#B4BC74','#66877C'],.026),X=t=>[x,z,t*h/1.2,s.id];

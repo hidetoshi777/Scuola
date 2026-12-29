@@ -57,7 +57,8 @@ B=dict(
  agrumeto=lambda:dict(wind=loop(trees()),hand=loop(rubbed(['peb'],7,15)),leaf=loop(rubbed(['grass','leaf'],5,9),40),birds=loop(birds()),bee=shots('bee',lo=110),thud=shots('thud'),twig=shots('twig',cut=.4),far=shots('far',cut=3.5,lo=45),thun=shots('thun',lo=45)),
  scogliera=lambda:dict(sea=loop(wrap(W('w_rock'),24,1)),surf=loop(flat(wrap(W('w_sand'),12,22),.5,1)),hand=loop(flat(wrap(W('w_brook'),10),.5,.7)),drop=drops(),plop=shots('plop'),spl=shots('spl')),
  castagneto=lambda:dict(wind=loop(trees()),hand=loop(rubbed(['leaf'],8,13)),birds=loop(birds()),leaf=shots('leaf'),thud=shots('thud'),twig=shots('twig',cut=.4)),
- spiaggia=lambda:dict(surf=loop(flat(wrap(W('w_sand'),14,22),.5,1)),fizz=loop(band(flat(wrap(W('w_peb'),12,26),.4,1),900)),sea=loop(wrap(W('w_rock'),20,1),40),hand=loop(rubbed(['broom','rub'],7,12,(.16,.40))),drop=drops(),plop=shots('plop')))
+ spiaggia=lambda:dict(surf=loop(flat(wrap(W('w_sand'),14,22),.5,1)),fizz=loop(band(flat(wrap(W('w_peb'),12,26),.4,1),900)),sea=loop(wrap(W('w_rock'),20,1),40),hand=loop(rubbed(['broom','rub'],7,12,(.16,.40))),drop=drops(),plop=shots('plop')),
+ cortile=lambda:dict(wind=loop(trees()),twig=shots('twig',cut=.4),thud=shots('thud'),wing=shots('wing',cut=1.3,lo=140)))
 def do(k):
     d=B[k](); t='const BANK='+json.dumps(d,separators=(',',':'))+';'; (R/'src/bank').mkdir(exist_ok=True); (R/'src/bank'/(k+'.js')).write_text(t,'utf8')
     return k+f' {len(t)//1024} KB  '+' '.join(f'{n}:{len(v["b"])//1024}' for n,v in d.items())

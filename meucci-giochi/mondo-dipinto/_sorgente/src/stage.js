@@ -43,7 +43,7 @@ class Show extends Scene{
       if(this.hare>.93&&this.hare<1.02)this.stir=1;if(this.hare>1.2){this.hare=-1;this.pt.fill(1)}}
     if(this.shoal){const p=o.at,wet=p&&pondSD(p[0],p[1])<-.12&&S.h[S.at(p[0],p[1])]<.05&&this.up>.12;const v=this.lw&&p?Math.hypot(p[0]-this.lw[0],p[1]-this.lw[1])/dt:0;this.ws=(this.ws||0)+(v-(this.ws||0))*Math.min(1,dt*6);this.lw=p;this.shoal.step(dt,{up:this.up,finger:wet&&!o.lay?p:null,speed:this.ws,tap:wet&&o.tap});if(this.shoal.bolt)this.ev.push('bolt')}
     if(ROBIN&&o.live){const b=this.bird||(this.bird=new Bird());b.step(dt,{ray:o.ray,at:o.at,down:o.down,busy:S.gust>=0||this.hare!==-1});for(const e of b.ev){this.ev.push(e);const p=e==='flit'?b.a:b.p;for(let i=0;i<(e==='flit'?12:5);i++)this.puff([p[0]+rr(-.07,.07),p[1]+rr(0,.05),p[2]+rr(-.04,.08)],[rr(-.45,.45),rr(.1,.6),rr(-.1,.4)],rr(.35,.6),rr(.03,.06),rr(.014,.026),2.8)}}
-    this.rare(dt,o);
+    this.rare(dt,o);this.weather(dt,o);
     this.stir*=Math.exp(-dt*4.4);this.shake+=(this.stir-this.shake)*Math.min(1,dt*9);if(this.shake<.0004)this.shake=0;
     for(const q of this.dust){q.a+=dt;q.v[1]-=q.g*dt;q.p[0]+=q.v[0]*dt;q.p[1]+=q.v[1]*dt+(q.g<1?.10*Math.sin(q.a*5+q.h)*dt:0);q.p[2]+=q.v[2]*dt}
     this.dust=this.dust.filter(q=>q.a<q.life&&q.p[1]>-.02)}
@@ -61,14 +61,14 @@ class Show extends Scene{
       const J={0:[[0,0,0],0],1:[[.128,.072,0],-pit*.75],2:[[.158,.108,0],-pit*.7+ear],7:[[.095,.030,0],-pit*.2],3:[[.095,-.035,0],fore],4:[[.095,-.035,0],fore-.28],5:[[-.105,-.020,0],hind],6:[[-.105,-.020,0],hind+.22]};
       const vis=sstep(-.07,.03,u)*(1-sstep(1.07,1.16,u));
       if(vis>.01)this.emit(HARE,(id,p)=>{const[o,a]=J[id],ca=Math.cos(a),sa=Math.sin(a);const r=v=>{let[X,Y,Z]=v;[X,Y]=[ca*X-sa*Y,sa*X+ca*Y];[X,Y]=[cp*X-sp*Y,sp*X+cp*Y];return[ch*X+sh*Z,Y,-sh*X+ch*Z]};const lo=[ca*p[0]-sa*p[1]+o[0],sa*p[0]+ca*p[1]+o[1],p[2]+o[2]];const q=[cp*lo[0]-sp*lo[1],sp*lo[0]+cp*lo[1],lo[2]];const G=1.12;return{p:[x+G*(ch*q[0]+sh*q[2]),y+G*q[1],z+G*(-sh*q[0]+ch*q[2])],r}},vis)}
-    this.marks(D);if(this.guest)this.guest.draw(this);
+    this.marks(D);if(this.guest)this.guest.draw(this);if(this.sky)this.sky.draw(this);
     // loose snow
     for(const q of this.dust){const k=q.a/q.life,v=sstep(0,.18,k)*(1-sstep(.55,1,k)),d=V.norm(q.v),n=V.norm([-.25,.75,.6]);D.put(q.p,V.norm(V.sub(n,V.mul(d,V.dot(n,d)))),d,q.l*.5,q.w*.5,q.L,q.S,{k:10,x:[v,0,0,0],r:q.r,br:q.b,lift:.3})}
     for(let i=0;i<PRINTS.n;i++){const t=PRINTS.f[i*FL+17],j=Math.round(t*(HN-.5));PRINTS.f[i*FL+16]=1-this.pv[j]}
-    return{t:this.t%LOOP,wind:this.wind,shake:this.shake,fish:this.shoal?this.shoal.out():school(this.t%LOOP,this.up),snow:this.snow,stems:this.stems,dyn:D}}
+    return{t:this.t%LOOP,wind:this.wind+this.air(),sky:this.sky,shake:this.shake,fish:this.shoal?this.shoal.out():school(this.t%LOOP,this.up),snow:this.snow,stems:this.stems,dyn:D}}
 }
 // what the ear should know about this instant
-Show.prototype.heard=function(down){const E=this.ev,b=this.bird;return{speed:this.speed,open:this.openv,wind:this.wind,shake:Math.min(1.2,this.shake+this.rustle*1.3),up:this.up,hand:down,pad:E.includes('pad'),flit:E.includes('flit'),bolt:E.includes('bolt'),cross:b&&b.scared,birdx:b?clamp(b.p[0]/5,-.8,.8):0,padx:this.hare*1.4-.7,ev:E,vx:this.guest?clamp(this.guest.x/5,-.8,.8):0}};
+Show.prototype.heard=function(down){const E=this.ev,b=this.bird;return{rain:this.sky?this.sky.k:0,speed:this.speed,open:this.openv,wind:this.wind,shake:Math.min(1.2,this.shake+this.rustle*1.3),up:this.up,hand:down,pad:E.includes('pad'),flit:E.includes('flit'),bolt:E.includes('bolt'),cross:b&&b.scared,birdx:b?clamp(b.p[0]/5,-.8,.8):0,padx:this.hare*1.4-.7,ev:E,vx:this.guest?clamp(this.guest.x/5,-.8,.8):0}};
 Show.prototype.idle=function(){return{t:0,fish:school(0,0),snow:this.snow}};
 const HINT=v=>[lerp(-1.1,2.1,softRamp(v,.4)),.35-.35*Math.sin(v*Math.PI)],newShow=()=>{const s=new Show();s.R=.72;s.wait=2.4;s.shoal=new Shoal();return s},newSound=(c,o)=>new Sound(c,o);
 // ---------- the film script ----------

@@ -3,6 +3,7 @@ const SUN=V.norm([-.66,.62,.30]);
 const EYE=[.15,15.2,14.7], AIM=[-.02,.85,-.42];
 const BOX={x0:-4.6,z0:-3.7,x1:4.9,z1:3.6,nx:240,nz:186};
 const LOWLAND=9, FRAME=[1.42,.0,-.12];
+const SNOWS=false,WATERY=()=>false;                  // what falls from a cloud here, and where it meets water
 LOOSE.crumb=.075;const DAPPLE=.93;
 const P={leafL:['#C8954F','#D9B566','#A9743F','#BC8C50','#93643F','#CBAA6E','#B5793F','#DCC07C'],leafS:['#7F6070','#8E7480','#6C4C66','#7A5C6A','#624A64','#87737E','#745062','#958088'],
   mossL:['#98A35A','#87965A','#A8AC63','#7C8B55'],mossS:['#4A6468','#42596A','#566A68'],soilL:['#8E7460','#7E6656','#9C826A'],soilS:['#574A66','#4C4160','#62546C'],
@@ -29,7 +30,8 @@ function litter(part){if(part===0){const n=150,a=i=>-5.4+10.8*i/n,b=j=>-4.6+9.4*
       // drifts: golden where the crown has just let go, browner further out, a little green still
       const v=noise(x*.75+2,z*.9,4)+.35*noise(x*2.2,z*2.6,8)+gauss()*.30;let c=v>.30?[pick(['#D9B566','#DCC07C','#CFA65A']),pick(['#87707E','#8E7C88'])]:v>-.12?[pick(['#C8954F','#BC8C50','#CBAA6E','#B8864E']),pick(['#7A5C70','#73586C','#80707F'])]:[pick(['#A57C50','#936D4C','#A98358','#86624C']),pick(['#66496A','#5C4664','#6C4C66'])];
       if(rnd()<.045)c=[pick(['#AFAA5C','#9DA058']),pick(['#5E6A70','#566870'])];if(edge>.45&&rnd()<.36)c=rnd()<.6?[pick(P.soilL),pick(P.soilS)]:[pick(P.mossL),pick(P.mossS)];
-      const t=V.norm(V.cross(n,[Math.cos(an),.0,Math.sin(an)]));stroke([x,g,z],n,t,L*q,W*q*(1+edge*.5),vary(c[0],8,3),vary(c[1],7,5),{k:K.SNOW,lift:lift*rr(.3,1.3),x:[g,0,0,0],br:W<.09&&rnd()<.72?12+(rnd()*4|0):undefined})}};
+      const drE=edge>.40&&rnd()<.72;
+      const t=V.norm(V.cross(n,[Math.cos(an),.0,Math.sin(an)]));stroke([x,g,z],n,t,L*q*(drE?1+edge*.25:1),W*q*(1+edge*.5),vary(c[0],8,3),vary(c[1],7,5),{k:K.SNOW,lift:lift*rr(.3,1.3),x:[g,0,0,0],br:drE?8+(rnd()*4|0):(W<.09&&rnd()<.72?(rnd()<.5?16:12)+(rnd()*4|0):undefined)})}};
   if(part===0)lay(26000,.36,.115,.12,.06);if(part===1)lay(34000,.205,.074,.30,.20);if(part===2)lay(30000,.150,.050,.48,.30);
   if(part===3)for(let i=0;i<13000*Math.max(.7,Q);i++){const x=rr(-3.4,3.4),z=rr(-1.0,3.1);if(clearSD(x,z)>.4)continue;const g=ground(x,z),nn=V.norm([gauss()*1.1,.75,gauss()*1.1]),t=V.norm(V.cross(nn,[gauss(),gauss(),gauss()])),c=leafC(),q=rr(.7,1.2);stroke([x,g+rr(0,.05),z],nn,t,.140*q,.048*q,vary(c[0],8,3),vary(c[1],8,5),{k:K.CRUMB,lift:rr(.2,.6),x:[g,0,0,0],br:12+(i&3)})}}
 // ---------- 2. the wood floor ----------
@@ -39,7 +41,7 @@ function floor(part){if(part===0){const n=80,a=i=>-3.6+7.4*i/n,b=j=>-1.2+4.5*j/n
       stroke([x,ground(x,z),z],gNormal(ground,x,z),[Math.cos(an),0,Math.sin(an)],(fine?.10:.22)*q,(fine?.038:.075)*q,vary(c[0],8),vary(c[1],7),{k:K.STATIC,lift:(fine?.25:.08)*rr(.4,1.2),br:fine&&rnd()<.5?12+(i&3):undefined})}}
   if(part===1){ // moss has a pile; a thin grass comes up through it
     const N=9000*Math.max(.62,Q);for(let i=0;i<N;i++){const x=rr(-3.4,3.4),z=rr(-1.05,2.95),s=clearSD(x,z),m=mossK(x,z);if(s>-.02||m<.0)continue;const g=ground(x,z),tall=noise(x*2.1+1,z*2.4,6)>.30,h=tall?rr(.08,.17):rr(.022,.045),ln=gauss()*.5+.1,c=tall?[pick(['#A9B062','#BDB772','#96A458']),pick(['#566E6C','#4B656A'])]:[pick(P.mossL),pick(P.mossS)];
-      stroke([x+ln*h*.4,g+h*.5,z],[0,.3,1],V.norm([ln,1,0]),h*1.1,tall?.014:.024,vary(mixc(c[0],'#C6C27C',rnd()*.35),8),vary(c[1],6),{k:K.BLADE,lift:rr(.1,.5),x:[rr(.15,.5),0,h*.5,x*2+rr(0,2)]})}
+      stroke([x+ln*h*.4,g+h*.5,z],[0,.3,1],V.norm([ln,1,0]),h*1.1,tall?.014:.024,vary(mixc(c[0],'#C6C27C',rnd()*.35),8),vary(c[1],6),{k:K.BLADE,lift:rr(.1,.5),x:[rr(.15,.5),0,h*.5,x*2+rr(0,2)],br:16+(rnd()*4|0)})}
     // cyclamen, in small companies
     for(const[cx,cz,n]of[[-1.75,.55,7],[-.35,2.20,6],[2.05,.42,6],[-2.35,1.55,4]])for(let i=0;i<n;i++){const x=cx+gauss()*.24,z=cz+gauss()*.15;if(clearSD(x,z)>-.1)continue;const g=ground(x,z),w=rr(.38,.58),ph=x*2+i,L=[pick(['#7F9A64','#8CA36C']),'#46646C'];
         for(let j=0;j<2;j++){const a=rr(0,6.28),l=rr(.05,.09);stroke([x+Math.cos(a)*l,g+.035,z+Math.sin(a)*l],V.norm([Math.cos(a)*.3,1,.3]),[Math.cos(a),0,Math.sin(a)],.080,.066,vary(L[0],6),L[1],{k:K.BLOOM,lift:.3,x:[w-.15,0,.035,ph],br:12+j});stroke([x+Math.cos(a)*l,g+.040,z+Math.sin(a)*l],V.norm([Math.cos(a)*.3,1,.3]),[Math.cos(a),0,Math.sin(a)],.046,.022,'#BFCBAA','#7E95A0',{k:K.BLOOM,lift:.6,x:[w-.15,0,.035,ph],br:13})}

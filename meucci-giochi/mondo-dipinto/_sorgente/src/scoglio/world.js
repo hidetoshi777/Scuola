@@ -3,6 +3,7 @@ const SUN=V.norm([-.66,.62,.30]);
 const EYE=[.15,15.2,14.7], AIM=[-.02,.70,-.42];
 const BOX={x0:-4.6,z0:-3.7,x1:4.9,z1:3.6,nx:240,nz:186};
 const LOWLAND=9, FRAME=[1.52,-.02], SEA=.10;
+const SNOWS=false,WATERY=(x,z,h)=>seaSD(x,z)<-.05||clearSD(x,z)<-.05&&h>.05;                  // what falls from a cloud here, and where it meets water
 LOOSE.crumb=.030;LOOSE.level=1.1;
 const P={rockL:['#A2918E','#8D7F83','#B29F94','#7F737B'],rockS:['#4E4969','#454163','#595372','#434B68'],wetL:['#7A6F76','#6C6470','#8A7C7C'],wetS:['#3D3B5C','#363656','#47456A'],
   weedL:['#8C9A5C','#7A8C58','#A0A565'],weedS:['#3F5F62','#37565E'],sandL:['#DCC8A2','#CDB792','#E6D6B4'],sandS:['#8C86A0','#7F7C98']};
@@ -30,7 +31,8 @@ function water(part){const L0=['#A9D4C6','#7DBDBE','#4F9DB0'],S0=['#5E9FAE','#3F
       const g=ground(x,z),q=rr(.65,1.35),k=clamp(deepK(x,z)+gauss()*.11);let ang=-.30+.5*noise(x*.5+2,z*.7)+gauss()*.20,c=[mix3(L0,k),mix3(S0,k)];const sp=rnd(),shore=sstep(.10,.03,h);
       if(sp<.05)c=['#EAF5EC','#7FB6C2'];else if(sp<.11)c=['#C4E2CF','#5A9BB0'];if(shore>rnd())c=[pick(['#F6F8F0','#DCEDE6']),'#A5C3D4'];
       const ew=sstep(-.7,-.05,ed);if(ew>.2){const o=V.norm([x/4.9,0,z/3.9]);ang=Math.atan2(o[0],-o[2])+gauss()*.35;if(W<.05&&ew>.75)continue;if(ew>.45&&rnd()<.45)c=[pick(['#5FA9B6','#8CC8C6','#F3F7EF']),pick(['#2F6C8E','#3D7F9C'])]}
-      stroke([x,g,z],[0,1,0],[Math.cos(ang),0,Math.sin(ang)],L*q*rr(.8,1.3),W*q*(1+ew*.7),vary(c[0],5,3),vary(c[1],6,4),{k:K.SNOW,lift:lift*rr(.3,1.3),x:[g,0,1,0]})}};
+      const drE=ew>.35&&rnd()<.75;
+      stroke([x,g,z],[0,1,0],[Math.cos(ang),0,Math.sin(ang)],L*q*rr(.8,1.3)*(drE?1+ew*.25:1),W*q*(1+ew*.7),vary(c[0],5,3),vary(c[1],6,4),{k:K.SNOW,lift:lift*rr(.3,1.3),x:[g,0,1,0],br:drE?8+(rnd()*4|0):undefined})}};
   if(part===0)lay(26000,.46,.105,.12);if(part===1)lay(30000,.26,.055,.28);if(part===2)lay(24000,.14,.026,.42)}
 // ---------- 2. the rock ----------
 function rock(part){const col=(x,z,y,big)=>{const c=column(x,z),l=land(x,z)-SEA,v=.5+.45*c[0]+.30*noise(x*1.4,z*1.7,2)+gauss()*.14;if(c[1]<.085&&rnd()<.80)return['#5C5263','#322F4E'];
@@ -40,7 +42,8 @@ function rock(part){const col=(x,z,y,big)=>{const c=column(x,z),l=land(x,z)-SEA,
   const lay=(N,L,W,lift)=>{N*=Q;for(let i=0;i<N;i++){const x=rr(-5.5,5.5),z=rr(-4.7,4.8);if(seaSD(x,z)<-.12||clearSD(x,z)<-.02)continue;const e=isleSD(x,z),ed=e+.20*fbm(x*2.3,z*2.3);if(ed>-.02)continue;if(ed>-.35&&rnd()<sstep(-.42,.05,ed)*.72)continue;
       const g=ground(x,z),n=gNormal(ground,x,z,.045),q=rr(.65,1.35),ew=sstep(-.7,-.05,ed);let c=col(x,z,g),t;const co=column(x,z);const a=co[0]*3.1+gauss()*.35;t=[Math.cos(a),0,Math.sin(a)];if(n[1]<.75)t=V.norm(V.cross([0,1,0],n));t=V.norm(V.sub(t,V.mul(n,V.dot(t,n))));
       if(ew>.2){const o=V.norm([x/4.9,0,z/3.9]);t=V.norm(V.add(t,V.mul(o,.5)));if(W<.05&&ew>.75)continue;if(ew>.45&&rnd()<.4)c=rnd()<.6?[pick(P.wetL),pick(P.wetS)]:[pick(P.weedL),pick(P.weedS)]}
-      stroke([x,g,z],n,t,L*q*rr(.8,1.3),W*q*(1+ew*.7),vary(c[0],7,3),vary(c[1],6,5),{k:K.STATIC,lift:lift*rr(.3,1.3)})}};
+      const drE=ew>.35&&rnd()<.75;
+      stroke([x,g,z],n,t,L*q*rr(.8,1.3)*(drE?1+ew*.25:1),W*q*(1+ew*.7),vary(c[0],7,3),vary(c[1],6,5),{k:K.STATIC,lift:lift*rr(.3,1.3),br:drE?8+(rnd()*4|0):undefined})}};
   if(part===0)lay(30000,.26,.080,.10);if(part===1)lay(38000,.15,.042,.24);if(part===2)lay(26000,.085,.024,.38)}
 // ---------- 3. what lives under the water ----------
 const STONES=[[-2.35,.92,.27,.30],[-.62,.12,.30,.34],[1.30,.55,.24,.27],[.72,2.05,.27,.28],[-1.50,2.18,.22,.24]];
@@ -59,7 +62,7 @@ function creatures(){
   // beadlet anemones, "sea tomatoes"
   for(const[x,z,r]of[[-2.02,.98,.075],[-2.20,1.26,.060],[-.28,.40,.075],[.98,.86,.062],[1.02,2.20,.070],[-1.20,1.98,.062],[-.95,.36,.055]]){const y=ground(x,z);layMesh(blob([x,y+r*.4,z],[r,r*.8,r],null,[0,1,0],6,10),(p,n)=>n[1]>.5?['#D65A52','#7E3054']:['#B8444A','#64294E'],{w:.026,l:.05,cover:5});for(let i=0;i<34;i++){const a=i*2.4,q=.45+.55*(i%3)/2,d=V.norm([Math.cos(a)*q,.75,Math.sin(a)*q]),p=V.add([x,y+r*.95,z],V.mul(d,r*.72));stroke(p,V.norm([-.2,.5,.8]),d,r*1.05,.017,vary('#EE8E7C',8),vary('#9C4466',7),{k:K.BLOOM,lift:.4+.4*rnd(),x:[.22,0,.10,a*.3+x],br:rnd()*8|0})}}
   // sea lettuce and a brown fringe, laid flat by the water and lifting when it goes
-  for(let i=0;i<2600*Math.max(.6,Q);i++){const x=rr(-3.5,3.2),z=rr(-.9,3),s=clearSD(x,z);const nst=Math.min(...STONES.map(q=>Math.hypot(x-q[0],z-q[1])-q[2]));if(s>-.02||(nst>.20&&s<-.34)||noise(x*1.7,z*1.8,8)<-.05)continue;const g=ground(x,z),h=rr(.05,.13),a=rr(-.6,.6),gr=noise(x*1.2,z*1.2,33)>-.1,c=gr?[pick(['#A6BC62','#8FAE5C','#BECB7C']),pick(['#4A7C74','#3D6C6C'])]:[pick(['#A9855A','#8F7050']),pick(['#5C4A64','#4E4260'])];stroke([x,g+h*.5,z],[0,.4,.9],V.norm([a,1,0]),h*1.1,gr?.044:.022,vary(c[0],8),vary(c[1],6),{k:K.BLADE,lift:rr(.1,.5),x:[rr(.1,.4),0,h*.5,x*2+rr(0,2)],br:gr?12+(i&3):undefined})}
+  for(let i=0;i<2600*Math.max(.6,Q);i++){const x=rr(-3.5,3.2),z=rr(-.9,3),s=clearSD(x,z);const nst=Math.min(...STONES.map(q=>Math.hypot(x-q[0],z-q[1])-q[2]));if(s>-.02||(nst>.20&&s<-.34)||noise(x*1.7,z*1.8,8)<-.05)continue;const g=ground(x,z),h=rr(.05,.13),a=rr(-.6,.6),gr=noise(x*1.2,z*1.2,33)>-.1,c=gr?[pick(['#A6BC62','#8FAE5C','#BECB7C']),pick(['#4A7C74','#3D6C6C'])]:[pick(['#A9855A','#8F7050']),pick(['#5C4A64','#4E4260'])];stroke([x,g+h*.5,z],[0,.4,.9],V.norm([a,1,0]),h*1.1,gr?.044:.022,vary(c[0],8),vary(c[1],6),{k:K.BLADE,lift:rr(.1,.5),x:[rr(.1,.4),0,h*.5,x*2+rr(0,2)],br:gr?12+(i&3):16+(i&3)})}
   // limpets
   for(let i=0;i<60;i++){const s=STONES[i%5],a=rr(0,6.28),x=s[0]+Math.cos(a)*s[2]*rr(1,1.5),z=s[1]+Math.sin(a)*s[2]*rr(1,1.5);if(clearSD(x,z)>-.05)continue;stroke([x,ground(x,z)+.02,z],[0,1,.3],[1,0,rr(-1,1)],.045,.038,vary('#E4D3B4',8),vary('#8D84A0',6),{lift:.6,br:12+(i&3)})}}
 // ---------- 4. the stacks ----------
@@ -83,7 +86,7 @@ function pot(){const C=[-3.62,1.42],g=ground(C[0],C[1]);for(let i=0;i<9;i++){con
 function plants(){const G=[['#A9B86C','#527F78'],['#94AA62','#467470'],['#BCC384','#628C84']],D=[['#D8C08C','#8C86A6'],['#C4A874','#77759A']];
   for(const[x,z,n,h,k]of[[-4.0,.35,20,.32,0],[-3.95,2.25,20,.30,0],[-2.7,-1.75,24,.36,1],[-3.6,-1.75,22,.40,0],[2.3,3.05,20,.30,1],[-1.7,3.45,16,.26,0],[4.15,1.55,16,.34,1],[2.75,1.95,14,.26,0],[-2.05,-.98,14,.26,0]])for(let i=0;i<n;i++){const X=x+gauss()*.22,Z=z+gauss()*.12;if(baseSnow(X,Z)>.01||isleSD(X,Z)>-.35)continue;const s=stem(X,Z,h*rr(.5,1.1),.15+gauss()*.4,pick(k&&rnd()<.6?D:G),.020);
       // sea lavender above, samphire below
-      const fl=rnd()<.55;for(let j=0;j<(fl?7:4);j++){const t=fl?rr(.6,1.05):rr(.3,1),p=s.pt(t),d=V.norm([gauss(),rr(.4,1),gauss()*.5]);stroke(V.add(p,V.mul(d,.03)),[0,.5,.9],d,fl?.030:.075,fl?.024:.016,vary(fl?pick(['#A78CC4','#BBA2D2','#9280B8']):pick(G)[0],8),vary(fl?'#6A5E96':'#4C7A76',7),{k:K.STEM,lift:.5+.4*rnd(),x:[s.x,s.z,t*s.h/1.2,s.id],br:fl?12+(j&3):undefined})}}}
+      const fl=rnd()<.55;for(let j=0;j<(fl?7:4);j++){const t=fl?rr(.6,1.05):rr(.3,1),p=s.pt(t),d=V.norm([gauss(),rr(.4,1),gauss()*.5]);stroke(V.add(p,V.mul(d,.03)),[0,.5,.9],d,fl?.030:.075,fl?.024:.016,vary(fl?pick(['#A78CC4','#BBA2D2','#9280B8']):pick(G)[0],8),vary(fl?'#6A5E96':'#4C7A76',7),{k:K.STEM,lift:.5+.4*rnd(),x:[s.x,s.z,t*s.h/1.2,s.id],br:fl?12+(j&3):16+(j&3)})}}}
 // ---------- 6. the parts that move by themselves ----------
 // a crab, facing +z, walking along x. 0 shell, 1..8 legs (odd = +x side), 9 and 10 claws
 function crabBody(){const A=()=>vary(pick(['#C4684A','#B95B44','#D07E58']),7),B=()=>vary('#6E3E58',6);
