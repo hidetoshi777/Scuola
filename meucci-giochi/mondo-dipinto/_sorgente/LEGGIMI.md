@@ -1,7 +1,7 @@
 # Mondo dipinto
 
 Piccoli luoghi vivi dipinti a pennellate 3D su carta nuda, da cambiare con un gesto della mano. WebGL2 puro, nessuna libreria, nessuna immagine esterna, tutto offline.
-I 6 quadri ci sono tutti (29/12/2026). Pubblicati su Giochi del Meucci il 29/12/2026 (PR #199): https://hidetoshi777.github.io/Scuola/meucci-giochi/mondo-dipinto/ (repo Scuola, `meucci-giochi/mondo-dipinto`). Per aggiornare: `build.py`, `build_start.py`, `publish.py <cartella mondo-dipinto del repo>`, poi PR e merge. Niente film: si consegna solo il gioco.
+I 6 quadri ci sono tutti (29/12/2026). Pubblicati su Giochi del Meucci il 29/12/2026 (PR #199, interattività cortile PR #200): https://hidetoshi777.github.io/Scuola/meucci-giochi/mondo-dipinto/ (repo Scuola, `meucci-giochi/mondo-dipinto`). Per aggiornare: `build.py`, `build_start.py`, `publish.py <cartella mondo-dipinto del repo>`, poi PR e merge. Niente film: si consegna solo il gioco.
 
 | File | Cosa è |
 |---|---|
@@ -163,3 +163,13 @@ Prove: `raro.py pagina desk|phone|phone_land`, `ear_raro.py pagina`.
   - *Condensa sul vetro* con gocce che colano lungo la scia del dito (es. serra o vetrata d'inverno);
   - *Corde / carrucole / ponti levatoi* con due parti accoppiate (es. vecchio mulino o chiusa);
   - *Tela / vela che si gonfia d'aria* con pieghe prima del riempimento (es. mongolfiera o barca a vela siciliana).
+
+## Galleria delle isole (`isole.html`, transizioni "Painted Island")
+Aggiunta una galleria offline in WebGL2 puro (`isole.html`, apribile anche dal pulsante **"Sfoglia le isole"** in alto a destra nel menu `quadri.html`) che trasforma i 6 quadri in isole dipinte e li collega con due transizioni animate interamente nel vertex shader:
+1. **Stampa dalle nuvole**: le pennellate si raccolgono in un mucchietto arrotondato mentre due nuvole-testina soffici scorrono avanti e indietro in alto facendo piovere le pennellate del nuovo quadro dall'alto verso il basso, con suono procedurale di pioggia morbida.
+2. **Vortice di colore**: le pennellate si allungano in scie dense di colore a olio che girano attorno al centro con curl noise (2 ottave su PC, 1 su telefono) e colore che non ingrigisce, per poi scattare pulite al loro posto nel nuovo quadro, con suono procedurale di pittura spalmata.
+
+- **Comandi**: `←` / `→` precedente e successivo, `▶`/`❚❚` riproduzione automatica (`Spazio`), vista obliqua / dall'alto (`◎`/`⬡`, tasto `V`), pannello **"Tutte le isole"** (`▦`), **"Entra nel quadro"** (`Invio`, apre il quadro vero giocabile sopra il palcoscenico con targa di ritorno `← Isole` / `Esc`), schermo intero e **"Menu"** (quando aperta dentro `quadri.html`).
+- **Movimento ridotto e audio**: con `prefers-reduced-motion: reduce` usa una dissolvenza pulita sulla carta (`~0,8 s`) senza volo di pennellate né suoni forti; l'audio parte solo dopo il primo gesto dell'utente e rispetta `?mute`.
+- **Profili**: `60.000` pennellate campionate su PC, `24.000` su telefono (`?low`), lettura sequenziale di un solo iframe nascosto alla volta.
+- **Come si ricostruisce**: `python tools/build_isole.py` (genera `isole.html`), poi `python tools/build_start.py` (aggiorna `quadri.html` riusando i 6 quadri già inclusi senza duplicarli). I sei quadri originali (`stagno.html` … `cortile.html`) restano invariati.

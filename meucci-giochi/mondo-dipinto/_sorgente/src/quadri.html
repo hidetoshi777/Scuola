@@ -11,7 +11,12 @@ button.q:focus-visible span{text-decoration:underline;text-underline-offset:5px}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .6s;background:#F1EADB}iframe.on{opacity:1}
 #back{all:unset;position:fixed;left:max(6px,env(safe-area-inset-left));top:max(6px,env(safe-area-inset-top));width:92px;height:76px;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}@media(pointer:coarse){#back{left:max(20px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:110px;height:91px}}#back[hidden]{display:none}#back canvas{display:block;width:100%;height:100%}#back:focus-visible{outline:2px solid #6b6580;outline-offset:-2px;border-radius:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#open-isole{all:unset;cursor:pointer;position:fixed;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));padding:10px 18px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border-radius:999px;background:rgba(241,234,219,.92);border:1px solid rgba(75,70,88,.28);color:#4b4658;font-size:15px;box-shadow:0 4px 16px rgba(75,70,88,.08);z-index:5;-webkit-tap-highlight-color:transparent;transition:transform .2s ease,background .2s ease}
+#open-isole:hover{background:#fbf7ee;transform:translateY(-2px)}
+#open-isole:focus-visible{outline:2px solid #4b4658;outline-offset:2px}
+#open-isole[hidden]{display:none}
 </style></head><body>
+<button id="open-isole" type="button">Sfoglia le isole</button>
 <main>/*CARDS*/</main>
 <button id="back" hidden aria-label="Torna ai quadri"><canvas></canvas></button>
 <script>/*DATA*/
@@ -42,10 +47,12 @@ class Board{
     for(const s of this.A)this.draw({...s,c:this.dark?'#F6EBD8':s.c,w:s.w*.7,h:s.h.slice(0,4)},(this.dark?.34:.20)*this.S.filter(s=>!s.gone).length/this.S.length);                                         // the arrow still shows, faintly, as a hollow
     if(mv)requestAnimationFrame(t=>this.step(t));else this.awake=0}
 }
-(()=>{const back=document.getElementById('back'),main=document.querySelector('main');let f=null,from=null;let pushed=false,mine=0;
+(()=>{const back=document.getElementById('back'),main=document.querySelector('main'),isoBtn=document.getElementById('open-isole');let f=null,from=null;let pushed=false,mine=0;
+window.__MD_PAGES=PAGES;
 // the way back never depends on the browser's history: some apps that show a page keep it locked
 const home=()=>{if(!f)return;shut();if(pushed){pushed=false;mine=Date.now();try{history.back()}catch(_){}}};const board=new Board(back,home);
-const shut=()=>{if(!f)return;const g=f;f=null;g.classList.remove('on');back.hidden=true;board.stop();main.inert=false;setTimeout(()=>{g.contentWindow.postMessage('bye','*');setTimeout(()=>g.remove(),60)},650);if(from)from.focus({preventScroll:true})};
-const open=b=>{if(f)return;from=b;f=document.createElement('iframe');f.title=b.textContent.trim();f.allow='autoplay';f.srcdoc=PAGES[+b.dataset.i];document.body.insertBefore(f,back);const g=f;f.onload=()=>{g.classList.add('on');g.focus()};back.hidden=false;board.start(COVER[+b.dataset.i]);main.inert=true;try{history.pushState({q:1},'');pushed=true}catch(_){pushed=false}};
-for(const b of document.querySelectorAll('.q'))b.onclick=()=>open(b);addEventListener('message',e=>{if(f&&e.source===f.contentWindow&&e.data==='home')home()});addEventListener('popstate',()=>{if(Date.now()-mine<700){mine=0;return}pushed=false;shut()});addEventListener('keydown',e=>{if(e.key==='Escape')home()})})();
+const shut=()=>{if(!f)return;const g=f;f=null;g.classList.remove('on');back.hidden=true;if(isoBtn)isoBtn.hidden=false;board.stop();main.inert=false;setTimeout(()=>{g.contentWindow.postMessage('bye','*');setTimeout(()=>g.remove(),60)},650);if(from)from.focus({preventScroll:true})};
+const open=b=>{if(f)return;from=b;if(isoBtn)isoBtn.hidden=true;f=document.createElement('iframe');f.title=b.textContent.trim();f.allow='autoplay';f.srcdoc=PAGES[+b.dataset.i];document.body.insertBefore(f,back);const g=f;f.onload=()=>{g.classList.add('on');g.focus()};back.hidden=false;board.start(COVER[+b.dataset.i]);main.inert=true;try{history.pushState({q:1},'');pushed=true}catch(_){pushed=false}};
+const openIsole=()=>{if(f||typeof ISOLE_TPL==='undefined')return;from=isoBtn;isoBtn.hidden=true;f=document.createElement('iframe');f.id='isole-frame';f.title='Sfoglia le isole';f.allow='autoplay';f.srcdoc=ISOLE_TPL.replace('/*DATA*/','const PAGES=window.parent.__MD_PAGES;const TITLES='+JSON.stringify(ISOLE_TITLES)+';');document.body.insertBefore(f,back);const g=f;f.onload=()=>{g.classList.add('on');g.focus()};back.hidden=true;main.inert=true;try{history.pushState({q:1},'');pushed=true}catch(_){pushed=false}};
+for(const b of document.querySelectorAll('.q'))b.onclick=()=>open(b);if(isoBtn)isoBtn.onclick=openIsole;addEventListener('message',e=>{if(f&&e.source===f.contentWindow&&e.data==='home')home()});addEventListener('popstate',()=>{if(Date.now()-mine<700){mine=0;return}pushed=false;shut()});addEventListener('keydown',e=>{if(e.key==='Escape')home()})})();
 </script></body></html>
