@@ -1,7 +1,7 @@
 # Mondo dipinto
 
 Piccoli luoghi vivi dipinti a pennellate 3D su carta nuda, da cambiare con un gesto della mano. WebGL2 puro, nessuna libreria, nessuna immagine esterna, tutto offline.
-I 5 quadri ci sono tutti (28/12/2026). Pubblicati su Giochi del Meucci il 28/12/2026: https://hidetoshi777.github.io/Scuola/meucci-giochi/mondo-dipinto/ (repo Scuola, `meucci-giochi/mondo-dipinto`). Per aggiornare: `build.py`, `build_start.py`, `publish.py <cartella mondo-dipinto del repo>`, poi PR e merge. Niente film: si consegna solo il gioco.
+I 6 quadri ci sono tutti (29/12/2026). Pubblicati su Giochi del Meucci (5 quadri al 28/12/2026, `cortile.html` pronto in locale da pubblicare): https://hidetoshi777.github.io/Scuola/meucci-giochi/mondo-dipinto/ (repo Scuola, `meucci-giochi/mondo-dipinto`). Per aggiornare: `build.py`, `build_start.py`, `publish.py <cartella mondo-dipinto del repo>`, poi PR e merge. Niente film: si consegna solo il gioco.
 
 | File | Cosa è |
 |---|---|
@@ -11,6 +11,7 @@ I 5 quadri ci sono tutti (28/12/2026). Pubblicati su Giochi del Meucci il 28/12/
 | `scogliera.html` | Quadro 3: pozza fra i faraglioni di lava, la mano scosta l'acqua e poi torna l'onda |
 | `castagneto.html` | Quadro 4: castagneto d'autunno sotto le foglie, il vento ne fa cadere altre |
 | `spiaggia.html` | Quadro 5: nido di tartarughe a Isola Bella all'alba, cinque onde lisciano la sabbia |
+| `cortile.html` | Quadro 6: cortile siciliano di sera al crepuscolo — **seconda grammatica (cerniere e luce)**: si spalancano le persiane verdi per far uscire la luce calda della casa |
 
 ## Comandi
 Mouse. Sinistro: spazza e piega le piante. Destro: rimette quello che copriva. Tocco secco di destro: folata, o sbuffo dell'Etna.
@@ -147,6 +148,19 @@ Prove: `raro.py pagina desk|phone|phone_land`, `ear_raro.py pagina`.
 - Farfalla dell'agrumeto che spariva dopo una ventina di secondi: sceglieva il fiore su cui era già posata, distanza zero, divisione per zero. Trovata da `raro.py`, che conta i valori non validi.
 - Animale in posa da furetto: testa più grande, collo più corto, seduta quasi verticale, zampe davanti dritte sotto le spalle, occhi verso chi guarda.
 
+## Note tecniche single-pass WebGL2 (da `painted-places`, 29/12/2026)
+- **Riflessi planari leggeri (`uRef`)**: renderizzare nell'FBO (`512×512` desktop / `256×256` telefono) **solo** il sottofondo a triangoli `UN` con `RVP = VP * reflectY(wy)`. Scollegare `TEXTURE5` (`null`) prima di scrivere nell'FBO per evitare feedback loop WebGL; tenere attiva `TEXTURE1` (`uShadow`) perché `VS_UNDER` campiona le ombre.
+- **Contact AO nel Worker (`aoCol`)**: precalcolare l'oscuramento violaceo vicino a terra (`p.y - ground(x,z)`) durante `layMesh` a costo GPU zero, **mai** dentro `record()` (coordinate locali `[0,0,0]`) e solo per geometria statica (`k === 0`).
+- **Sweep direzionale (`uBorn`)**: mantenere identità esatta per `uBorn >= 0.999` e ritardare `VS_UNDER` dietro `VS_STROKE` (`sw*0.68+0.16..0.38` vs `sw*0.68..0.30`) così il bordo poligonale del sottofondo non sporge davanti alle pennellate morbide.
+- **Luce locale calda (`uGlow`) e porta con cerniere (`uDoor`/`uShut`)**: su coni nevosi/ripidi spostare `uGlow` leggermente avanti/sopra e usare un bias morbido (`0.55 + 0.45 * max(dot(n, dir), 0.)`) senza bloom. Per `cortile.html`, `uDoor.w = 1` attiva il crepuscolo blu-ora, interno caldo, fascio dalla porta vincolato alle ante `uShut`, e lucciole emissive (`k === 10 && aux.z > 0.5`); negli altri quadri `uDoor.w` resta `0`.
+- **Verifica di frame esatti di sweep e miniature**: per fotografare un frame esatto senza che `requestAnimationFrame` avanzi `uBorn` (o per togliere il cerchietto del dito in `src/miniature/`), eseguire `P.draw(st)` e `canvas.toDataURL('image/png')` nello stesso `page.evaluate(...)` sincrono.
+- **`cortile.html` senza `place.js`**: dichiarare `wrapA` localmente in `cortile/stage.js` (non sta in `util.js` né in `scene.js`).
+
 ## Da fare
+- **[PROMEMORIA] Upload su Giochi del Meucci (`Scuola`)**: pubblicare i 6 quadri aggiornati (`build.py`, `build_start.py`, `publish.py <cartella mondo-dipinto del repo>`, poi PR e merge su `Scuola`).
 - Telefono vero e audio: confermati dall'utente il 28/12.
-- Prossimi miglioramenti decisi, uno alla volta: onda (fatta, approvata), suoni più veri (fatti), una sorpresa rara per quadro (fatta il 28/12, giudizio da avere). Forse dopo: tempo che cambia, menu vivo, luce che si muove. Niente altri quadri.
+- 29/12/2026: aggiunti upgrade ispirati a `painted-places-skill` (riflessi planari `uRef` su `UN`, sweep direzionale `uBorn`, pennelli `taper`/`solid` + bordi `dry`, contact AO nel Worker, `#sera` luce dorata e `uGlow` della lava dell'Etna) e **6° quadro `cortile.html`** (*Il cortile di sera*, cerniere e luce dalla porta, assiolo raro sul comignolo).
+- **Serbatoio idee (seconda grammatica di interazione per altri quadri)**:
+  - *Condensa sul vetro* con gocce che colano lungo la scia del dito (es. serra o vetrata d'inverno);
+  - *Corde / carrucole / ponti levatoi* con due parti accoppiate (es. vecchio mulino o chiusa);
+  - *Tela / vela che si gonfia d'aria* con pieghe prima del riempimento (es. mongolfiera o barca a vela siciliana).

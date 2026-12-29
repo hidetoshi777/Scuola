@@ -19,6 +19,7 @@ class Fountain{
     if(t>this.len+17)this.gone=1}
   // how far down the tongue has come
   get head(){return 62*Math.pow(sstep(3.2,this.len+1,this.t),.8)}
+  get glow(){const h=Math.min(63,this.head|0),end=sstep(this.len+13,this.len+17,this.t),wp=this.way[h>>1],gx=lerp(VENT[0],wp[0],.55),gz=lerp(VENT[2],wp[1],.55)+.18,gy=Math.max(VENT[1],flank(gx,gz)+.24),gi=clamp((this.force*.85+.40*sstep(2.0,5.5,this.t))*(1-end),0,1);return gi>.01?[gx,gy,gz,gi]:null}
   draw(show){const D=show.dy,t=this.t,h=this.head,end=sstep(this.len+13,this.len+17,t);
     for(const s of this.flow){if(s.i>h)continue;const age=Math.max(0,(h-s.i)/62*.25)+Math.max(0,t-this.len+2)*.075*(.7+.6*s.h),young=sstep(0,3,h-s.i),flick=.05*Math.sin(t*3+s.i*.5+s.h*6),c=hot(.14+s.e+age+flick*(1-age)),v=young*(1-end);if(v<.03)continue;const y=flank(s.x,s.z),n=gNormal(flank,s.x,s.z);D.put([s.x,y+.008,s.z],n,V.norm([Math.cos(s.a),-.9,Math.sin(s.a)*.8]),s.l*.5,s.w*.5,c,V.mix(c,[96,70,104],.22),{k:10,x:[v,0,0,0],r:s.r,br:s.b,lift:.5})}
     for(const q of this.q){const c=hot(q.c),v=q.on?1-sstep(.6,1,(q.a-q.t)/q.life):sstep(0,.05,q.a),d=q.on?q.d:V.norm(q.v),m=q.on?q.n:V.norm([-.1,.6,.8]);if(v<.03)continue;D.put(q.p,V.norm(V.sub(m,V.mul(d,V.dot(m,d)))),d,q.l*.5*(q.on?1:1+.25*Math.hypot(...q.v)),q.w*.5,c,V.mix(c,[96,70,104],.18),{k:10,x:[v,0,0,0],r:q.r,br:q.b,lift:.4})}}

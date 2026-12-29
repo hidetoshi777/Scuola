@@ -39,7 +39,8 @@ function snowfield(part){if(part===0){
       if(edge>.2){const o2=V.norm([x/4.9,0,z/3.9]);const wa=ang+noise(x*.8+9,z*1.0)*1.0+gauss()*.30,sw=V.norm(V.add([Math.cos(wa),0,Math.sin(wa)],V.mul(o2,.18*(o2[0]<0?-1:1))));t=V.norm(V.mix(t,sw,edge*.9));if(W<.05&&edge>.75)continue;ek=1+edge*.8}
       const gn=gNormal(ground,x,z);let c=snowTint(),q=rr(.65,1.35);
       if(noise(x*1.1,z*1.6,4)>.35){c=[pick(['#FFFAE6','#FFF8F0','#FCFAF2']),pick(['#8CA3CC','#A5A1CB','#83AAC6'])]}
-      stroke([x,g,z],gn,t,L*q*rr(.8,1.3),W*q*ek,vary(c[0],3,2),vary(c[1],7,5),{k:K.SNOW,lift:lift*rr(.3,1.3),x:[g,0,0,0],br:(rnd()*12)|0})}};
+      const drE=edge>.35&&rnd()<.75;
+      stroke([x,g,z],gn,t,L*q*rr(.8,1.3)*(drE?1+edge*.25:1),W*q*ek,vary(c[0],3,2),vary(c[1],7,5),{k:K.SNOW,lift:lift*rr(.3,1.3),x:[g,0,0,0],br:drE?8+(rnd()*4|0):(rnd()*12)|0})}};
   if(part===0)lay(42000,.50,.115,.12); if(part===1)lay(42000,.29,.062,.28); if(part===2)lay(52000,.16,.030,.42,{only:(x,z,s)=>s<.6||noise(x*.8,z*.8,8)>.05});
   // crumbs: only appear where the hand has piled snow up
   if(part===3)for(let i=0;i<17000;i++){const x=rr(-2.9,4.2),z=rr(-2.2,3.1),s=pondSD(x,z);if(s>.35)continue;const nn=V.norm([gauss()*1.1,.75,gauss()*1.1]),t=V.norm(V.cross(nn,[gauss(),gauss(),gauss()]));const c=snowTint(),q=rr(.5,1.5);
@@ -80,7 +81,7 @@ function willow(){
     const pt=t=>V.add(st,[d0[0]*len*t*(1-.25*t)+.09*Math.sin(t*4+sd)*t,len*(d0[1]*t+cv*t*t*.35)*.78,d0[2]*len*t*(1-.25*t)+.05*Math.cos(t*4+sd)*t]);
     const id=plant(st,pt(1),1,V.len?V.len(V.sub(pt(1),st)):Math.hypot(...V.sub(pt(1),st)),sd,12.5/Math.sqrt(Math.max(.6,len)),0);const n=Math.ceil(len/.15);for(let j=0;j<n;j++){const t=(j+.5)/n;if(t>.8&&rnd()<(t-.8)*2)continue;const p=pt(t),d=V.norm(V.sub(pt(t+.03),pt(t-.03)));
       const L=mixc('#CCA872','#AC7D5E',warm*.65+t*.35),S=mixc('#86708A','#5F5D86',warm);
-      stroke(p,[0,0,1],d,.33*rr(.85,1.2),lerp(.033,.012,t),vary(L,9),vary(S,8),{k:K.STEM,lift:.3,x:[st[0],st[2],t*1.0,id]});
+      stroke(p,[0,0,1],d,.33*rr(.85,1.2),lerp(.033,.012,t),vary(L,9),vary(S,8),{k:K.STEM,lift:.3,x:[st[0],st[2],t*1.0,id],br:16+(rnd()*4|0)});
       if(rnd()<.10&&t<.7)stroke(V.add(p,[-.006,.014,0]),[0,0,1],d,.12,.018,'#FFF9EA','#B5C2E4',{k:K.STEM,lift:.5,x:[st[0],st[2],t,id]})}}
   // dead leaves and sedge at the foot, drifted snow against the bole
   for(let i=0;i<150;i++){const a=rr(0,6.28),r=rr(.5,.85),x=WR[0]+Math.cos(a)*r,z=WR[2]+Math.sin(a)*r*.8+.1;stem(x,z,rr(.12,.3),rr(-.5,.6),['#CDA96B','#8F7F96'],.018)}
@@ -88,13 +89,13 @@ function willow(){
 // ---------- stems ----------
 function stem(x,z,h,lean,c,w=.02,o={}){const g=surf(x,z)-.03,ph=x*1.3+z+rr(0,1.5),lz=rr(-.25,.25)*h,n=Math.max(2,Math.round(h/.17));
   const pt=t=>[x+lean*h*t*t,g+h*(t-.18*lean*lean*t*t),z+lz*t*t],id=plant([x,g,z],pt(1),h/1.2,1.2,ph,9.5/Math.sqrt(Math.max(.3,h)),1);
-  for(let j=0;j<n;j++){const t=(j+.5)/n,p=pt(t),d=V.norm(V.sub(pt(t+.05),pt(t-.05)));stroke(p,[0,0,1],d,h/n*1.55,w*lerp(1.1,.6,t)*rr(.8,1.25),vary(c[0],10),vary(c[1],8),{k:K.STEM,lift:rr(.1,.5),x:[x,z,t*h/1.2,id],br:o.br})}
+  for(let j=0;j<n;j++){const t=(j+.5)/n,p=pt(t),d=V.norm(V.sub(pt(t+.05),pt(t-.05)));stroke(p,[0,0,1],d,h/n*1.55,w*lerp(1.1,.6,t)*rr(.8,1.25),vary(c[0],10),vary(c[1],8),{k:K.STEM,lift:rr(.1,.5),x:[x,z,t*h/1.2,id],br:o.br!==undefined?o.br:16+(rnd()*4|0)})}
   return{pt,g,ph:id}}
 function reeds(){
   const mass=(cx,cz,rx,rz,N,H,seedn)=>{for(let i=0;i<N;i++){let a=rr(0,6.28),r=Math.sqrt(rnd());const x=cx+Math.cos(a)*r*rx,z=cz+Math.sin(a)*r*rz;const dn=noise(x*2.4+seedn,z*2.4);if(dn<-.25&&rnd()<.8)continue;
       const h=H*(1-.45*r*r)*rr(.6,1.12)*(1+.25*dn),lean=.22+gauss()*.22+(rnd()<.08?rr(.5,.9):0);const c=pick([['#E2C68E','#9A8FA8'],['#D3AF72','#80799B'],['#EBD6A6','#A6A0BC'],['#B9935F','#6C6789'],['#C9A772','#6F7F9C']]);
       const s=stem(x,z,h,lean,c,.024);
-      if(rnd()<.55){const t0=rr(.25,.75),b=s.pt(t0),ll=rr(.25,.5),sg=rnd()<.72?1:-1,dr=rr(.1,.9);let p=b;for(let j=0;j<3;j++){const u=(j+.5)/3,d=V.norm([sg*.9,.75-u*1.5*dr-.1,rr(-.2,.2)]);const q=V.add(p,V.mul(d,ll/3));stroke(V.mix(p,q,.5),[0,0,1],d,ll/3*1.7,.03*(1-u*.6),vary(c[0],10),vary(c[1],8),{k:K.STEM,lift:rr(.2,.7),x:[x,z,(t0+.1*j)*h/1.2,s.ph]});p=q}}
+      if(rnd()<.55){const t0=rr(.25,.75),b=s.pt(t0),ll=rr(.25,.5),sg=rnd()<.72?1:-1,dr=rr(.1,.9);let p=b;for(let j=0;j<3;j++){const u=(j+.5)/3,d=V.norm([sg*.9,.75-u*1.5*dr-.1,rr(-.2,.2)]);const q=V.add(p,V.mul(d,ll/3));stroke(V.mix(p,q,.5),[0,0,1],d,ll/3*1.7,.03*(1-u*.6),vary(c[0],10),vary(c[1],8),{k:K.STEM,lift:rr(.2,.7),x:[x,z,(t0+.1*j)*h/1.2,s.ph],br:16+(rnd()*4|0)});p=q}}
       if(rnd()<.06&&h>.8){const p=s.pt(1.0),d=V.norm([lean*1.6,1,0]);for(let j=0;j<4;j++)stroke(V.add(p,[rr(-.012,.012),.07+rr(-.02,.02),.0]),[0,0,1],d,.17,.040,vary(j<2?'#8A5A3C':'#A87148',6),vary('#4E3F5C',6),{k:K.STEM,lift:.6+j*.08,x:[x,z,h/1.2,s.ph],br:12+(j&3)});
         stroke(V.add(p,[-.012,.165,0]),[0,0,1],d,.05,.05,'#FFFAEC','#C3CDEA',{k:K.STEM,lift:.95,x:[x,z,h/1.2,s.ph],br:12})}}};
   mass(3.35,-1.15,.85,.55,430,1.35,1); mass(2.35,-1.72,.75,.28,150,1.0,5); mass(3.95,-.1,.36,.5,110,.85,9);
@@ -132,7 +133,7 @@ function saplings(){
 const JT={a:[3.75,2.05],b:[2.35,1.30]};
 function jetty(){const d=V.norm([JT.b[0]-JT.a[0],0,JT.b[1]-JT.a[1]]),n=[-d[2],0,d[0]],Y=.40;
   const wood=(p,nn)=>{const v=noise(p[0]*3+p[2]*9,p[1]*20,p[2]*3);return[v>.15?'#CDB496':v<-.25?'#87705F':'#AD9378',v>.15?'#8488AC':v<-.25?'#4A4A70':'#666A92']};
-  const board=(c,l,w,yaw)=>{const ax=V.norm(V.add(n,V.mul(d,yaw)));layMesh(block(c,V.mul(ax,l/2),[0,.028,0],V.mul(d,w/2),.06),(p,nn)=>nn[1]>.7?(noise(p[0]*2.2,p[2]*2.2,7)>-.42?[...snowTint(),1,6,.2]:wood(p,nn)):wood(p,nn),{w:.032,l:.17,cover:5,jit:.1})};
+  const board=(c,l,w,yaw)=>{const ax=V.norm(V.add(n,V.mul(d,yaw)));layMesh(block(c,V.mul(ax,l/2),[0,.028,0],V.mul(d,w/2),.06),(p,nn)=>nn[1]>.7?(noise(p[0]*2.2,p[2]*2.2,7)>-.42?[...snowTint(),1,6,.2]:wood(p,nn)):wood(p,nn),{w:.032,l:.17,cover:5,jit:.1,br:()=>20+(rnd()*4|0)})};
   for(let i=0;i<9;i++){const s=i/8*1.62-.06;if(i==5)continue;board([JT.a[0]+d[0]*s,Y+rr(-.012,.012)-(i==8?.03:0),JT.a[1]+d[2]*s],rr(.62,.74),.155,rr(-.05,.05))}
   for(const[s,o]of[[1.5,.40],[1.5,-.40],[.62,.42],[.62,-.41]]){const x=JT.a[0]+d[0]*s+n[0]*o,z=JT.a[1]+d[2]*s+n[2]*o,h=s>1?rr(.36,.44):.2;const p=t=>[x+.03*t,lerp(-.9,Y+h,t),z];
     layMesh(tube(p,(t,a)=>.058+.008*Math.sin(a*3+t*9),12,10),wood,{w:.026,l:.17,cover:5,jit:.08});
@@ -170,7 +171,7 @@ function underwater(){
   for(let i=0;i<85;i++){const x=rr(-2,3.2),z=rr(-1.3,2.3);if(pondSD(x,z)>-.2)continue;const y=bed(x,z)+.03,an=rr(0,6.28);for(let k=0;k<2;k++)stroke([x,y,z+k*.016],V.norm([gauss()*.2,1,gauss()*.2]),[Math.cos(an),0,Math.sin(an)],.13,.042,vary(pick(['#D9A65A','#C98A4A','#E0BE78']),8),vary('#46667A',6),{k:K.BED,lift:.6+k*.1,br:12+(rnd()*4|0)})}
   // the meadow that never died back: ribbons of eelgrass, pondweed, starwort
   const ribbon=(x,z,h,lean,c,w,ph,az)=>{const y=bed(x,z),nS=Math.max(3,Math.round(h/.13));const pt=t=>{const u=t*h;return[x+lean*t*t*h+.05*Math.sin(t*5+ph)*t,Math.min(-.07,y+u*(1-.30*t*Math.abs(lean))),z+az*t*t*h+.03*Math.sin(t*4+ph*2)*t]};
-    for(let j=0;j<nS;j++){const t=(j+.5)/nS,p=pt(t),d=V.norm(V.sub(pt(t+.05),pt(t-.05)));stroke(p,[0,.3,1],d,h/nS*1.75,w*lerp(1.1,.55,t),vary(mixc(c[0],'#C6CF82',t*.35),9),vary(c[1],7),{k:K.WEED,lift:rr(.1,.6),x:[x,z,t*h,ph]})}return pt};
+    for(let j=0;j<nS;j++){const t=(j+.5)/nS,p=pt(t),d=V.norm(V.sub(pt(t+.05),pt(t-.05)));stroke(p,[0,.3,1],d,h/nS*1.75,w*lerp(1.1,.55,t),vary(mixc(c[0],'#C6CF82',t*.35),9),vary(c[1],7),{k:K.WEED,lift:rr(.1,.6),x:[x,z,t*h,ph],br:16+(rnd()*4|0)})}return pt};
   const G=[['#8DB062','#28696C'],['#A5BE6A','#33766F'],['#78A366','#225F6A'],['#BBC878','#3C7F78'],['#6B9C78','#256674']];
   const bedOf=(cx,cz,rx,rz,N,H,w,ln)=>{for(let i=0;i<N;i++){const a=rr(0,6.28),r=Math.sqrt(rnd()),x=cx+Math.cos(a)*r*rx,z=cz+Math.sin(a)*r*rz;if(pondSD(x,z)>-.22)continue;const dn=noise(x*2.2,z*2.6,6);if(dn<-.2&&rnd()<.75)continue;ribbon(x,z,H*(1-.4*r*r)*rr(.55,1.15),ln+gauss()*.25,pick(G),w*rr(.7,1.25),x*1.1+rr(0,1.2),rr(-.15,.25))}};
   bedOf(-.95,-.15,.95,.70,620,.95,.036,.42);bedOf(2.65,-.15,.80,.60,480,.95,.034,-.18);bedOf(.9,-.95,1.3,.32,420,.75,.03,.3);bedOf(1.5,1.75,.9,.25,200,.38,.03,.35);bedOf(-1.2,1.15,.5,.35,220,.55,.03,.35);
@@ -239,4 +240,5 @@ const STEPS=[()=>{seed(20261228);snowfield(0)},()=>snowfield(1),()=>snowfield(2)
 const CAN=(x,z)=>sstep(.02,-.14,pondSD(x,z)+.05*noise(x*3,z*3)),FRONT=(x,z)=>Math.min(6.5,x+2.9+.75*noise(x*.7,z*3.2,3)+.35*noise(x*2.6,z*7,9));
 const packParts=()=>({P:[PRINTS.f,PRINTS.n],H:[HARE.f,HARE.n],R:[ROBIN.f,ROBIN.n],F:[FOX.f,FOX.n],RC}),takeParts=m=>{PRINTS=asBuf(...m.P);HARE=asBuf(...m.H);ROBIN=asBuf(...m.R);FOX=asBuf(...m.F);RC=m.RC};
 const LOWLAND=.12;                                // ground lower than this can be laid bare
+const SNOWS=true,WATERY=()=>false;                  // what falls from a cloud here, and where it meets water
 const FRAME=[1.24,.075];                            // closest view on a wide screen, and how far the picture sits below the middle
