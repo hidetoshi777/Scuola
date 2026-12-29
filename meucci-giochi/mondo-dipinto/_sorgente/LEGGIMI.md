@@ -1,7 +1,7 @@
 # Mondo dipinto
 
 Piccoli luoghi vivi dipinti a pennellate 3D su carta nuda, da cambiare con un gesto della mano. WebGL2 puro, nessuna libreria, nessuna immagine esterna, tutto offline.
-I 6 quadri ci sono tutti (29/12/2026). Pubblicati su Giochi del Meucci (5 quadri al 28/12/2026, `cortile.html` pronto in locale da pubblicare): https://hidetoshi777.github.io/Scuola/meucci-giochi/mondo-dipinto/ (repo Scuola, `meucci-giochi/mondo-dipinto`). Per aggiornare: `build.py`, `build_start.py`, `publish.py <cartella mondo-dipinto del repo>`, poi PR e merge. Niente film: si consegna solo il gioco.
+I 6 quadri ci sono tutti (29/12/2026). Pubblicati su Giochi del Meucci il 29/12/2026 (PR #199): https://hidetoshi777.github.io/Scuola/meucci-giochi/mondo-dipinto/ (repo Scuola, `meucci-giochi/mondo-dipinto`). Per aggiornare: `build.py`, `build_start.py`, `publish.py <cartella mondo-dipinto del repo>`, poi PR e merge. Niente film: si consegna solo il gioco.
 
 | File | Cosa è |
 |---|---|
@@ -11,7 +11,7 @@ I 6 quadri ci sono tutti (29/12/2026). Pubblicati su Giochi del Meucci (5 quadri
 | `scogliera.html` | Quadro 3: pozza fra i faraglioni di lava, la mano scosta l'acqua e poi torna l'onda |
 | `castagneto.html` | Quadro 4: castagneto d'autunno sotto le foglie, il vento ne fa cadere altre |
 | `spiaggia.html` | Quadro 5: nido di tartarughe a Isola Bella all'alba, cinque onde lisciano la sabbia |
-| `cortile.html` | Quadro 6: cortile siciliano di sera al crepuscolo — **seconda grammatica (cerniere e luce)**: si spalancano le persiane verdi per far uscire la luce calda della casa |
+| `cortile.html` | Quadro 6: cortile siciliano di sera al crepuscolo — **seconda grammatica (cerniere e luce)**: persiane verdi (tocco o trascinamento), interruttore lampada nella porta, gatto rosso da accarezzare (fusa e salto sui gradini), lucciole che seguono la mano, geco siciliano (`tarentola`), gelsomino/gerani/ulivo e giara reattivi |
 
 ## Comandi
 Mouse. Sinistro: spazza e piega le piante. Destro: rimette quello che copriva. Tocco secco di destro: folata, o sbuffo dell'Etna.
@@ -157,9 +157,8 @@ Prove: `raro.py pagina desk|phone|phone_land`, `ear_raro.py pagina`.
 - **`cortile.html` senza `place.js`**: dichiarare `wrapA` localmente in `cortile/stage.js` (non sta in `util.js` né in `scene.js`).
 
 ## Da fare
-- **[PROMEMORIA] Upload su Giochi del Meucci (`Scuola`)**: pubblicare i 6 quadri aggiornati (`build.py`, `build_start.py`, `publish.py <cartella mondo-dipinto del repo>`, poi PR e merge su `Scuola`).
 - Telefono vero e audio: confermati dall'utente il 28/12.
-- 29/12/2026: aggiunti upgrade ispirati a `painted-places-skill` (riflessi planari `uRef` su `UN`, sweep direzionale `uBorn`, pennelli `taper`/`solid` + bordi `dry`, contact AO nel Worker, `#sera` luce dorata e `uGlow` della lava dell'Etna) e **6° quadro `cortile.html`** (*Il cortile di sera*, cerniere e luce dalla porta, assiolo raro sul comignolo).
+- 29/12/2026: aggiunti upgrade ispirati a `painted-places-skill` (riflessi planari `uRef` su `UN`, sweep direzionale `uBorn`, pennelli `taper`/`solid` + bordi `dry`, contact AO nel Worker, `#sera` luce dorata e `uGlow` della lava dell'Etna) e **6° quadro `cortile.html`** (*Il cortile di sera*, cerniere e luce dalla porta, assiolo raro sul comignolo). Pubblicato su Giochi del Meucci (`Scuola`, PR #199).
 - **Serbatoio idee (seconda grammatica di interazione per altri quadri)**:
   - *Condensa sul vetro* con gocce che colano lungo la scia del dito (es. serra o vetrata d'inverno);
   - *Corde / carrucole / ponti levatoi* con due parti accoppiate (es. vecchio mulino o chiusa);
