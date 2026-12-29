@@ -8,6 +8,8 @@ const SNOWS=false, WATERY=()=>false;
 const WZ=-1.15, DX0=-1.18, DX1=.08, DMID=-.55, DY0=.48, DY1=2.26;
 const HL=[DX0,DY0,WZ+.08], HR=[DX1,DY0,WZ+.08];
 const LAMP=[-.55,1.38,-1.90], CHIMNEY=[.85,3.68,-2.12], CAT_SPOT=[.78,.56,-.32];
+const POTS=[[-1.35,.56,-.32],[-1.95,.02,-.76],[1.38,.02,-.42],[1.92,.02,.46]];
+const JAR=[-2.78,0,-.45], OLIVE=[2.72,0,-.42];
 const TWO_PI=Math.PI*2;
 const P={
   plasterL:['#EFE1C4','#E4D2B2','#DEC7A2','#F2E6CE'], plasterS:['#8D86A8','#7E799E','#968EB0','#847EA2'],
@@ -129,12 +131,9 @@ function props(){const sb=()=>20+(rnd()*4|0);
   wallBox(-1.46,-1.24,0,.56,-1.15,-.06,stoneC,{w:.034,l:.13,cover:4.8,jit:.08,br:sb});
   wallBox(.16,1.12,0,.56,-1.15,-.04,stoneC,{w:.034,l:.13,cover:4.8,jit:.08,br:sb});
   // geraniums on left parapet & along courtyard
-  pot(-1.35,.56,-.32,.14,.18,1);
-  pot(-1.95,.02,-.76,.16,.22,1);
-  pot(1.38,.02,-.42,.15,.20,1);
-  pot(1.92,.02,.46,.14,.18,1);
+  for(let i=0;i<POTS.length;i++){const[x,y,z]=POTS[i];pot(x,y,z,i===1?.16:i===2?.15:.14,i===1?.22:i===2?.20:.18,1)}
   // terracotta water amphora (giara) on left
-  const gx=-2.78,gz=-.45,gy=ground(gx,gz)-.02;
+  const gx=JAR[0],gz=JAR[2],gy=ground(gx,gz)-.02;
   layMesh(tube(t=>[gx,gy+.72*t,gz],t=>.09+.19*Math.sin(clamp(t*1.12)*Math.PI*.84+.20)-.06*sstep(.72,.88,t)+.04*sstep(.92,1,t),16,16),(p,n)=>{const t=(p[1]-gy)/.72;return Math.abs(t-.58)<.035?['#EAD8B6','#9D92AC']:noise(p[0]*7,p[1]*10,p[2]*7)>0?['#D28C63','#825670']:['#BA7250','#724A68']},{w:.028,l:.09,cover:5.4});
   // weathered wooden bench in foreground left
   const bx=-2.45,bz=1.52,by=ground(bx,bz);
@@ -147,7 +146,7 @@ function props(){const sb=()=>20+(rnd()*4|0);
 // ---------- 5. olive tree, climbing jasmine, rosemary ----------
 function plants(){
   // gnarled young Sicilian olive tree on the right garden
-  const OX=2.72, OZ=-.42;
+  const OX=OLIVE[0], OZ=OLIVE[2];
   tree(OX,OZ,1.25,[1.12,.92,.98],[[0,.85,-.08,.44],[-.58,.50,.18,.42],[.58,.54,.08,.42],[.02,.32,.56,.40],[-.32,.86,.24,.34],[.34,.84,-.22,.34]],
     {lean:-.18,r:.15,flute:.15,foot:.72,nv:28,bark:[['#B4A492','#726C8C'],['#93867C','#585474'],['#736966','#444262']],bw:.032,bl:.16,moss:0,quick:6,
      lit:[['#BAC496','#A8B686','#C4CC9F'],['#94A874','#899E6D','#9FB07E'],['#738A62','#697E5B']],sha:[['#6D828C','#657A86'],['#526A78','#4B6472'],['#3F5666','#3B5060']],
@@ -192,8 +191,15 @@ const gingerCatBody=()=>quadBody({tint:gingerTint,deep:1.05,ruff:0,muzzle:.020,s
 function mothBody(){const W=['#F6EBD2','#B5AFC8'],C=['#D8BA8E','#8F7C98'];
   part(0,()=>{for(let k=0;k<3;k++)stroke([.010-k*.018,0,0],[0,1,.2],[1,0,0],.034,.012,'#6B5A50','#48425E',{lift:.6,br:12})});
   for(const[id,s]of[[1,1],[2,-1]])part(id,()=>{stroke([.016,0,s*.042],[0,1,0],V.norm([.45,0,s]),.085,.046,...W,{lift:.4,br:12});stroke([-.018,0,s*.034],[0,1,0],V.norm([-.45,0,s]),.068,.038,...C,{lift:.5,br:12})})}
-let PRINTS,ROBIN=1,SHUTTER_L,SHUTTER_R,CAT,MOTH,OWL;
-const packParts=()=>({SL:[SHUTTER_L.f,SHUTTER_L.n],SR:[SHUTTER_R.f,SHUTTER_R.n],C:[CAT.f,CAT.n],M:[MOTH.f,MOTH.n],O:[OWL.f,OWL.n]}),
-  takeParts=m=>{SHUTTER_L=asBuf(...m.SL);SHUTTER_R=asBuf(...m.SR);CAT=asBuf(...m.C);MOTH=asBuf(...m.M);OWL=asBuf(...m.O);PRINTS={n:0,f:new Float32Array(0)}};
+// Sicilian wall gecko (tarentola): nose to +x, back facing +z (hugs facade wall). 0 head+trunk, 1..2 tail, 3..6 legs
+function geckoBody(){const sk=(p)=>{const v=noise(p[0]*45,p[1]*45,p[2]*45);return v>.25?['#E4D6B8','#A69A86']:v<-.2?['#A99B84','#726A6E']:['#D0C0A0','#92877C']};
+  const o={w:.016,l:.040,cover:5.2,jit:.10,lift:.25};
+  part(0,()=>{layMesh(blob([.01,0,0],[.088,.032,.022],null,[1,0,0],7,10),sk,o);layMesh(blob([.118,0,.003],[.046,.030,.020],null,[1,0,0],6,9),sk,o);for(const s of[-1,1])stroke([.128,s*.019,.018],[.2,s*.4,.9],[1,0,0],.014,.013,'#26222E','#201E34',{lift:.9,br:12})});
+  part(1,()=>layMesh(tube(t=>[-.068-.105*t,0,0],t=>lerp(.020,.012,t),4,6),sk,o));
+  part(2,()=>layMesh(tube(t=>[-.170-.095*t,0,0],t=>lerp(.012,.004,t),4,6),sk,o));
+  for(const[id,x,s]of[[3,.060,1],[4,.060,-1],[5,-.048,1],[6,-.048,-1]])part(id,()=>{stroke([x,s*.042,0],[0,0,1],V.norm([.22,s,0]),.068,.018,'#D8C8AA','#948A7C',{lift:.45});stroke([x+.012,s*.074,.003],[0,0,1],V.norm([.5,s*.7,0]),.032,.022,'#EDE2CA','#ACA290',{lift:.6,br:12})})}
+let PRINTS,ROBIN=1,SHUTTER_L,SHUTTER_R,CAT,MOTH,OWL,GECKO;
+const packParts=()=>({SL:[SHUTTER_L.f,SHUTTER_L.n],SR:[SHUTTER_R.f,SHUTTER_R.n],C:[CAT.f,CAT.n],M:[MOTH.f,MOTH.n],O:[OWL.f,OWL.n],G:[GECKO.f,GECKO.n]}),
+  takeParts=m=>{SHUTTER_L=asBuf(...m.SL);SHUTTER_R=asBuf(...m.SR);CAT=asBuf(...m.C);MOTH=asBuf(...m.M);OWL=asBuf(...m.O);GECKO=asBuf(...m.G);PRINTS={n:0,f:new Float32Array(0)}};
 const STEPS=[()=>{seed(20270518);courtyard(0)},()=>courtyard(1),()=>courtyard(2),house,room,props,plants,
-  ()=>{seed(9);SHUTTER_L=record(()=>shutterBody(1));SHUTTER_R=record(()=>shutterBody(-1));CAT=record(gingerCatBody);MOTH=record(mothBody);OWL=record(owlBody);PRINTS=new Buf(1);seed(5)}];
+  ()=>{seed(9);SHUTTER_L=record(()=>shutterBody(1));SHUTTER_R=record(()=>shutterBody(-1));CAT=record(gingerCatBody);MOTH=record(mothBody);OWL=record(owlBody);GECKO=record(geckoBody);PRINTS=new Buf(1);seed(5)}];

@@ -122,13 +122,15 @@ vec3 paint(int k, vec3 p, vec3 n, vec3 lit, vec3 sha, vec4 aux, vec4 sd, out flo
   if(uGlow.w>.005){ vec3 gd=uGlow.xyz-p; float gdist=length(gd); float gf=uGlow.w*smoothstep(2.6,.08,gdist); float gn=.55+.45*max(dot(n,gd/(gdist+.01)),0.); float gsp=clamp(gf*gn*1.18,0.,1.); vec3 warm=mix(lit*vec3(1.16,.66,.30),vec3(1.,.54,.18),.62); c=mix(c,warm,gsp*.78); }
   if(uDoor.w>.01){
     if(k==10&&aux.z>.5) return lit;
+    float dusk=min(uDoor.w,1.), lampOn=clamp(uDoor.w-1.,0.,1.);
     vec3 L=uDoor.xyz;
     bool inside=p.z<-1.19&&p.x>-2.50&&p.x<1.50&&p.y>.30&&p.y<2.48;
     if(inside){
       float ld=length(p-L), lf=.52+.48*smoothstep(2.8,.15,ld);
       vec3 roomC=mix(sha*vec3(.86,.68,.58),lit*vec3(1.16,.95,.66),clamp(.42+.58*lf,0.,1.));
       roomC=mix(roomC,vec3(1.,.93,.72),smoothstep(.34,.09,ld)*.88);
-      c=mix(c,roomC,uDoor.w);
+      vec3 darkIn=c*vec3(.28,.34,.56)+vec3(.01,.015,.04);
+      c=mix(c,mix(darkIn,roomC,lampOn),dusk);
     }else{
       vec3 dayC=c;
       vec3 nightC=dayC*vec3(.46,.54,.78)+vec3(.02,.035,.075)+vec3(.035,.055,.095)*smoothstep(.55,.95,K);
@@ -146,10 +148,10 @@ vec3 paint(int k, vec3 p, vec3 n, vec3 lit, vec3 sha, vec4 aux, vec4 sd, out flo
         float distF=smoothstep(mix(2.6,6.4,smoothstep(0.,.3,opM)),.35,length(p-L));
         float dirF=.44+.56*max(dot(n,normalize(L-p)),0.);
         float nearD=smoothstep(1.95,.25,length(p-vec3(xm,1.35,-1.05)))*(.04+.52*opM);
-        spill=clamp(bx*by*distF*dirF*mix(.55,1.18,smoothstep(0.,.2,opM))+nearD*dirF,0.,1.);
+        spill=clamp(bx*by*distF*dirF*mix(.55,1.18,smoothstep(0.,.2,opM))+nearD*dirF,0.,1.)*lampOn;
       }
       vec3 warmC=mix(dayC*vec3(1.16,.95,.64),vec3(1.,.84,.50),.20);
-      c=mix(c,mix(nightC,warmC,spill),uDoor.w);
+      c=mix(c,mix(nightC,warmC,spill),dusk);
     }
   }
   return c;
